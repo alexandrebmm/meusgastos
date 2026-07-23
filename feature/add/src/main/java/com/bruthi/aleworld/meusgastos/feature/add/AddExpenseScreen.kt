@@ -70,8 +70,6 @@ fun AddExpenseScreen(
                 label = "Valor",
                 value = uiState.amountText,
                 onValueChange = viewModel::onAmountChanged,
-                isError = uiState.amountError != null,
-                supportingText = uiState.amountError,
             )
 
             GridRadioGroup(
@@ -89,8 +87,6 @@ fun AddExpenseScreen(
                 selected = uiState.category,
                 optionLabel = ExpenseCategory::label,
                 onSelected = viewModel::onCategoryChanged,
-                isError = uiState.categoryError != null,
-                supportingText = uiState.categoryError,
             )
 
             OutlinedTextField(
@@ -111,7 +107,7 @@ fun AddExpenseScreen(
 
             Button(
                 onClick = viewModel::onSaveClicked,
-                enabled = !uiState.isSaving,
+                enabled = uiState.isSaveEnabled,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (uiState.isSaving) {

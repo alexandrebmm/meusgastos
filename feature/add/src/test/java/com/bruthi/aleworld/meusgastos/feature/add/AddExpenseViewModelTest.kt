@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -46,14 +47,29 @@ class AddExpenseViewModelTest {
     }
 
     @Test
-    fun `salvar sem area selecionada mostra erro e nao persiste`() = runTest(dispatcher) {
+    fun `isSaveEnabled so fica verdadeiro quando valor, area, local e descricao estao preenchidos`() {
+        assertFalse(viewModel.uiState.value.isSaveEnabled)
+
+        viewModel.onAmountChanged("12,50")
+        assertFalse(viewModel.uiState.value.isSaveEnabled)
+
+        viewModel.onCategoryChanged(ExpenseCategory.ALIMENTACAO)
+        assertFalse(viewModel.uiState.value.isSaveEnabled)
+
+        viewModel.onPlaceChanged("Mercado")
+        assertFalse(viewModel.uiState.value.isSaveEnabled)
+
+        viewModel.onDescriptionChanged("Compras da semana")
+        assertTrue(viewModel.uiState.value.isSaveEnabled)
+    }
+
+    @Test
+    fun `salvar com campos obrigatorios incompletos nao persiste nada`() = runTest(dispatcher) {
         viewModel.onAmountChanged("12,50")
 
         viewModel.onSaveClicked()
         dispatcher.scheduler.advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertEquals("Selecione a área", state.categoryError)
         assertTrue(repository.savedExpenses.isEmpty())
     }
 

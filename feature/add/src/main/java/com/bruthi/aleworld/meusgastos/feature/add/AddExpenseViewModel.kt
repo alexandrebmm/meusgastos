@@ -7,7 +7,6 @@ import com.bruthi.aleworld.meusgastos.domain.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.domain.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.domain.repository.ExpenseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.math.BigDecimal
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -35,7 +34,7 @@ class AddExpenseViewModel @Inject constructor(
     }
 
     fun onAmountChanged(text: String) {
-        _uiState.update { it.copy(amountText = text, amountError = null) }
+        _uiState.update { it.copy(amountText = text) }
     }
 
     fun onPaymentMethodChanged(method: PaymentMethod) {
@@ -43,7 +42,7 @@ class AddExpenseViewModel @Inject constructor(
     }
 
     fun onCategoryChanged(category: ExpenseCategory) {
-        _uiState.update { it.copy(category = category, categoryError = null) }
+        _uiState.update { it.copy(category = category) }
     }
 
     fun onPlaceChanged(place: String) {
@@ -56,24 +55,12 @@ class AddExpenseViewModel @Inject constructor(
 
     fun onSaveClicked() {
         val state = _uiState.value
-        val amount = state.amountText.replace(',', '.').toBigDecimalOrNull()
-
-        val amountError = if (amount == null || amount <= BigDecimal.ZERO) "Informe um valor válido" else null
-        val categoryError = if (state.category == null) "Selecione a área" else null
-
-        if (amountError != null || categoryError != null) {
-            _uiState.update {
-                it.copy(
-                    amountError = amountError,
-                    categoryError = categoryError,
-                )
-            }
-            return
-        }
+        val amount = state.parsedAmount
+        if (!state.isSaveEnabled || amount == null) return
 
         val expense = Expense(
             date = state.date,
-            amount = amount!!,
+            amount = amount,
             paymentMethod = state.paymentMethod,
             category = state.category!!,
             place = state.place.trim(),
