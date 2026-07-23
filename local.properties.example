@@ -1,6 +1,10 @@
 # Copie este arquivo para "local.properties" (que é ignorado pelo git) e preencha:
 sdk.dir=C\:\\Users\\alexa\\AppData\\Local\\Android\\Sdk
 
-# ID da planilha do Google Sheets (parte da URL entre /d/ e /edit)
-# Ex.: https://docs.google.com/spreadsheets/d/ESTE_TRECHO_AQUI/edit
-SHEETS_SPREADSHEET_ID=
+# URL de implantação do Web App do Google Apps Script (ver apps-script/Code.gs),
+# exatamente como exibida em "Implantar > Nova implantação" - termina em "/exec".
+# Ex.: https://script.google.com/macros/s/AKfycb.../exec
+APPS_SCRIPT_EXEC_URL=
+
+# Segredo compartilhado: precisa ser IDÊNTICO à constante SHARED_SECRET em Code.gs.
+APPS_SCRIPT_SHARED_SECRET=

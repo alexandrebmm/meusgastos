@@ -1,8 +1,8 @@
 package com.bruthi.aleworld.meusgastos.di
 
 import com.bruthi.aleworld.meusgastos.BuildConfig
-import com.bruthi.aleworld.meusgastos.data.remote.SheetsApiService
-import com.bruthi.aleworld.meusgastos.data.remote.auth.AuthInterceptor
+import com.bruthi.aleworld.meusgastos.data.remote.AppsScriptApiService
+import com.bruthi.aleworld.meusgastos.data.remote.AppsScriptRedirectInterceptor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,7 +19,7 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient {
+    fun provideOkHttpClient(): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -28,7 +28,8 @@ object NetworkModule {
             }
         }
         return OkHttpClient.Builder()
-            .addInterceptor(authInterceptor)
+            .followRedirects(false)
+            .addInterceptor(AppsScriptRedirectInterceptor())
             .addInterceptor(logging)
             .build()
     }
@@ -37,13 +38,31 @@ object NetworkModule {
     @Singleton
     fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit =
         Retrofit.Builder()
-            .baseUrl(SheetsApiService.BASE_URL)
+            .baseUrl(appsScriptBaseUrl())
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
 
     @Provides
     @Singleton
-    fun provideSheetsApiService(retrofit: Retrofit): SheetsApiService =
-        retrofit.create(SheetsApiService::class.java)
+    fun provideAppsScriptApiService(retrofit: Retrofit): AppsScriptApiService =
+        retrofit.create(AppsScriptApiService::class.java)
+
+    /**
+     * [BuildConfig.APPS_SCRIPT_EXEC_URL] é a URL de implantação completa, terminada em
+     * "exec" (formato exibido pelo próprio Apps Script). O Retrofit exige uma base
+     * terminada em "/" com o path relativo ("exec") declarado no [AppsScriptApiService].
+     *
+     * Se ainda não configurada, cai num placeholder sintaticamente válido: o Retrofit
+     * exige uma base URL válida para ser construído, mas o [AppsScriptApiService] nunca
+     * chega a ser chamado nesse caso - o [com.bruthi.aleworld.meusgastos.data.sync.SheetsSyncWorker]
+     * verifica [BuildConfig.APPS_SCRIPT_EXEC_URL] em branco antes de sincronizar.
+     */
+    private fun appsScriptBaseUrl(): String {
+        val execUrl = BuildConfig.APPS_SCRIPT_EXEC_URL
+        if (execUrl.isBlank()) return PLACEHOLDER_BASE_URL
+        return if (execUrl.endsWith("exec")) execUrl.removeSuffix("exec") else execUrl
+    }
+
+    private const val PLACEHOLDER_BASE_URL = "https://script.google.com/macros/s/not-configured/"
 }

@@ -28,8 +28,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val spreadsheetId = localProperties.getProperty("SHEETS_SPREADSHEET_ID") ?: ""
-        buildConfigField("String", "SHEETS_SPREADSHEET_ID", "\"$spreadsheetId\"")
+        val appsScriptExecUrl = localProperties.getProperty("APPS_SCRIPT_EXEC_URL") ?: ""
+        buildConfigField("String", "APPS_SCRIPT_EXEC_URL", "\"$appsScriptExecUrl\"")
+
+        val appsScriptSharedSecret = localProperties.getProperty("APPS_SCRIPT_SHARED_SECRET") ?: ""
+        buildConfigField("String", "APPS_SCRIPT_SHARED_SECRET", "\"$appsScriptSharedSecret\"")
     }
 
     buildTypes {
@@ -89,8 +92,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.work.runtime.ktx)
-
-    implementation(libs.play.services.auth)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
