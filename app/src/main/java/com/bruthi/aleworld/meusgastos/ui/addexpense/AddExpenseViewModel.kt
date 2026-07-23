@@ -1,0 +1,92 @@
+package com.bruthi.aleworld.meusgastos.ui.addexpense
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.domain.model.Expense
+import com.bruthi.aleworld.meusgastos.domain.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.domain.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.domain.repository.ExpenseRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class AddExpenseViewModel @Inject constructor(
+    private val repository: ExpenseRepository,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AddExpenseUiState())
+    val uiState: StateFlow<AddExpenseUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<AddExpenseEvent>(Channel.BUFFERED)
+    val events: Flow<AddExpenseEvent> = _events.receiveAsFlow()
+
+    fun onDateChanged(date: LocalDate) {
+        _uiState.update { it.copy(date = date) }
+    }
+
+    fun onAmountChanged(text: String) {
+        _uiState.update { it.copy(amountText = text, amountError = null) }
+    }
+
+    fun onPaymentMethodChanged(method: PaymentMethod) {
+        _uiState.update { it.copy(paymentMethod = method, paymentMethodError = null) }
+    }
+
+    fun onCategoryChanged(category: ExpenseCategory) {
+        _uiState.update { it.copy(category = category, categoryError = null) }
+    }
+
+    fun onPlaceChanged(place: String) {
+        _uiState.update { it.copy(place = place) }
+    }
+
+    fun onDescriptionChanged(description: String) {
+        _uiState.update { it.copy(description = description) }
+    }
+
+    fun onSaveClicked() {
+        val state = _uiState.value
+        val amount = state.amountText.replace(',', '.').toBigDecimalOrNull()
+
+        val amountError = if (amount == null || amount <= BigDecimal.ZERO) "Informe um valor válido" else null
+        val paymentMethodError = if (state.paymentMethod == null) "Selecione a forma de pagamento" else null
+        val categoryError = if (state.category == null) "Selecione a área" else null
+
+        if (amountError != null || paymentMethodError != null || categoryError != null) {
+            _uiState.update {
+                it.copy(
+                    amountError = amountError,
+                    paymentMethodError = paymentMethodError,
+                    categoryError = categoryError,
+                )
+            }
+            return
+        }
+
+        val expense = Expense(
+            date = state.date,
+            amount = amount!!,
+            paymentMethod = state.paymentMethod!!,
+            category = state.category!!,
+            place = state.place.trim(),
+            description = state.description.trim(),
+        )
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            repository.addExpense(expense)
+            _uiState.value = AddExpenseUiState()
+            _events.send(AddExpenseEvent.Saved)
+        }
+    }
+}

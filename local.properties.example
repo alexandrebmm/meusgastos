@@ -1,0 +1,6 @@
+# Copie este arquivo para "local.properties" (que é ignorado pelo git) e preencha:
+sdk.dir=C\:\\Users\\alexa\\AppData\\Local\\Android\\Sdk
+
+# ID da planilha do Google Sheets (parte da URL entre /d/ e /edit)
+# Ex.: https://docs.google.com/spreadsheets/d/ESTE_TRECHO_AQUI/edit
+SHEETS_SPREADSHEET_ID=
