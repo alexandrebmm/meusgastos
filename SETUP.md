@@ -5,10 +5,28 @@ com sincronização direta para uma planilha do Google Sheets.
 
 ## Arquitetura
 
+Multi-módulo. `app` só inicializa (Application, MainActivity com a bottom bar + NavHost) -
+nenhuma lógica de domínio/dados vive lá.
+
 ```
-ui (Compose)  →  ViewModel  →  Repository (domain)  →  DataSource
-                                                          ├── local: Room (fonte única de verdade)
-                                                          └── remote: Retrofit → Google Sheets API v4
+app                  - Application, MainActivity (Scaffold + NavHost + BottomBar)
+core:domain          - Kotlin puro: Expense, PaymentMethod, ExpenseCategory, ExpenseRepository
+core:data            - Android lib: Room, Retrofit/OAuth, ExpenseRepositoryImpl,
+                        SheetsSyncWorker, módulos Hilt (Database/Network/Repository/Work)
+core:ui              - Android lib: tema Compose + componentes de formulário genéricos
+                        (CurrencyTextField, DatePickerField, LabeledDropdown)
+feature:add          - tela "Adicionar" (o formulário original)
+feature:list         - tela "Listar" (placeholder por enquanto)
+feature:details      - tela "Detalhes" (placeholder por enquanto)
+feature:settings     - tela "Configurações" (placeholder por enquanto)
+```
+
+Dentro de `feature:add`, a cadeia de camadas é a mesma de antes:
+
+```
+ui (Compose)  →  ViewModel  →  Repository (core:domain)  →  DataSource (core:data)
+                                                               ├── local: Room (fonte única de verdade)
+                                                               └── remote: Retrofit → Google Sheets API v4
 ```
 
 - Toda gravação vai primeiro para o Room (offline-first). A tela nunca espera pela rede.
@@ -16,6 +34,8 @@ ui (Compose)  →  ViewModel  →  Repository (domain)  →  DataSource
   registros pendentes (`synced = false`) para a planilha assim que houver conexão.
 - Sem credenciais do Google configuradas, o app funciona normalmente offline; só a
   sincronização remota fica pendente até a configuração ser feita.
+- Cada feature só depende de `core:domain` (abstrações) e `core:ui` (componentes),
+  nunca de `core:data` diretamente - só o `app` agrega tudo.
 
 ## Passos obrigatórios para a sincronização com o Google Sheets funcionar
 
@@ -74,9 +94,10 @@ caminho 100% ASCII resolveu.
 ./gradlew test
 ```
 
-## Fora do escopo desta primeira entrega
+## Fora do escopo desta entrega
 
-- Navegação entre telas / lista de despesas já salvas.
+- Conteúdo real nas telas "Listar", "Detalhes" e "Configurações" - são placeholders
+  navegáveis, aguardando os próximos requisitos.
 - Tela de login/conexão explícita com o Google.
 - Suíte de testes completa (há um exemplo em
-  `app/src/test/java/.../ui/addexpense/AddExpenseViewModelTest.kt` mostrando o padrão).
+  `feature/add/src/test/java/.../feature/add/AddExpenseViewModelTest.kt` mostrando o padrão).

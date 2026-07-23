@@ -16,3 +16,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "MeusGastos"
 include(":app")
+include(":core:domain")
+include(":core:data")
+include(":core:ui")
+include(":feature:add")
+include(":feature:list")
+include(":feature:details")
+include(":feature:settings")

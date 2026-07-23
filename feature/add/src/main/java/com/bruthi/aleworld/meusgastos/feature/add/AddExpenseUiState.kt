@@ -1,0 +1,22 @@
+package com.bruthi.aleworld.meusgastos.feature.add
+
+import com.bruthi.aleworld.meusgastos.domain.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.domain.model.PaymentMethod
+import java.time.LocalDate
+
+data class AddExpenseUiState(
+    val date: LocalDate = LocalDate.now(),
+    val amountText: String = "",
+    val paymentMethod: PaymentMethod? = null,
+    val category: ExpenseCategory? = null,
+    val place: String = "",
+    val description: String = "",
+    val amountError: String? = null,
+    val paymentMethodError: String? = null,
+    val categoryError: String? = null,
+    val isSaving: Boolean = false,
+)
+
+sealed interface AddExpenseEvent {
+    data object Saved : AddExpenseEvent
+}
