@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -42,14 +41,18 @@ class AddExpenseViewModelTest {
     }
 
     @Test
-    fun `salvar sem forma nem area preenchidas mostra erros e nao persiste`() = runTest(dispatcher) {
+    fun `forma de pagamento comeca com ActivoBank selecionado por padrao`() {
+        assertEquals(PaymentMethod.ACTIVOBANK, viewModel.uiState.value.paymentMethod)
+    }
+
+    @Test
+    fun `salvar sem area selecionada mostra erro e nao persiste`() = runTest(dispatcher) {
         viewModel.onAmountChanged("12,50")
 
         viewModel.onSaveClicked()
         dispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertEquals("Selecione a forma de pagamento", state.paymentMethodError)
         assertEquals("Selecione a área", state.categoryError)
         assertTrue(repository.savedExpenses.isEmpty())
     }
@@ -73,7 +76,7 @@ class AddExpenseViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals("", state.amountText)
-        assertNull(state.paymentMethod)
+        assertEquals(PaymentMethod.ACTIVOBANK, state.paymentMethod)
     }
 }
 

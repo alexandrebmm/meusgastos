@@ -1,9 +1,9 @@
 package com.bruthi.aleworld.meusgastos.domain.model
 
 enum class PaymentMethod(val label: String) {
-    DINHEIRO("Dinheiro"),
     ACTIVOBANK("ActivoBank"),
-    REVOLUT("Revolut"),
     COVERFLEX("Coverflex"),
+    DINHEIRO("Dinheiro"),
+    REVOLUT("Revolut"),
     THIAGO("Thiago"),
 }

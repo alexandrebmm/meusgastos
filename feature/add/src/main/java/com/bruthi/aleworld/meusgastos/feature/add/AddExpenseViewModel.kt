@@ -39,7 +39,7 @@ class AddExpenseViewModel @Inject constructor(
     }
 
     fun onPaymentMethodChanged(method: PaymentMethod) {
-        _uiState.update { it.copy(paymentMethod = method, paymentMethodError = null) }
+        _uiState.update { it.copy(paymentMethod = method) }
     }
 
     fun onCategoryChanged(category: ExpenseCategory) {
@@ -59,14 +59,12 @@ class AddExpenseViewModel @Inject constructor(
         val amount = state.amountText.replace(',', '.').toBigDecimalOrNull()
 
         val amountError = if (amount == null || amount <= BigDecimal.ZERO) "Informe um valor válido" else null
-        val paymentMethodError = if (state.paymentMethod == null) "Selecione a forma de pagamento" else null
         val categoryError = if (state.category == null) "Selecione a área" else null
 
-        if (amountError != null || paymentMethodError != null || categoryError != null) {
+        if (amountError != null || categoryError != null) {
             _uiState.update {
                 it.copy(
                     amountError = amountError,
-                    paymentMethodError = paymentMethodError,
                     categoryError = categoryError,
                 )
             }
@@ -76,7 +74,7 @@ class AddExpenseViewModel @Inject constructor(
         val expense = Expense(
             date = state.date,
             amount = amount!!,
-            paymentMethod = state.paymentMethod!!,
+            paymentMethod = state.paymentMethod,
             category = state.category!!,
             place = state.place.trim(),
             description = state.description.trim(),

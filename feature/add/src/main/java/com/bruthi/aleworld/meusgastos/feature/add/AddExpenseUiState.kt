@@ -7,12 +7,11 @@ import java.time.LocalDate
 data class AddExpenseUiState(
     val date: LocalDate = LocalDate.now(),
     val amountText: String = "",
-    val paymentMethod: PaymentMethod? = null,
+    val paymentMethod: PaymentMethod = PaymentMethod.ACTIVOBANK,
     val category: ExpenseCategory? = null,
     val place: String = "",
     val description: String = "",
     val amountError: String? = null,
-    val paymentMethodError: String? = null,
     val categoryError: String? = null,
     val isSaving: Boolean = false,
 )
