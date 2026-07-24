@@ -13,10 +13,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Obtém o access token do Google usado para chamar a Sheets API, a partir da
- * conta já autenticada no dispositivo. Não há tela de login dedicada nesta
- * versão: o sign-in é feito sob demanda (ver [signInClient]) quando a
- * sincronização falhar por falta de conta/permissão.
+ * Obtém o access token do Google usado para chamar a Sheets API, a partir da conta
+ * conectada através de [signInClient] (botão "Conectar ao Google" na aba Configurações -
+ * ver `feature:settings`). Sem essa conta conectada, [getAccessTokenOrNull] sempre
+ * retorna null e as chamadas à Sheets API voltam 401.
  */
 @Singleton
 class GoogleAuthTokenProvider @Inject constructor(
@@ -31,6 +31,11 @@ class GoogleAuthTokenProvider @Inject constructor(
             .requestScopes(Scope(SPREADSHEETS_SCOPE))
             .build()
         return GoogleSignIn.getClient(context, options)
+    }
+
+    /** Desconecta a conta atual; [onComplete] roda quando a operação termina, com sucesso ou não. */
+    fun signOut(onComplete: () -> Unit) {
+        signInClient().signOut().addOnCompleteListener { onComplete() }
     }
 
     /**
