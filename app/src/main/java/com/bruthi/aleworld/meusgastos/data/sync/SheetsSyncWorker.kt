@@ -13,11 +13,15 @@ import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import com.bruthi.aleworld.meusgastos.BuildConfig
 import com.bruthi.aleworld.meusgastos.data.local.ExpenseDao
+import com.bruthi.aleworld.meusgastos.data.local.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.data.remote.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.data.remote.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.data.repository.toSheetRow
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -47,7 +51,7 @@ class SheetsSyncWorker @AssistedInject constructor(
             val response = appsScriptApiService.submitExpenses(
                 SubmitExpensesRequest(
                     token = sharedSecret,
-                    month = "",
+                    month = pending.extractSpreadsheetName(),
                     rows = rows
                 ),
             )
@@ -60,6 +64,12 @@ class SheetsSyncWorker @AssistedInject constructor(
             Log.e("ALEXANDRE", "ERRO: ${e.message}")
             if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
         }
+    }
+
+    private fun List<ExpenseEntity>.extractSpreadsheetName(): String {
+        val date = LocalDate.ofEpochDay(first().date)
+        val formatter = DateTimeFormatter.ofPattern("MMMM/yyyy", Locale("pt", "BR"))
+        return date.format(formatter)
     }
 
     companion object {

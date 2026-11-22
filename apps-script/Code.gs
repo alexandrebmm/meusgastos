@@ -7,10 +7,7 @@
  */
 
 // Precisa ser IDÊNTICO ao valor de APPS_SCRIPT_SHARED_SECRET em local.properties.
-var SHARED_SECRET = '4quiN#oH3in!@google';
-
-// Nome da aba onde as despesas serão gravadas. Deixe '' para usar a primeira aba.
-var SHEET_NAME = 'julho/2026';
+var SHARED_SECRET = '@quiN#oH3in!@GooGl3_SHEE7!2';
 
 function doPost(e) {
   try {
@@ -20,12 +17,11 @@ function doPost(e) {
       return jsonResponse({ ok: false, error: 'token inválido' });
     }
 
-    var sheet = SHEET_NAME
-      ? SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME)
-      : SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(data.month)
+ //     ?? SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
 
     if (!sheet) {
-      return jsonResponse({ ok: false, error: 'aba "' + SHEET_NAME + '" não encontrada' });
+      return jsonResponse({ ok: false, error: 'aba "' + sheet + '" não encontrada' });
     }
 
     var rows = data.rows || [];

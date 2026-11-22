@@ -2,7 +2,6 @@ package com.bruthi.aleworld.meusgastos.di
 
 import com.bruthi.aleworld.meusgastos.BuildConfig
 import com.bruthi.aleworld.meusgastos.data.remote.AppsScriptApiService
-import com.bruthi.aleworld.meusgastos.data.remote.AppsScriptRedirectInterceptor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,8 +27,7 @@ object NetworkModule {
             }
         }
         return OkHttpClient.Builder()
-            .followRedirects(false)
-            .addInterceptor(AppsScriptRedirectInterceptor())
+            .followRedirects(true)
             .addInterceptor(logging)
             .build()
     }
