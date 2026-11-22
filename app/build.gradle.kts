@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.activity.compose)
+    implementation(libs.navigation.compose)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

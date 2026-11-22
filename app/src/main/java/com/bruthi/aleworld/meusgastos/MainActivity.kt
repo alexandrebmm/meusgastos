@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.bruthi.aleworld.meusgastos.ui.addexpense.AddExpenseScreen
+import com.bruthi.aleworld.meusgastos.ui.navigation.MeusGastosRoot
 import com.bruthi.aleworld.meusgastos.ui.theme.MeusGastosTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -21,7 +22,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    AddExpenseScreen()
+                    MeusGastosRoot(
+                        addExpenseScreen = { AddExpenseScreen() },
+                    )
                 }
             }
         }
