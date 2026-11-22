@@ -1,6 +1,6 @@
 # MeusGastos — Setup
 
-App Android (Kotlin + Jetpack Compose) para registo de despesas, offline-first,
+App Android (Kotlin + Jetpack Compose) para registro de despesas, offline-first,
 com sincronização para uma planilha do Google Sheets via um Web App do Google
 Apps Script (sem OAuth no app).
 

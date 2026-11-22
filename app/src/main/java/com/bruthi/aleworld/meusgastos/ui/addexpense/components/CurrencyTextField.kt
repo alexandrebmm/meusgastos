@@ -10,8 +10,9 @@ import androidx.compose.ui.text.input.KeyboardType
 
 /**
  * Campo de valor monetário: aceita apenas dígitos e uma única vírgula
- * decimal (padrão pt-PT), com o símbolo "€" fixo como prefixo. O
- * parsing para [java.math.BigDecimal] acontece no ViewModel.
+ * decimal (padrão pt-BR), com o símbolo "€" fixo como prefixo. Se o
+ * teclado só oferecer ponto, ele é convertido em vírgula. O parsing para
+ * [java.math.BigDecimal] acontece no ViewModel.
  */
 @Composable
 fun CurrencyTextField(
@@ -37,7 +38,7 @@ fun CurrencyTextField(
 
 private fun sanitizeAmountInput(input: String): String {
     var seenComma = false
-    return input.filter { char ->
+    return input.replace('.', ',').filter { char ->
         when {
             char.isDigit() -> true
             char == ',' && !seenComma -> {
