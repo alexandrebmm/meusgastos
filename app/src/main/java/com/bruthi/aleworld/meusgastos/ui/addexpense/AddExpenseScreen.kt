@@ -29,6 +29,7 @@ import com.bruthi.aleworld.meusgastos.domain.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.ui.addexpense.components.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.ui.addexpense.components.DatePickerField
 import com.bruthi.aleworld.meusgastos.ui.addexpense.components.LabeledDropdown
+import com.bruthi.aleworld.meusgastos.ui.addexpense.components.LabeledRadioGroup
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,7 +74,7 @@ fun AddExpenseScreen(
                 supportingText = uiState.amountError,
             )
 
-            LabeledDropdown(
+            LabeledRadioGroup(
                 label = "Forma",
                 options = PaymentMethod.entries,
                 selected = uiState.paymentMethod,
