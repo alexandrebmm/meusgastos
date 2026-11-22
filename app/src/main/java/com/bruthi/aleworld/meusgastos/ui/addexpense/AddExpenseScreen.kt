@@ -111,7 +111,7 @@ fun AddExpenseScreen(
 
             Button(
                 onClick = viewModel::onSaveClicked,
-                enabled = !uiState.isSaving,
+                enabled = uiState.isFormValid && !uiState.isSaving,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (uiState.isSaving) {

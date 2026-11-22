@@ -56,6 +56,7 @@ class AddExpenseViewModel @Inject constructor(
 
     fun onSaveClicked() {
         val state = _uiState.value
+        if (state.isSaving) return
         val amount = state.amountText.replace(',', '.').toBigDecimalOrNull()
 
         val amountError = if (amount == null || amount <= BigDecimal.ZERO) "Informe um valor válido" else null
@@ -72,6 +73,8 @@ class AddExpenseViewModel @Inject constructor(
             }
             return
         }
+        // O botão só fica ativo com o formulário completo; isto é só uma salvaguarda.
+        if (!state.isFormValid) return
 
         val expense = Expense(
             date = state.date,
