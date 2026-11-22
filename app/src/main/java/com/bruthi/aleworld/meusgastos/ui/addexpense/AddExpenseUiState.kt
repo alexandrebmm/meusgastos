@@ -8,7 +8,7 @@ import java.time.LocalDate
 data class AddExpenseUiState(
     val date: LocalDate = LocalDate.now(),
     val amountText: String = "",
-    val paymentMethod: PaymentMethod? = null,
+    val paymentMethod: PaymentMethod? = PaymentMethod.ACTIVOBANK,
     val category: ExpenseCategory? = null,
     val place: String = "",
     val description: String = "",
