@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.bruthi.aleworld.meusgastos.ui.addexpense.AddExpenseScreen
-import com.bruthi.aleworld.meusgastos.ui.navigation.MeusGastosRoot
-import com.bruthi.aleworld.meusgastos.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.navigation.MeusGastosRoot
 import dagger.hilt.android.AndroidEntryPoint
 
+/** Única Activity do app: toda a navegação acontece em Compose (Navigation 3). */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,9 +22,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    MeusGastosRoot(
-                        addExpenseScreen = { AddExpenseScreen() },
-                    )
+                    MeusGastosRoot()
                 }
             }
         }

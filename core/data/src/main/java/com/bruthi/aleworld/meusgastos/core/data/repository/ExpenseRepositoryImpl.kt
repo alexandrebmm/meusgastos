@@ -1,0 +1,25 @@
+package com.bruthi.aleworld.meusgastos.core.data.repository
+
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkManager
+import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
+import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
+import com.bruthi.aleworld.meusgastos.core.model.Expense
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class ExpenseRepositoryImpl @Inject constructor(
+    private val dao: ExpenseDao,
+    private val workManager: WorkManager,
+) : ExpenseRepository {
+
+    override suspend fun addExpense(expense: Expense) {
+        dao.insert(expense.toEntity())
+        workManager.enqueueUniqueWork(
+            SheetsSyncWorker.WORK_NAME,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            SheetsSyncWorker.oneTimeRequest(),
+        )
+    }
+}
