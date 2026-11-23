@@ -6,15 +6,33 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+/**
+ * Chaves de navegação (Navigation 3). Cada tela é identificada por um objeto
+ * serializável, o que permite ao back stack sobreviver à recriação da Activity.
+ */
+@Serializable
+data object AdicionarKey : NavKey
+
+@Serializable
+data object ListarKey : NavKey
+
+@Serializable
+data object DetalhesKey : NavKey
+
+@Serializable
+data object ConfiguracoesKey : NavKey
 
 /** Destinos da barra inferior, na ordem em que aparecem. */
 enum class TopLevelDestination(
-    val route: String,
+    val key: NavKey,
     val label: String,
     val icon: ImageVector,
 ) {
-    ADICIONAR(route = "adicionar", label = "Adicionar", icon = Icons.Filled.Add),
-    LISTAR(route = "listar", label = "Listar", icon = Icons.AutoMirrored.Filled.List),
-    DETALHES(route = "detalhes", label = "Detalhes", icon = Icons.Filled.Info),
-    CONFIGURACOES(route = "configuracoes", label = "Configurações", icon = Icons.Filled.Settings),
+    ADICIONAR(key = AdicionarKey, label = "Adicionar", icon = Icons.Filled.Add),
+    LISTAR(key = ListarKey, label = "Listar", icon = Icons.AutoMirrored.Filled.List),
+    DETALHES(key = DetalhesKey, label = "Detalhes", icon = Icons.Filled.Info),
+    CONFIGURACOES(key = ConfiguracoesKey, label = "Configurações", icon = Icons.Filled.Settings),
 }
