@@ -9,12 +9,12 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
+/**
+ * Versão em que quem chama controla se o menu está aberto ([expanded]). Permite, por
+ * exemplo, abrir o menu a partir do botão de ação do teclado de outro campo.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> LabeledDropdown(
@@ -23,15 +23,16 @@ fun <T> LabeledDropdown(
     selected: T?,
     optionLabel: (T) -> String,
     onSelected: (T) -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     supportingText: String? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = it },
+        onExpandedChange = onExpandedChange,
         modifier = modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
@@ -48,14 +49,14 @@ fun <T> LabeledDropdown(
         )
         ExposedDropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = { onExpandedChange(false) },
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(optionLabel(option)) },
                     onClick = {
+                        onExpandedChange(false)
                         onSelected(option)
-                        expanded = false
                     },
                 )
             }

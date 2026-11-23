@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,8 +22,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +43,7 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.DatePickerField
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,6 +52,26 @@ fun AddExpenseScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Encadeamento do teclado: Valor -> (abre) Área -> Local -> Descrição -> fecha o teclado.
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val placeFocusRequester = remember { FocusRequester() }
+    val descriptionFocusRequester = remember { FocusRequester() }
+    var isCategoryMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    // Pedido para focar o "Local" assim que o menu da Área fechar após uma escolha.
+    var focusPlaceRequested by remember { mutableStateOf(false) }
+
+    LaunchedEffect(focusPlaceRequested) {
+        if (focusPlaceRequested) {
+            listState.bringItemIntoView(ITEM_INDEX_LOCAL)
+            placeFocusRequester.requestFocus()
+            keyboardController?.show()
+            focusPlaceRequested = false
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -55,6 +89,7 @@ fun AddExpenseScreen(
         // (ex.: teclado aberto ou telas pequenas). O estado dos campos fica no ViewModel,
         // então nada se perde quando um item sai da área visível.
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
@@ -76,6 +111,15 @@ fun AddExpenseScreen(
                     onValueChange = viewModel::onAmountChanged,
                     isError = uiState.amountError != null,
                     supportingText = uiState.amountError,
+                    imeAction = ImeAction.Next,
+                    onImeAction = {
+                        // Fecha o teclado e abre o menu da Área.
+                        focusManager.clearFocus()
+                        scope.launch {
+                            listState.bringItemIntoView(ITEM_INDEX_AREA)
+                            isCategoryMenuExpanded = true
+                        }
+                    },
                 )
             }
 
@@ -97,7 +141,12 @@ fun AddExpenseScreen(
                     options = ExpenseCategory.entries,
                     selected = uiState.category,
                     optionLabel = ExpenseCategory::label,
-                    onSelected = viewModel::onCategoryChanged,
+                    onSelected = { category ->
+                        viewModel.onCategoryChanged(category)
+                        focusPlaceRequested = true
+                    },
+                    expanded = isCategoryMenuExpanded,
+                    onExpandedChange = { isCategoryMenuExpanded = it },
                     isError = uiState.categoryError != null,
                     supportingText = uiState.categoryError,
                 )
@@ -109,7 +158,18 @@ fun AddExpenseScreen(
                     onValueChange = viewModel::onPlaceChanged,
                     label = { Text("Local") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(
+                        onNext = {
+                            scope.launch {
+                                listState.bringItemIntoView(ITEM_INDEX_DESCRICAO)
+                                descriptionFocusRequester.requestFocus()
+                            }
+                        },
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(placeFocusRequester),
                 )
             }
 
@@ -119,7 +179,12 @@ fun AddExpenseScreen(
                     onValueChange = viewModel::onDescriptionChanged,
                     label = { Text("Descrição") },
                     minLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    // O botão de ação aqui apenas fecha o teclado.
+                    keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(descriptionFocusRequester),
                 )
             }
 
@@ -136,5 +201,20 @@ fun AddExpenseScreen(
                 }
             }
         }
+    }
+}
+
+// Posição de cada campo na LazyColumn (na mesma ordem dos itens acima).
+private const val ITEM_INDEX_AREA = 3
+private const val ITEM_INDEX_LOCAL = 4
+private const val ITEM_INDEX_DESCRICAO = 5
+
+/**
+ * Um item da LazyColumn só existe (e só pode receber foco) quando está composto,
+ * ou seja, visível. Se não estiver, rola até ele antes de focar.
+ */
+private suspend fun LazyListState.bringItemIntoView(index: Int) {
+    if (layoutInfo.visibleItemsInfo.none { it.index == index }) {
+        animateScrollToItem(index)
     }
 }
