@@ -1,12 +1,11 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,73 +51,89 @@ fun AddExpenseScreen(
         topBar = { TopAppBar(title = { Text("Nova despesa") }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
-        Column(
+        // LazyColumn: cada campo é um item, e a tela rola quando o conteúdo não cabe
+        // (ex.: teclado aberto ou telas pequenas). O estado dos campos fica no ViewModel,
+        // então nada se perde quando um item sai da área visível.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(paddingValues),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DatePickerField(
-                label = "Data",
-                date = uiState.date,
-                onDateSelected = viewModel::onDateChanged,
-            )
+            item(key = "data") {
+                DatePickerField(
+                    label = "Data",
+                    date = uiState.date,
+                    onDateSelected = viewModel::onDateChanged,
+                )
+            }
 
-            CurrencyTextField(
-                label = "Valor",
-                value = uiState.amountText,
-                onValueChange = viewModel::onAmountChanged,
-                isError = uiState.amountError != null,
-                supportingText = uiState.amountError,
-            )
+            item(key = "valor") {
+                CurrencyTextField(
+                    label = "Valor",
+                    value = uiState.amountText,
+                    onValueChange = viewModel::onAmountChanged,
+                    isError = uiState.amountError != null,
+                    supportingText = uiState.amountError,
+                )
+            }
 
-            LabeledRadioGroup(
-                label = "Forma",
-                options = PaymentMethod.entries,
-                selected = uiState.paymentMethod,
-                optionLabel = PaymentMethod::label,
-                onSelected = viewModel::onPaymentMethodChanged,
-                isError = uiState.paymentMethodError != null,
-                supportingText = uiState.paymentMethodError,
-            )
+            item(key = "forma") {
+                LabeledRadioGroup(
+                    label = "Forma",
+                    options = PaymentMethod.entries,
+                    selected = uiState.paymentMethod,
+                    optionLabel = PaymentMethod::label,
+                    onSelected = viewModel::onPaymentMethodChanged,
+                    isError = uiState.paymentMethodError != null,
+                    supportingText = uiState.paymentMethodError,
+                )
+            }
 
-            LabeledDropdown(
-                label = "Área",
-                options = ExpenseCategory.entries,
-                selected = uiState.category,
-                optionLabel = ExpenseCategory::label,
-                onSelected = viewModel::onCategoryChanged,
-                isError = uiState.categoryError != null,
-                supportingText = uiState.categoryError,
-            )
+            item(key = "area") {
+                LabeledDropdown(
+                    label = "Área",
+                    options = ExpenseCategory.entries,
+                    selected = uiState.category,
+                    optionLabel = ExpenseCategory::label,
+                    onSelected = viewModel::onCategoryChanged,
+                    isError = uiState.categoryError != null,
+                    supportingText = uiState.categoryError,
+                )
+            }
 
-            OutlinedTextField(
-                value = uiState.place,
-                onValueChange = viewModel::onPlaceChanged,
-                label = { Text("Local") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            item(key = "local") {
+                OutlinedTextField(
+                    value = uiState.place,
+                    onValueChange = viewModel::onPlaceChanged,
+                    label = { Text("Local") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
-            OutlinedTextField(
-                value = uiState.description,
-                onValueChange = viewModel::onDescriptionChanged,
-                label = { Text("Descrição") },
-                minLines = 2,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            item(key = "descricao") {
+                OutlinedTextField(
+                    value = uiState.description,
+                    onValueChange = viewModel::onDescriptionChanged,
+                    label = { Text("Descrição") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
-            Button(
-                onClick = viewModel::onSaveClicked,
-                enabled = uiState.isFormValid && !uiState.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
+            item(key = "salvar") {
+                Button(
+                    onClick = viewModel::onSaveClicked,
+                    enabled = uiState.isFormValid && !uiState.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (uiState.isSaving) {
+                        CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
+                    }
+                    Text("Salvar")
                 }
-                Text("Salvar")
             }
         }
     }
