@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
@@ -44,7 +45,8 @@ private val ItemCornerRadius = 8.dp
  * As opções quebram linha automaticamente quando não cabem na largura da tela.
  *
  * [containerColor] pinta o fundo do grupo e [contentColor] é usada no texto, nos
- * RadioButtons e no contorno tracejado em volta da opção selecionada. Sem essas cores
+ * RadioButtons e no contorno tracejado em volta da opção selecionada. A opção selecionada
+ * fica sempre em negrito. Sem essas cores
  * (o padrão), o grupo mantém o visual normal do tema, sem contorno.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -125,6 +127,8 @@ fun <T> LabeledRadioGroup(
                         text = optionLabel(option),
                         style = MaterialTheme.typography.bodyLarge,
                         color = textColor,
+                        // Só a opção escolhida fica em negrito.
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     )
                 }
             }
