@@ -20,6 +20,12 @@ var EURO_FORMAT = '"€ "#,##0.00';
 // Fonte usada em todas as células das abas.
 var FONT_FAMILY = 'Arial';
 
+// Layout das abas: colunas A-G (Data ... Companhia), 2 linhas de cabeçalho congeladas e
+// 10 linhas iniciais. Novas linhas são acrescentadas conforme os gastos chegam.
+var COLUMN_COUNT = 7;
+var HEADER_ROWS = 2;
+var INITIAL_ROW_COUNT = 10;
+
 /**
  * POST { token, month: "dezembro/2026", rows: [[Data, Preço, Forma, Área, Local, Descrição], ...] }
  * Grava as linhas na aba do mês. Se a aba ainda não existir, ela é criada a partir do
@@ -51,9 +57,10 @@ function doPost(e) {
       var values = row.slice();
       values[1] = parseAmount(values[1]);
       sheet.appendRow(values);
-      // Garante fonte e formato em euro também em abas antigas, criadas antes do modelo.
+      // Formata a linha gravada: vale para linhas novas criadas quando a aba "cresce" e
+      // para abas antigas, criadas antes do modelo.
       var lastRow = sheet.getLastRow();
-      sheet.getRange(lastRow, 1, 1, values.length).setFontFamily(FONT_FAMILY);
+      applyBodyStyle(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
       sheet.getRange(lastRow, 2).setNumberFormat(EURO_FORMAT);
     });
 
@@ -140,6 +147,7 @@ function createMonthSheet(spreadsheet, month) {
 
   var sheet = template.copyTo(spreadsheet).setName(month);
   sheet.showSheet(); // a cópia de uma aba oculta também nasce oculta
+  sheet.setFrozenRows(HEADER_ROWS); // garante o congelamento mesmo que a cópia não o traga
   spreadsheet.setActiveSheet(sheet);
   spreadsheet.moveActiveSheet(1);
   return sheet;
@@ -147,7 +155,9 @@ function createMonthSheet(spreadsheet, month) {
 
 /**
  * Monta a aba modelo do zero:
- * - toda a aba na fonte Arial;
+ * - apenas as colunas A-G e 10 linhas (as demais são excluídas);
+ * - toda a aba na fonte Arial, com textos e valores centralizados verticalmente;
+ * - linhas 1 e 2 congeladas (sempre visíveis; só os gastos rolam);
  * - A1 "Total"; B1:C1 mescladas com =SUM(B3:B), fundo amarelo, texto vermelho, tamanho 15
  *   e negrito;
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
@@ -158,10 +168,16 @@ function createMonthSheet(spreadsheet, month) {
 function createTemplateSheet(spreadsheet) {
   var sheet = spreadsheet.insertSheet(TEMPLATE_SHEET_NAME, spreadsheet.getSheets().length);
 
-  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns())
-    .setFontFamily(FONT_FAMILY)
-    .setBackground('#ffffff')
-    .setFontColor('#000000');
+  // Exclui as colunas a partir de H e as linhas a partir da 11.
+  if (sheet.getMaxColumns() > COLUMN_COUNT) {
+    sheet.deleteColumns(COLUMN_COUNT + 1, sheet.getMaxColumns() - COLUMN_COUNT);
+  }
+  if (sheet.getMaxRows() > INITIAL_ROW_COUNT) {
+    sheet.deleteRows(INITIAL_ROW_COUNT + 1, sheet.getMaxRows() - INITIAL_ROW_COUNT);
+  }
+
+  applyBodyStyle(sheet.getRange(1, 1, INITIAL_ROW_COUNT, COLUMN_COUNT));
+  sheet.setFrozenRows(HEADER_ROWS);
 
   sheet.getRange('A1').setValue('Total');
 
@@ -175,8 +191,8 @@ function createTemplateSheet(spreadsheet) {
     .setFontWeight('bold')
     .setNumberFormat(EURO_FORMAT);
 
-  // Coluna Preço inteira (da linha 3 para baixo) em euro.
-  sheet.getRange(3, 2, sheet.getMaxRows() - 2, 1).setNumberFormat(EURO_FORMAT);
+  // Coluna Preço (da linha 3 para baixo) em euro.
+  sheet.getRange(HEADER_ROWS + 1, 2, INITIAL_ROW_COUNT - HEADER_ROWS, 1).setNumberFormat(EURO_FORMAT);
 
   sheet.getRange('A2:G2')
     .setValues([['Data', 'Preço', 'Forma', 'Área', 'Local', 'Descrição', 'Companhia']])
@@ -185,6 +201,15 @@ function createTemplateSheet(spreadsheet) {
 
   sheet.hideSheet();
   return sheet;
+}
+
+/** Estilo padrão das células: Arial, fundo branco, texto preto, centralizado verticalmente. */
+function applyBodyStyle(range) {
+  range
+    .setFontFamily(FONT_FAMILY)
+    .setBackground('#ffffff')
+    .setFontColor('#000000')
+    .setVerticalAlignment('middle');
 }
 
 // Abreviações de mês em português do Brasil, como o app grava (ex.: "22/nov./2026").
