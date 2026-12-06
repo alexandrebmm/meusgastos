@@ -9,7 +9,23 @@
 // Precisa ser IDÊNTICO ao valor de APPS_SCRIPT_SHARED_SECRET em local.properties.
 var SHARED_SECRET = '@quiN#oH3in!@GooGl3_SHEE7!2';
 
+// Aba usada como modelo para criar as abas de cada mês. Se não existir, é criada
+// automaticamente (oculta) na primeira vez. Para mudar o visual das próximas abas, basta
+// reexibir e editar esta aba na planilha.
+var TEMPLATE_SHEET_NAME = 'modelo';
+
+// Formato da coluna Preço e do total: "€ 13,56" (os separadores seguem a localidade da planilha).
+var EURO_FORMAT = '"€ "#,##0.00';
+
+/**
+ * POST { token, month: "dezembro/2026", rows: [[Data, Preço, Forma, Área, Local, Descrição], ...] }
+ * Grava as linhas na aba do mês. Se a aba ainda não existir, ela é criada a partir do
+ * modelo antes da gravação.
+ */
 function doPost(e) {
+  // Evita que dois envios simultâneos criem a mesma aba duas vezes.
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
   try {
     var data = JSON.parse(e.postData.contents);
 
@@ -17,21 +33,30 @@ function doPost(e) {
       return jsonResponse({ ok: false, error: 'token inválido' });
     }
 
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(data.month)
- //     ?? SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-
-    if (!sheet) {
-      return jsonResponse({ ok: false, error: 'aba "' + sheet + '" não encontrada' });
+    var month = String(data.month || '').trim().toLowerCase();
+    if (!month) {
+      return jsonResponse({ ok: false, error: 'campo month ausente (formato MMMM/yyyy, ex.: dezembro/2026)' });
     }
+
+    var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = findSheetByMonth(spreadsheet, month) || createMonthSheet(spreadsheet, month);
 
     var rows = data.rows || [];
     rows.forEach(function (row) {
-      sheet.appendRow(row);
+      // O app envia o preço como texto ("13,56"); gravamos como número para o formato
+      // em euro e a soma do total funcionarem.
+      var values = row.slice();
+      values[1] = parseAmount(values[1]);
+      sheet.appendRow(values);
+      // Garante o formato em euro também em abas antigas, criadas antes do modelo.
+      sheet.getRange(sheet.getLastRow(), 2).setNumberFormat(EURO_FORMAT);
     });
 
     return jsonResponse({ ok: true, inserted: rows.length });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -62,10 +87,7 @@ function doGet(e) {
     }
 
     var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    // Procura a aba pelo nome sem diferenciar maiúsculas ("Novembro/2026" = "novembro/2026").
-    var sheet = spreadsheet.getSheets().filter(function (candidate) {
-      return candidate.getName().trim().toLowerCase() === month;
-    })[0];
+    var sheet = findSheetByMonth(spreadsheet, month);
     if (!sheet) {
       return jsonResponse({ ok: true, month: month, expenses: [] });
     }
@@ -95,6 +117,64 @@ function doGet(e) {
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
   }
+}
+
+/** Procura a aba pelo nome sem diferenciar maiúsculas ("Dezembro/2026" = "dezembro/2026"). */
+function findSheetByMonth(spreadsheet, month) {
+  return spreadsheet.getSheets().filter(function (candidate) {
+    return candidate.getName().trim().toLowerCase() === month;
+  })[0] || null;
+}
+
+/**
+ * Cria a aba do mês copiando a aba modelo (formatação, células mescladas e fórmula
+ * incluídas) e a coloca como primeira aba da planilha.
+ */
+function createMonthSheet(spreadsheet, month) {
+  var template = spreadsheet.getSheetByName(TEMPLATE_SHEET_NAME) || createTemplateSheet(spreadsheet);
+
+  var sheet = template.copyTo(spreadsheet).setName(month);
+  sheet.showSheet(); // a cópia de uma aba oculta também nasce oculta
+  spreadsheet.setActiveSheet(sheet);
+  spreadsheet.moveActiveSheet(1);
+  return sheet;
+}
+
+/**
+ * Monta a aba modelo do zero:
+ * - A1 "Total"; B1:C1 mescladas com =SUM(B3:B), fundo amarelo e texto vermelho;
+ * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
+ * - linha 2 (A2:G2) com os títulos das colunas, fundo preto e texto branco;
+ * - todas as demais células vazias, fundo branco e texto preto.
+ * A aba fica oculta para não aparecer no meio dos meses.
+ */
+function createTemplateSheet(spreadsheet) {
+  var sheet = spreadsheet.insertSheet(TEMPLATE_SHEET_NAME, spreadsheet.getSheets().length);
+
+  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns())
+    .setBackground('#ffffff')
+    .setFontColor('#000000');
+
+  sheet.getRange('A1').setValue('Total');
+
+  // A fórmula vai em B1 antes de mesclar: a mesclagem mantém o conteúdo da primeira célula.
+  sheet.getRange('B1').setFormula('=SUM(B3:B)');
+  sheet.getRange('B1:C1')
+    .merge()
+    .setBackground('#ffff00')
+    .setFontColor('#ff0000')
+    .setNumberFormat(EURO_FORMAT);
+
+  // Coluna Preço inteira (da linha 3 para baixo) em euro.
+  sheet.getRange(3, 2, sheet.getMaxRows() - 2, 1).setNumberFormat(EURO_FORMAT);
+
+  sheet.getRange('A2:G2')
+    .setValues([['Data', 'Preço', 'Forma', 'Área', 'Local', 'Descrição', 'Companhia']])
+    .setBackground('#000000')
+    .setFontColor('#ffffff');
+
+  sheet.hideSheet();
+  return sheet;
 }
 
 // Abreviações de mês em português do Brasil, como o app grava (ex.: "22/nov./2026").
