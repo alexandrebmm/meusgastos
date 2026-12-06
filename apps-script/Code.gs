@@ -17,6 +17,9 @@ var TEMPLATE_SHEET_NAME = 'modelo';
 // Formato da coluna Preço e do total: "€ 13,56" (os separadores seguem a localidade da planilha).
 var EURO_FORMAT = '"€ "#,##0.00';
 
+// Fonte usada em todas as células das abas.
+var FONT_FAMILY = 'Arial';
+
 /**
  * POST { token, month: "dezembro/2026", rows: [[Data, Preço, Forma, Área, Local, Descrição], ...] }
  * Grava as linhas na aba do mês. Se a aba ainda não existir, ela é criada a partir do
@@ -48,8 +51,10 @@ function doPost(e) {
       var values = row.slice();
       values[1] = parseAmount(values[1]);
       sheet.appendRow(values);
-      // Garante o formato em euro também em abas antigas, criadas antes do modelo.
-      sheet.getRange(sheet.getLastRow(), 2).setNumberFormat(EURO_FORMAT);
+      // Garante fonte e formato em euro também em abas antigas, criadas antes do modelo.
+      var lastRow = sheet.getLastRow();
+      sheet.getRange(lastRow, 1, 1, values.length).setFontFamily(FONT_FAMILY);
+      sheet.getRange(lastRow, 2).setNumberFormat(EURO_FORMAT);
     });
 
     return jsonResponse({ ok: true, inserted: rows.length });
@@ -142,7 +147,9 @@ function createMonthSheet(spreadsheet, month) {
 
 /**
  * Monta a aba modelo do zero:
- * - A1 "Total"; B1:C1 mescladas com =SUM(B3:B), fundo amarelo e texto vermelho;
+ * - toda a aba na fonte Arial;
+ * - A1 "Total"; B1:C1 mescladas com =SUM(B3:B), fundo amarelo, texto vermelho, tamanho 15
+ *   e negrito;
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
  * - linha 2 (A2:G2) com os títulos das colunas, fundo preto e texto branco;
  * - todas as demais células vazias, fundo branco e texto preto.
@@ -152,6 +159,7 @@ function createTemplateSheet(spreadsheet) {
   var sheet = spreadsheet.insertSheet(TEMPLATE_SHEET_NAME, spreadsheet.getSheets().length);
 
   sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns())
+    .setFontFamily(FONT_FAMILY)
     .setBackground('#ffffff')
     .setFontColor('#000000');
 
@@ -163,6 +171,8 @@ function createTemplateSheet(spreadsheet) {
     .merge()
     .setBackground('#ffff00')
     .setFontColor('#ff0000')
+    .setFontSize(15)
+    .setFontWeight('bold')
     .setNumberFormat(EURO_FORMAT);
 
   // Coluna Preço inteira (da linha 3 para baixo) em euro.
