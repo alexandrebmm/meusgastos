@@ -40,6 +40,27 @@ var PAYMENT_METHOD_COLORS = [
   { text: 'Revolut', background: '#b7b7b7' }                        // cinza-escuro 1
 ];
 
+// Formatação condicional da coluna Área (D), da linha 3 para baixo. Cores vivas e letra
+// branca, salvo quando indicado.
+var CATEGORY_COLORS = [
+  { text: 'Alimentação', background: '#3d85c6', fontColor: '#ffffff' }, // azul-escuro 1
+  { text: 'Saúde', background: '#cc4125', fontColor: '#ffffff' },       // vermelho-cereja-claro 1
+  { text: 'Educação', background: '#38761d', fontColor: '#ffffff' },    // verde-escuro 2
+  { text: 'Lanche', background: '#cc0000', fontColor: '#ffffff' },      // vermelho-escuro 1
+  { text: 'Lazer', background: '#00be00', fontColor: '#ffffff' },
+  { text: 'Previdência', background: '#674ea7', fontColor: '#ffffff' }, // roxo-escuro 1
+  { text: 'Transporte', background: '#073763', fontColor: '#ffffff' },  // azul-escuro 3
+  { text: 'Vestuário', background: '#666666', fontColor: '#ffffff' },   // cinza-escuro 3
+  { text: 'Outro', background: '#ff9900', fontColor: '#ffffff' },       // laranja
+  { text: 'Objetos', background: '#6f7e1f', fontColor: '#ffffff' },
+  { text: 'Comunicação', background: '#660000', fontColor: '#ffffff' }, // vermelho-escuro 3
+  { text: 'Viagem', background: '#ff00ff', fontColor: '#ffffff' },      // magenta
+  { text: 'Moradia', background: '#7f6000', fontColor: '#ffffff' },     // amarelo-escuro 3
+  { text: 'Presente', background: '#00ffff', fontColor: '#000000' },    // ciano, letra preta
+  { text: 'Documentos', background: '#783f04', fontColor: '#ffffff' },  // laranja-escuro 3
+  { text: 'Escritório', background: '#134f5c', fontColor: '#ffffff' }   // ciano-escuro 2
+];
+
 /**
  * POST { token, month: "dezembro/2026", rows: [[Data, Preço, Forma, Área, Local, Descrição], ...] }
  * Grava as linhas na aba do mês. Se a aba ainda não existir, ela é criada a partir do
@@ -63,9 +84,12 @@ function doPost(e) {
 
     var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findSheetByMonth(spreadsheet, month) || createMonthSheet(spreadsheet, month);
-    // Abas antigas, criadas antes do modelo, ganham as cores da coluna Forma.
-    if (sheet.getConditionalFormatRules().length === 0) {
-      applyPaymentMethodColors(sheet);
+    // Abas antigas, criadas antes do modelo, ganham as cores das colunas Forma e Área.
+    if (!hasConditionalRulesInColumn(sheet, 3)) {
+      applyColorRules(sheet, 'C3:C', PAYMENT_METHOD_COLORS);
+    }
+    if (!hasConditionalRulesInColumn(sheet, 4)) {
+      applyColorRules(sheet, 'D3:D', CATEGORY_COLORS);
     }
 
     var rows = data.rows || [];
@@ -184,7 +208,7 @@ function createMonthSheet(spreadsheet, month) {
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
  * - linha 2 (A2:G2) com os títulos das colunas, em negrito, fundo preto e texto branco;
  * - da linha 3 para baixo (A3:G), borda preta simples e fina em todas as células;
- * - coluna Forma (C3 para baixo) com cor de fundo conforme a forma de pagamento;
+ * - colunas Forma (C3 para baixo) e Área (D3 para baixo) com cores conforme o valor;
  * - todas as demais células vazias, fundo branco e texto preto.
  * A aba fica oculta para não aparecer no meio dos meses.
  */
@@ -234,7 +258,8 @@ function createTemplateSheet(spreadsheet) {
   // Linhas de gastos (A3:G10) com borda fina em todas as células.
   applyThinBorders(sheet.getRange(HEADER_ROWS + 1, 1, INITIAL_ROW_COUNT - HEADER_ROWS, COLUMN_COUNT));
 
-  applyPaymentMethodColors(sheet);
+  applyColorRules(sheet, 'C3:C', PAYMENT_METHOD_COLORS);
+  applyColorRules(sheet, 'D3:D', CATEGORY_COLORS);
 
   sheet.hideSheet();
   return sheet;
@@ -255,12 +280,12 @@ function applyThinBorders(range) {
 }
 
 /**
- * Cria as regras de formatação condicional da coluna Forma. O intervalo "C3:C" é aberto,
- * então vale também para as linhas acrescentadas depois.
+ * Cria regras de formatação condicional "texto é exatamente" para o intervalo [a1Notation].
+ * Intervalos abertos como "C3:C" valem também para as linhas acrescentadas depois.
  */
-function applyPaymentMethodColors(sheet) {
-  var range = sheet.getRange('C3:C');
-  var rules = PAYMENT_METHOD_COLORS.map(function (color) {
+function applyColorRules(sheet, a1Notation, colors) {
+  var range = sheet.getRange(a1Notation);
+  var rules = colors.map(function (color) {
     var builder = SpreadsheetApp.newConditionalFormatRule()
       .whenTextEqualTo(color.text)
       .setBackground(color.background)
@@ -269,6 +294,15 @@ function applyPaymentMethodColors(sheet) {
     return builder.build();
   });
   sheet.setConditionalFormatRules(sheet.getConditionalFormatRules().concat(rules));
+}
+
+/** true se a aba já tiver alguma regra de formatação condicional na coluna [column]. */
+function hasConditionalRulesInColumn(sheet, column) {
+  return sheet.getConditionalFormatRules().some(function (rule) {
+    return rule.getRanges().some(function (range) {
+      return range.getColumn() === column;
+    });
+  });
 }
 
 // Abreviações de mês em português do Brasil, como o app grava (ex.: "22/nov./2026").
