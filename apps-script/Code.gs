@@ -65,6 +65,7 @@ function doPost(e) {
       var lastRow = sheet.getLastRow();
       applyBodyStyle(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
       sheet.getRange(lastRow, 1, 1, CENTERED_COLUMN_COUNT).setHorizontalAlignment('center');
+      applyThinBorders(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
       sheet.getRange(lastRow, 2).setNumberFormat(EURO_FORMAT);
     });
 
@@ -167,6 +168,7 @@ function createMonthSheet(spreadsheet, month) {
  * - colunas Data, Preço, Forma e Área (A-D) centralizadas horizontalmente;
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
  * - linha 2 (A2:G2) com os títulos das colunas, em negrito, fundo preto e texto branco;
+ * - da linha 3 para baixo (A3:G), borda preta simples e fina em todas as células;
  * - todas as demais células vazias, fundo branco e texto preto.
  * A aba fica oculta para não aparecer no meio dos meses.
  */
@@ -213,6 +215,9 @@ function createTemplateSheet(spreadsheet) {
     .setBackground('#000000')
     .setFontColor('#ffffff');
 
+  // Linhas de gastos (A3:G10) com borda fina em todas as células.
+  applyThinBorders(sheet.getRange(HEADER_ROWS + 1, 1, INITIAL_ROW_COUNT - HEADER_ROWS, COLUMN_COUNT));
+
   sheet.hideSheet();
   return sheet;
 }
@@ -224,6 +229,11 @@ function applyBodyStyle(range) {
     .setBackground('#ffffff')
     .setFontColor('#000000')
     .setVerticalAlignment('middle');
+}
+
+/** Borda preta, simples e fina, em volta e entre todas as células do intervalo. */
+function applyThinBorders(range) {
+  range.setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
 }
 
 // Abreviações de mês em português do Brasil, como o app grava (ex.: "22/nov./2026").
