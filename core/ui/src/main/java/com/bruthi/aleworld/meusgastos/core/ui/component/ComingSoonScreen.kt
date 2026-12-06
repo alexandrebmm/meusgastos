@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.ComingSoonScreenPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 
 /** Tela provisória para funcionalidades ainda não implementadas. */
 @Composable
@@ -26,8 +29,16 @@ fun ComingSoonScreen(
     }
 }
 
+// region Preview
+
 @Preview(showBackground = true)
 @Composable
-private fun ComingSoonScreenPreview() {
-    ComingSoonScreen(screenName = "Listar")
+private fun ComingSoonScreenPreview(
+    @PreviewParameter(ComingSoonScreenPreviewParameterProvider::class) screenName: String,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ComingSoonScreen(screenName = screenName)
+    }
 }
+
+// endregion

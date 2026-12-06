@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,10 +45,12 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.component.DatePickerField
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.AddExpenseUiStatePreviewParameterProvider
+import java.time.LocalDate
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddExpenseScreen(
     viewModel: AddExpenseViewModel = hiltViewModel(),
@@ -54,6 +58,44 @@ fun AddExpenseScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(Unit) {
+        viewModel.events.collectLatest { event ->
+            when (event) {
+                AddExpenseEvent.Saved -> snackbarHostState.showSnackbar("Despesa salva!")
+            }
+        }
+    }
+
+    AddExpenseContent(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        onDateChanged = viewModel::onDateChanged,
+        onAmountChanged = viewModel::onAmountChanged,
+        onPaymentMethodChanged = viewModel::onPaymentMethodChanged,
+        onCategoryChanged = viewModel::onCategoryChanged,
+        onPlaceChanged = viewModel::onPlaceChanged,
+        onDescriptionChanged = viewModel::onDescriptionChanged,
+        onSaveClicked = viewModel::onSaveClicked,
+    )
+}
+
+/**
+ * Conteúdo da tela, sem ViewModel: recebe o estado e devolve as ações por callbacks.
+ * Separado da [AddExpenseScreen] para poder ser exibido nos previews.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddExpenseContent(
+    uiState: AddExpenseUiState,
+    snackbarHostState: SnackbarHostState,
+    onDateChanged: (LocalDate) -> Unit,
+    onAmountChanged: (String) -> Unit,
+    onPaymentMethodChanged: (PaymentMethod) -> Unit,
+    onCategoryChanged: (ExpenseCategory) -> Unit,
+    onPlaceChanged: (String) -> Unit,
+    onDescriptionChanged: (String) -> Unit,
+    onSaveClicked: () -> Unit,
+) {
     // Encadeamento do teclado: Valor -> (abre) Área -> Local -> Descrição -> fecha o teclado.
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -71,14 +113,6 @@ fun AddExpenseScreen(
             placeFocusRequester.requestFocus()
             keyboardController?.show()
             focusPlaceRequested = false
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.events.collectLatest { event ->
-            when (event) {
-                AddExpenseEvent.Saved -> snackbarHostState.showSnackbar("Despesa salva!")
-            }
         }
     }
 
@@ -101,7 +135,7 @@ fun AddExpenseScreen(
                 DatePickerField(
                     label = "Data",
                     date = uiState.date,
-                    onDateSelected = viewModel::onDateChanged,
+                    onDateSelected = onDateChanged,
                 )
             }
 
@@ -109,7 +143,7 @@ fun AddExpenseScreen(
                 CurrencyTextField(
                     label = "Valor",
                     value = uiState.amountText,
-                    onValueChange = viewModel::onAmountChanged,
+                    onValueChange = onAmountChanged,
                     isError = uiState.amountError != null,
                     supportingText = uiState.amountError,
                     imeAction = ImeAction.Next,
@@ -132,7 +166,7 @@ fun AddExpenseScreen(
                     options = PaymentMethod.entries,
                     selected = uiState.paymentMethod,
                     optionLabel = PaymentMethod::label,
-                    onSelected = viewModel::onPaymentMethodChanged,
+                    onSelected = onPaymentMethodChanged,
                     isError = uiState.paymentMethodError != null,
                     supportingText = uiState.paymentMethodError,
                     containerColor = paymentMethodColors?.container ?: Color.Unspecified,
@@ -149,7 +183,7 @@ fun AddExpenseScreen(
                     selected = uiState.category,
                     optionLabel = ExpenseCategory::label,
                     onSelected = { category ->
-                        viewModel.onCategoryChanged(category)
+                        onCategoryChanged(category)
                         focusPlaceRequested = true
                     },
                     expanded = isCategoryMenuExpanded,
@@ -164,7 +198,7 @@ fun AddExpenseScreen(
             item(key = "local") {
                 OutlinedTextField(
                     value = uiState.place,
-                    onValueChange = viewModel::onPlaceChanged,
+                    onValueChange = onPlaceChanged,
                     label = { Text("Local") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -185,7 +219,7 @@ fun AddExpenseScreen(
             item(key = "descricao") {
                 OutlinedTextField(
                     value = uiState.description,
-                    onValueChange = viewModel::onDescriptionChanged,
+                    onValueChange = onDescriptionChanged,
                     label = { Text("Descrição") },
                     minLines = 2,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -199,7 +233,7 @@ fun AddExpenseScreen(
 
             item(key = "salvar") {
                 Button(
-                    onClick = viewModel::onSaveClicked,
+                    onClick = onSaveClicked,
                     enabled = uiState.isFormValid && !uiState.isSaving,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -227,3 +261,27 @@ private suspend fun LazyListState.bringItemIntoView(index: Int) {
         animateScrollToItem(index)
     }
 }
+
+// region Preview
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun AddExpenseContentPreview(
+    @PreviewParameter(AddExpenseUiStatePreviewParameterProvider::class) uiState: AddExpenseUiState,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        AddExpenseContent(
+            uiState = uiState,
+            snackbarHostState = remember { SnackbarHostState() },
+            onDateChanged = {},
+            onAmountChanged = {},
+            onPaymentMethodChanged = {},
+            onCategoryChanged = {},
+            onPlaceChanged = {},
+            onDescriptionChanged = {},
+            onSaveClicked = {},
+        )
+    }
+}
+
+// endregion

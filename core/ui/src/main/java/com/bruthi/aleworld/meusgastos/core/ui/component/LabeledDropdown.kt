@@ -13,6 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledDropdownPreviewData
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledDropdownPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 
 /**
  * Versão em que quem chama controla se o menu está aberto ([expanded]). Permite, por
@@ -89,3 +94,29 @@ fun <T> LabeledDropdown(
         }
     }
 }
+
+// region Preview
+
+@Preview(showBackground = true)
+@Composable
+private fun LabeledDropdownPreview(
+    @PreviewParameter(LabeledDropdownPreviewParameterProvider::class) data: LabeledDropdownPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        LabeledDropdown(
+            label = "Área",
+            options = data.options,
+            selected = data.selected,
+            optionLabel = { it },
+            onSelected = {},
+            expanded = false,
+            onExpandedChange = {},
+            isError = data.supportingText != null,
+            supportingText = data.supportingText,
+            containerColor = data.containerColor,
+            contentColor = data.contentColor,
+        )
+    }
+}
+
+// endregion

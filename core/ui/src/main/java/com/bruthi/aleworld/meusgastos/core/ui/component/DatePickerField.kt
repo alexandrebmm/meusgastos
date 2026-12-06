@@ -19,6 +19,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.DatePickerFieldPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -79,3 +83,21 @@ fun DatePickerField(
         }
     }
 }
+
+// region Preview
+
+@Preview(showBackground = true)
+@Composable
+private fun DatePickerFieldPreview(
+    @PreviewParameter(DatePickerFieldPreviewParameterProvider::class) date: LocalDate,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        DatePickerField(
+            label = "Data",
+            date = date,
+            onDateSelected = {},
+        )
+    }
+}
+
+// endregion

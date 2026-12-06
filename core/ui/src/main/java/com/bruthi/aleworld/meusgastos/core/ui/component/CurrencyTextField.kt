@@ -9,6 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.CurrencyTextFieldPreviewData
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.CurrencyTextFieldPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 
 /**
  * Campo de valor monetário: aceita apenas dígitos e uma única vírgula
@@ -56,3 +61,23 @@ private fun sanitizeAmountInput(input: String): String {
         }
     }
 }
+
+// region Preview
+
+@Preview(showBackground = true)
+@Composable
+private fun CurrencyTextFieldPreview(
+    @PreviewParameter(CurrencyTextFieldPreviewParameterProvider::class) data: CurrencyTextFieldPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        CurrencyTextField(
+            label = "Valor",
+            value = data.value,
+            onValueChange = {},
+            isError = data.supportingText != null,
+            supportingText = data.supportingText,
+        )
+    }
+}
+
+// endregion

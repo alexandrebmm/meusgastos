@@ -28,8 +28,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledRadioGroupPreviewData
+import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledRadioGroupPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 
 private val GroupCornerRadius = 8.dp
 private val ItemCornerRadius = 8.dp
@@ -150,3 +155,27 @@ private fun Modifier.dashedBorder(color: Color, cornerRadius: Dp): Modifier = dr
         ),
     )
 }
+
+// region Preview
+
+@Preview(showBackground = true)
+@Composable
+private fun LabeledRadioGroupPreview(
+    @PreviewParameter(LabeledRadioGroupPreviewParameterProvider::class) data: LabeledRadioGroupPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        LabeledRadioGroup(
+            label = "Forma",
+            options = data.options,
+            selected = data.selected,
+            optionLabel = { it },
+            onSelected = {},
+            isError = data.supportingText != null,
+            supportingText = data.supportingText,
+            containerColor = data.containerColor,
+            contentColor = data.contentColor,
+        )
+    }
+}
+
+// endregion

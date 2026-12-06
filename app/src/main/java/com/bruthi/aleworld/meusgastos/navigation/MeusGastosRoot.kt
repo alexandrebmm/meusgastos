@@ -11,17 +11,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.addExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.settingsEntry
+import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinationPreviewParameterProvider
 
 /**
  * Raiz da UI: barra inferior com 4 destinos + NavDisplay (Navigation 3).
@@ -41,16 +45,10 @@ fun MeusGastosRoot() {
         // Cada tela trata a barra de status; aqui só reservamos o espaço da barra inferior.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar {
-                TopLevelDestination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = currentKey == destination.key,
-                        onClick = { backStack.navigateToTopLevel(destination.key) },
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(destination.label) },
-                    )
-                }
-            }
+            MeusGastosBottomBar(
+                currentKey = currentKey,
+                onDestinationSelected = { key -> backStack.navigateToTopLevel(key) },
+            )
         },
     ) { innerPadding ->
         NavDisplay(
@@ -73,6 +71,24 @@ fun MeusGastosRoot() {
     }
 }
 
+/** Barra inferior com os destinos de [TopLevelDestination]; destaca o de [currentKey]. */
+@Composable
+internal fun MeusGastosBottomBar(
+    currentKey: NavKey?,
+    onDestinationSelected: (NavKey) -> Unit,
+) {
+    NavigationBar {
+        TopLevelDestination.entries.forEach { destination ->
+            NavigationBarItem(
+                selected = currentKey == destination.key,
+                onClick = { onDestinationSelected(destination.key) },
+                icon = { Icon(destination.icon, contentDescription = null) },
+                label = { Text(destination.label) },
+            )
+        }
+    }
+}
+
 /**
  * Troca de aba sem empilhar telas: mantém só [AddExpenseKey] na base e coloca [key]
  * por cima (exceto quando o destino é a própria "Adicionar").
@@ -82,3 +98,22 @@ private fun NavBackStack<NavKey>.navigateToTopLevel(key: NavKey) {
     while (size > 1) removeAt(lastIndex)
     if (key != AddExpenseKey) add(key)
 }
+
+// region Preview
+
+// O MeusGastosRoot não tem preview: ele monta as telas reais, e a de adicionar depende de
+// um ViewModel do Hilt, que não existe no preview. A barra inferior é exibida à parte.
+@Preview(showBackground = true)
+@Composable
+private fun MeusGastosBottomBarPreview(
+    @PreviewParameter(TopLevelDestinationPreviewParameterProvider::class) selected: TopLevelDestination,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        MeusGastosBottomBar(
+            currentKey = selected.key,
+            onDestinationSelected = {},
+        )
+    }
+}
+
+// endregion
