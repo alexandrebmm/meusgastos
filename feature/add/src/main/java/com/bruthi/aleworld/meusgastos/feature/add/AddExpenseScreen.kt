@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -124,6 +125,8 @@ fun AddExpenseScreen(
             }
 
             item(key = "forma") {
+                // O grupo assume as cores da forma escolhida (as mesmas da planilha).
+                val paymentMethodColors = uiState.paymentMethod?.colors()
                 LabeledRadioGroup(
                     label = "Forma",
                     options = PaymentMethod.entries,
@@ -132,6 +135,8 @@ fun AddExpenseScreen(
                     onSelected = viewModel::onPaymentMethodChanged,
                     isError = uiState.paymentMethodError != null,
                     supportingText = uiState.paymentMethodError,
+                    containerColor = paymentMethodColors?.container ?: Color.Unspecified,
+                    contentColor = paymentMethodColors?.content ?: Color.Unspecified,
                 )
             }
 
