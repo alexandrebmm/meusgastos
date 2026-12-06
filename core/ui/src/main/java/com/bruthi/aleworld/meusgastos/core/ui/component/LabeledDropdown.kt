@@ -5,6 +5,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -15,9 +16,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.sp
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledDropdownPreviewData
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledDropdownPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+
+private val AmountFontSize = 20.sp
 
 /**
  * Versão em que quem chama controla se o menu está aberto ([expanded]). Permite, por
@@ -70,6 +74,7 @@ fun <T> LabeledDropdown(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
+            textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize),
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             isError = isError,
             supportingText = supportingText?.let { { Text(it) } },
