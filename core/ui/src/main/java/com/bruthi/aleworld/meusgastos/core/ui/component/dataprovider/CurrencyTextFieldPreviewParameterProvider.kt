@@ -7,11 +7,13 @@ data class CurrencyTextFieldPreviewData(
     val supportingText: String? = null,
 )
 
-/** Campo de valor vazio, preenchido e com erro. */
+/** Campo vazio (máscara 0,00), valores pequenos e o máximo (€ 9.999,99), e com erro. */
 class CurrencyTextFieldPreviewParameterProvider : PreviewParameterProvider<CurrencyTextFieldPreviewData> {
     override val values: Sequence<CurrencyTextFieldPreviewData> = sequenceOf(
         CurrencyTextFieldPreviewData(value = ""),
-        CurrencyTextFieldPreviewData(value = "13,56"),
-        CurrencyTextFieldPreviewData(value = "0", supportingText = "Informe um valor válido"),
+        CurrencyTextFieldPreviewData(value = "0,01"),
+        CurrencyTextFieldPreviewData(value = "13,53"),
+        CurrencyTextFieldPreviewData(value = "9999,99"),
+        CurrencyTextFieldPreviewData(value = "", supportingText = "Informe um valor válido"),
     )
 }
