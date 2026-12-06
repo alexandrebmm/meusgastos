@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
@@ -47,9 +49,11 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.AddExpenseUiStatePreviewParameterProvider
-import java.time.LocalDate
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+private val AmountFontSize = 24.sp
 
 @Composable
 fun AddExpenseScreen(
@@ -210,6 +214,7 @@ internal fun AddExpenseContent(
                             }
                         },
                     ),
+                    textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(placeFocusRequester),
@@ -225,6 +230,7 @@ internal fun AddExpenseContent(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     // O botão de ação aqui apenas fecha o teclado.
                     keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+                    textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(descriptionFocusRequester),

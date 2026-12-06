@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,12 +22,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.sp
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.DatePickerFieldPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+
+private val AmountFontSize = 20.sp
 
 @Composable
 fun DatePickerField(
@@ -43,6 +47,7 @@ fun DatePickerField(
             value = date.format(formatter),
             onValueChange = {},
             readOnly = true,
+            textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize),
             label = { Text(label) },
             trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
             modifier = Modifier.fillMaxWidth(),
