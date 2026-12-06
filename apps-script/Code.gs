@@ -29,6 +29,17 @@ var INITIAL_ROW_COUNT = 10;
 // Colunas centralizadas horizontalmente: A-D (Data, Preço, Forma, Área).
 var CENTERED_COLUMN_COUNT = 4;
 
+// Formatação condicional da coluna Forma (C), da linha 3 para baixo. As cores são as da
+// paleta padrão do Google Planilhas.
+var PAYMENT_METHOD_COLORS = [
+  { text: 'ActivoBank', background: '#c9daf8' },                    // azul-centáurea-claro 3
+  { text: 'Coverflex', background: '#e06666', fontColor: '#ffffff' }, // vermelho-claro 1, letra branca
+  { text: 'Dinheiro', background: '#93c47d' },                      // verde-claro 1
+  { text: 'Thiago', background: '#fce8b2' },
+  { text: 'Montepio', background: '#ffd966' },                      // amarelo-claro 1
+  { text: 'Revolut', background: '#b7b7b7' }                        // cinza-escuro 1
+];
+
 /**
  * POST { token, month: "dezembro/2026", rows: [[Data, Preço, Forma, Área, Local, Descrição], ...] }
  * Grava as linhas na aba do mês. Se a aba ainda não existir, ela é criada a partir do
@@ -52,6 +63,10 @@ function doPost(e) {
 
     var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findSheetByMonth(spreadsheet, month) || createMonthSheet(spreadsheet, month);
+    // Abas antigas, criadas antes do modelo, ganham as cores da coluna Forma.
+    if (sheet.getConditionalFormatRules().length === 0) {
+      applyPaymentMethodColors(sheet);
+    }
 
     var rows = data.rows || [];
     rows.forEach(function (row) {
@@ -169,6 +184,7 @@ function createMonthSheet(spreadsheet, month) {
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
  * - linha 2 (A2:G2) com os títulos das colunas, em negrito, fundo preto e texto branco;
  * - da linha 3 para baixo (A3:G), borda preta simples e fina em todas as células;
+ * - coluna Forma (C3 para baixo) com cor de fundo conforme a forma de pagamento;
  * - todas as demais células vazias, fundo branco e texto preto.
  * A aba fica oculta para não aparecer no meio dos meses.
  */
@@ -218,6 +234,8 @@ function createTemplateSheet(spreadsheet) {
   // Linhas de gastos (A3:G10) com borda fina em todas as células.
   applyThinBorders(sheet.getRange(HEADER_ROWS + 1, 1, INITIAL_ROW_COUNT - HEADER_ROWS, COLUMN_COUNT));
 
+  applyPaymentMethodColors(sheet);
+
   sheet.hideSheet();
   return sheet;
 }
@@ -234,6 +252,23 @@ function applyBodyStyle(range) {
 /** Borda preta, simples e fina, em volta e entre todas as células do intervalo. */
 function applyThinBorders(range) {
   range.setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
+}
+
+/**
+ * Cria as regras de formatação condicional da coluna Forma. O intervalo "C3:C" é aberto,
+ * então vale também para as linhas acrescentadas depois.
+ */
+function applyPaymentMethodColors(sheet) {
+  var range = sheet.getRange('C3:C');
+  var rules = PAYMENT_METHOD_COLORS.map(function (color) {
+    var builder = SpreadsheetApp.newConditionalFormatRule()
+      .whenTextEqualTo(color.text)
+      .setBackground(color.background)
+      .setRanges([range]);
+    if (color.fontColor) builder.setFontColor(color.fontColor);
+    return builder.build();
+  });
+  sheet.setConditionalFormatRules(sheet.getConditionalFormatRules().concat(rules));
 }
 
 // Abreviações de mês em português do Brasil, como o app grava (ex.: "22/nov./2026").
