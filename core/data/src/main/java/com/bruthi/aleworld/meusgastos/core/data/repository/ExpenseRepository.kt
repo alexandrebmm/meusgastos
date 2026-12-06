@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import java.time.YearMonth
 
 interface ExpenseRepository {
     /**
@@ -9,4 +10,11 @@ interface ExpenseRepository {
      * a gravação local termina — nunca espera pela rede.
      */
     suspend fun addExpense(expense: Expense)
+
+    /**
+     * Agenda uma sincronização em segundo plano: envia os gastos pendentes e depois traz
+     * da planilha os gastos da aba de [month] (por padrão, o mês atual). Só roda quando
+     * houver internet.
+     */
+    fun requestSync(month: YearMonth = YearMonth.now())
 }

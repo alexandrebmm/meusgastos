@@ -5,6 +5,7 @@ import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,6 +26,8 @@ class AddExpenseViewModelTest {
         override suspend fun addExpense(expense: Expense) {
             added += expense
         }
+
+        override fun requestSync(month: YearMonth) = Unit
     }
 
     private val repository = FakeExpenseRepository()

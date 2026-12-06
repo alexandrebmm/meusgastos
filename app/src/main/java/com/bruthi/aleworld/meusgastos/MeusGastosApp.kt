@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -12,8 +13,17 @@ class MeusGastosApp : Application(), Configuration.Provider {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
+    @Inject
+    lateinit var expenseRepository: ExpenseRepository
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
             .build()
+
+    override fun onCreate() {
+        super.onCreate()
+        // A cada abertura do app: envia o que estiver pendente e traz o que há na planilha.
+        expenseRepository.requestSync()
+    }
 }

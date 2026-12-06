@@ -11,24 +11,33 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSheetRow
+import com.bruthi.aleworld.meusgastos.core.data.repository.toSyncedEntityOrNull
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
- * Varre as despesas ainda não sincronizadas e as envia, em um único POST, para o Web App
- * do Google Apps Script configurado em [AppsScriptConfig] (ver
- * `apps-script/Code.gs`). O Apps Script sempre responde HTTP 200 em execuções normais,
- * então o sucesso é decidido pelo campo `ok` do corpo, não pela ausência de exceção.
+ * Sincroniza o celular com a planilha, via Web App do Google Apps Script configurado em
+ * [AppsScriptConfig] (ver `apps-script/Code.gs`), em duas etapas:
+ *
+ * 1. **Envio (POST):** as despesas ainda não sincronizadas vão num único POST.
+ * 2. **Leitura (GET):** as linhas da aba do mês pedido ([KEY_MONTH], padrão: mês atual)
+ *    são lidas e substituem, no Room, as despesas já sincronizadas daquele mês. As
+ *    pendentes e as de outros meses nunca são apagadas.
+ *
+ * O Apps Script sempre responde HTTP 200 em execuções normais, então o sucesso é decidido
+ * pelo campo `ok` do corpo, não pela ausência de exceção.
  */
 @HiltWorker
 class SheetsSyncWorker @AssistedInject constructor(
@@ -41,43 +50,89 @@ class SheetsSyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         if (!appsScriptConfig.isConfigured) return Result.success()
-        val sharedSecret = appsScriptConfig.sharedSecret
-
-        val pending = dao.getPendingSync()
-        if (pending.isEmpty()) return Result.success()
 
         return try {
-            val rows = pending.map { it.toSheetRow() }
-            val response = appsScriptApiService.submitExpenses(
-                SubmitExpensesRequest(
-                    token = sharedSecret,
-                    month = pending.extractSpreadsheetName(),
-                    rows = rows
-                ),
-            )
-            if (!response.ok) {
-                return if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
-            }
-            pending.forEach { dao.markAsSynced(it.id) }
+            if (!pushPending()) return retryOrFail()
+            if (!pullFromSheet(requestedMonth())) return retryOrFail()
             Result.success()
         } catch (e: Exception) {
             Log.e("ALEXANDRE", "ERRO: ${e.message}")
-            if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+            retryOrFail()
         }
     }
 
-    private fun List<ExpenseEntity>.extractSpreadsheetName(): String {
-        val date = LocalDate.ofEpochDay(first().date)
-        val formatter = DateTimeFormatter.ofPattern("MMMM/yyyy", Locale("pt", "BR"))
-        return date.format(formatter)
+    /** Envia os gastos pendentes. Devolve false se o Apps Script recusar o envio. */
+    private suspend fun pushPending(): Boolean {
+        val pending = dao.getPendingSync()
+        if (pending.isEmpty()) return true
+
+        val response = appsScriptApiService.submitExpenses(
+            SubmitExpensesRequest(
+                token = appsScriptConfig.sharedSecret,
+                month = pending.extractSpreadsheetName(),
+                rows = pending.map { it.toSheetRow() },
+            ),
+        )
+        if (!response.ok) {
+            Log.e("ALEXANDRE", "ERRO no envio: ${response.error}")
+            return false
+        }
+        pending.forEach { dao.markAsSynced(it.id) }
+        return true
     }
+
+    /**
+     * Lê a aba de [month] da planilha e substitui as despesas já sincronizadas desse mês
+     * no Room. Devolve false se o Apps Script recusar a leitura.
+     */
+    private suspend fun pullFromSheet(month: YearMonth): Boolean {
+        val response = appsScriptApiService.fetchExpenses(
+            token = appsScriptConfig.sharedSecret,
+            month = month.format(SHEET_NAME_FORMATTER),
+        )
+        if (!response.ok) {
+            Log.e("ALEXANDRE", "ERRO na leitura: ${response.error}")
+            return false
+        }
+
+        val remote = response.expenses.orEmpty()
+        val entities = remote.mapNotNull { it.toSyncedEntityOrNull() }
+        val ignored = remote.size - entities.size
+        if (ignored > 0) {
+            Log.w("ALEXANDRE", "$ignored linha(s) da planilha ignoradas (data ou forma inválida)")
+        }
+        // Só entra o que for mesmo daquele mês, mesmo que alguém tenha digitado uma data
+        // de outro mês na aba.
+        val fromDay = month.atDay(1).toEpochDay()
+        val toDay = month.atEndOfMonth().toEpochDay()
+        dao.replaceSyncedBetween(fromDay, toDay, entities.filter { it.date in fromDay..toDay })
+        return true
+    }
+
+    private fun retryOrFail(): Result =
+        if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+
+    /** Mês pedido em [KEY_MONTH] (yyyy-MM); se ausente ou inválido, o mês atual. */
+    private fun requestedMonth(): YearMonth =
+        inputData.getString(KEY_MONTH)
+            ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+            ?: YearMonth.now()
+
+    private fun List<ExpenseEntity>.extractSpreadsheetName(): String =
+        LocalDate.ofEpochDay(first().date).format(SHEET_NAME_FORMATTER)
 
     companion object {
         const val WORK_NAME = "sheets_sync"
+        const val KEY_MONTH = "month"
         private const val MAX_ATTEMPTS = 5
 
-        fun oneTimeRequest(): OneTimeWorkRequest =
+        /** Nome das abas da planilha: mês por extenso em pt-BR, ex.: "novembro/2026". */
+        private val SHEET_NAME_FORMATTER: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("MMMM/yyyy", Locale("pt", "BR"))
+
+        fun oneTimeRequest(month: YearMonth): OneTimeWorkRequest =
             OneTimeWorkRequestBuilder<SheetsSyncWorker>()
+                .setInputData(workDataOf(KEY_MONTH to month.toString()))
                 .setConstraints(
                     Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED)

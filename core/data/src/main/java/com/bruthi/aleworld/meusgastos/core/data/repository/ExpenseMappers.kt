@@ -4,9 +4,12 @@ import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.network.dto.RemoteExpense
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import java.util.Locale
 
 fun Expense.toEntity(): ExpenseEntity = ExpenseEntity(
@@ -42,3 +45,34 @@ fun ExpenseEntity.toSheetRow(): List<String> = listOf(
     place,
     description,
 )
+
+/**
+ * Converte uma linha lida da planilha numa entidade já marcada como sincronizada.
+ * Devolve null (linha ignorada) se a data for inválida ou se a forma de pagamento não
+ * for uma das opções do app. Uma área desconhecida vira [ExpenseCategory.OUTRO].
+ */
+fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
+    val parsedDate = try {
+        date?.let(LocalDate::parse)
+    } catch (e: DateTimeParseException) {
+        null
+    } ?: return null
+
+    val parsedPaymentMethod = PaymentMethod.entries
+        .firstOrNull { it.label.equals(paymentMethod?.trim(), ignoreCase = true) }
+        ?: return null
+
+    val parsedCategory = ExpenseCategory.entries
+        .firstOrNull { it.label.equals(category?.trim(), ignoreCase = true) }
+        ?: ExpenseCategory.OUTRO
+
+    return ExpenseEntity(
+        date = parsedDate.toEpochDay(),
+        amount = BigDecimal.valueOf(amount ?: 0.0).setScale(2, RoundingMode.HALF_UP).toPlainString(),
+        paymentMethod = parsedPaymentMethod.name,
+        category = parsedCategory.name,
+        place = place.orEmpty(),
+        description = description.orEmpty(),
+        synced = true,
+    )
+}
