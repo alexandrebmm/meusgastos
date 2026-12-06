@@ -26,6 +26,9 @@ var COLUMN_COUNT = 7;
 var HEADER_ROWS = 2;
 var INITIAL_ROW_COUNT = 10;
 
+// Colunas centralizadas horizontalmente: A-D (Data, Preço, Forma, Área).
+var CENTERED_COLUMN_COUNT = 4;
+
 /**
  * POST { token, month: "dezembro/2026", rows: [[Data, Preço, Forma, Área, Local, Descrição], ...] }
  * Grava as linhas na aba do mês. Se a aba ainda não existir, ela é criada a partir do
@@ -61,6 +64,7 @@ function doPost(e) {
       // para abas antigas, criadas antes do modelo.
       var lastRow = sheet.getLastRow();
       applyBodyStyle(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
+      sheet.getRange(lastRow, 1, 1, CENTERED_COLUMN_COUNT).setHorizontalAlignment('center');
       sheet.getRange(lastRow, 2).setNumberFormat(EURO_FORMAT);
     });
 
@@ -158,10 +162,11 @@ function createMonthSheet(spreadsheet, month) {
  * - apenas as colunas A-G e 10 linhas (as demais são excluídas);
  * - toda a aba na fonte Arial, com textos e valores centralizados verticalmente;
  * - linhas 1 e 2 congeladas (sempre visíveis; só os gastos rolam);
- * - A1 "Total"; B1:C1 mescladas com =SUM(B3:B), fundo amarelo, texto vermelho, tamanho 15
- *   e negrito;
+ * - A1 "Total"; B1:C1 mescladas com =SUM(B3:B), fundo amarelo, texto vermelho, tamanho 15,
+ *   negrito e centralizado horizontalmente;
+ * - colunas Data, Preço, Forma e Área (A-D) centralizadas horizontalmente;
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
- * - linha 2 (A2:G2) com os títulos das colunas, fundo preto e texto branco;
+ * - linha 2 (A2:G2) com os títulos das colunas, em negrito, fundo preto e texto branco;
  * - todas as demais células vazias, fundo branco e texto preto.
  * A aba fica oculta para não aparecer no meio dos meses.
  */
@@ -189,13 +194,19 @@ function createTemplateSheet(spreadsheet) {
     .setFontColor('#ff0000')
     .setFontSize(15)
     .setFontWeight('bold')
+    .setHorizontalAlignment('center')
     .setNumberFormat(EURO_FORMAT);
+
+  // Data, Preço, Forma e Área centralizadas (do cabeçalho para baixo).
+  sheet.getRange(HEADER_ROWS, 1, INITIAL_ROW_COUNT - HEADER_ROWS + 1, CENTERED_COLUMN_COUNT)
+    .setHorizontalAlignment('center');
 
   // Coluna Preço (da linha 3 para baixo) em euro.
   sheet.getRange(HEADER_ROWS + 1, 2, INITIAL_ROW_COUNT - HEADER_ROWS, 1).setNumberFormat(EURO_FORMAT);
 
   sheet.getRange('A2:G2')
     .setValues([['Data', 'Preço', 'Forma', 'Área', 'Local', 'Descrição', 'Companhia']])
+    .setFontWeight('bold')
     .setBackground('#000000')
     .setFontColor('#ffffff');
 
