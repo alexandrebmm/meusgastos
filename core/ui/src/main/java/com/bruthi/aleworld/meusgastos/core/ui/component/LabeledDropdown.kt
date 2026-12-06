@@ -31,11 +31,14 @@ private val AmountFontSize = 20.sp
  * selecionado e na seta. O rótulo mantém a cor do tema, porque fica sobre a borda (fora
  * do fundo). Os itens do menu aberto usam sempre as cores normais do app. Sem essas
  * cores (o padrão), o campo mantém o visual tradicional.
+ *
+ * [label] pode ser null quando o título fica fora do campo (ex.: "Tema do app" à esquerda
+ * do menu, na tela de Configurações).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> LabeledDropdown(
-    label: String,
+    label: String?,
     options: List<T>,
     selected: T?,
     optionLabel: (T) -> String,
@@ -73,7 +76,7 @@ fun <T> LabeledDropdown(
             value = selected?.let(optionLabel) ?: "",
             onValueChange = {},
             readOnly = true,
-            label = { Text(label) },
+            label = label?.let { { Text(it) } },
             textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize),
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             isError = isError,
