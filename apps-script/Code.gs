@@ -162,7 +162,7 @@ function createMonthSheet(spreadsheet, month) {
  * - apenas as colunas A-G e 10 linhas (as demais são excluídas);
  * - toda a aba na fonte Arial, com textos e valores centralizados verticalmente;
  * - linhas 1 e 2 congeladas (sempre visíveis; só os gastos rolam);
- * - A1 "Total"; B1:C1 mescladas com =SUM(B3:B), fundo amarelo, texto vermelho, tamanho 15,
+ * - A1 "Total" em negrito e centralizado horizontalmente; B1:C1 mescladas com =SUM(B3:B), fundo amarelo, texto vermelho, tamanho 15,
  *   negrito e centralizado horizontalmente;
  * - colunas Data, Preço, Forma e Área (A-D) centralizadas horizontalmente;
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
@@ -184,7 +184,10 @@ function createTemplateSheet(spreadsheet) {
   applyBodyStyle(sheet.getRange(1, 1, INITIAL_ROW_COUNT, COLUMN_COUNT));
   sheet.setFrozenRows(HEADER_ROWS);
 
-  sheet.getRange('A1').setValue('Total');
+  sheet.getRange('A1')
+    .setValue('Total')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center');
 
   // A fórmula vai em B1 antes de mesclar: a mesclagem mantém o conteúdo da primeira célula.
   sheet.getRange('B1').setFormula('=SUM(B3:B)');
