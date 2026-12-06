@@ -7,13 +7,21 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 
 /**
  * Versão em que quem chama controla se o menu está aberto ([expanded]). Permite, por
  * exemplo, abrir o menu a partir do botão de ação do teclado de outro campo.
+ *
+ * [containerColor] pinta o fundo do campo fechado e [contentColor] é usada no texto
+ * selecionado e na seta. O rótulo mantém a cor do tema, porque fica sobre a borda (fora
+ * do fundo). Os itens do menu aberto usam sempre as cores normais do app. Sem essas
+ * cores (o padrão), o campo mantém o visual tradicional.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,7 +36,24 @@ fun <T> LabeledDropdown(
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     supportingText: String? = null,
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
 ) {
+    val fieldColors = if (containerColor.isSpecified && contentColor.isSpecified) {
+        OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = containerColor,
+            unfocusedContainerColor = containerColor,
+            errorContainerColor = containerColor,
+            focusedTextColor = contentColor,
+            unfocusedTextColor = contentColor,
+            errorTextColor = contentColor,
+            focusedTrailingIconColor = contentColor,
+            unfocusedTrailingIconColor = contentColor,
+            errorTrailingIconColor = contentColor,
+        )
+    } else {
+        OutlinedTextFieldDefaults.colors()
+    }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -43,6 +68,7 @@ fun <T> LabeledDropdown(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             isError = isError,
             supportingText = supportingText?.let { { Text(it) } },
+            colors = fieldColors,
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth(),

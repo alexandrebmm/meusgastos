@@ -141,6 +141,8 @@ fun AddExpenseScreen(
             }
 
             item(key = "area") {
+                // Depois de escolhida, o campo assume as cores da área (as mesmas da planilha).
+                val categoryColors = uiState.category?.colors()
                 LabeledDropdown(
                     label = "Área",
                     options = ExpenseCategory.entries,
@@ -154,6 +156,8 @@ fun AddExpenseScreen(
                     onExpandedChange = { isCategoryMenuExpanded = it },
                     isError = uiState.categoryError != null,
                     supportingText = uiState.categoryError,
+                    containerColor = categoryColors?.container ?: Color.Unspecified,
+                    contentColor = categoryColors?.content ?: Color.Unspecified,
                 )
             }
 
