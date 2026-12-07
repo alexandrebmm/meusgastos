@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.add
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -64,5 +65,39 @@ class AddExpenseViewModelTest {
         val saved = repository.added.single()
         assertEquals(BigDecimal("12.34"), saved.amount)
         assertEquals("Mercado", saved.place)
+    }
+
+    @Test
+    fun `ressarcimento marcado exige pelo menos 2 caracteres em Quem`() {
+        fillValidForm()
+        viewModel.onRequiresReimbursementChanged(true)
+
+        viewModel.onReimbursementPersonChanged("")
+        assertFalse(viewModel.uiState.value.isFormValid)
+
+        viewModel.onReimbursementPersonChanged(" A ")
+        assertFalse(viewModel.uiState.value.isFormValid)
+
+        viewModel.onReimbursementPersonChanged("Ana")
+        assertTrue(viewModel.uiState.value.isFormValid)
+    }
+
+    @Test
+    fun `ressarcimento desmarcado ou forma Thiago nao exigem Quem`() {
+        fillValidForm()
+        viewModel.onReimbursementPersonChanged("")
+
+        assertTrue(viewModel.uiState.value.isFormValid)
+
+        viewModel.onRequiresReimbursementChanged(true)
+        viewModel.onPaymentMethodChanged(PaymentMethod.THIAGO)
+        assertTrue(viewModel.uiState.value.isFormValid)
+    }
+
+    private fun fillValidForm() {
+        viewModel.onAmountChanged("12,34")
+        viewModel.onCategoryChanged(ExpenseCategory.ALIMENTACAO)
+        viewModel.onPlaceChanged("Mercado")
+        viewModel.onDescriptionChanged("Compras da semana")
     }
 }

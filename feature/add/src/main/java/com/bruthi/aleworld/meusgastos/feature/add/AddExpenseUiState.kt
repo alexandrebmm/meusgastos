@@ -27,8 +27,21 @@ data class AddExpenseUiState(
             paymentMethod != null &&
             category != null &&
             place.isNotBlank() &&
-            description.isNotBlank()
+            description.isNotBlank() &&
+            isReimbursementValid
+
+    /**
+     * Com "Requer ressarcimento?" marcado (e visível), o "Quem?" precisa ter pelo menos
+     * [MIN_REIMBURSEMENT_PERSON_LENGTH] caracteres, sem contar espaços nas pontas.
+     */
+    private val isReimbursementValid: Boolean
+        get() = !showsReimbursement ||
+            !requiresReimbursement ||
+            reimbursementPerson.trim().length >= MIN_REIMBURSEMENT_PERSON_LENGTH
 }
+
+/** Mínimo de caracteres no campo "Quem?" quando o ressarcimento está marcado. */
+const val MIN_REIMBURSEMENT_PERSON_LENGTH = 2
 
 /** Nome que já vem preenchido no campo "Quem?". */
 const val DEFAULT_REIMBURSEMENT_PERSON = "Thiago"
