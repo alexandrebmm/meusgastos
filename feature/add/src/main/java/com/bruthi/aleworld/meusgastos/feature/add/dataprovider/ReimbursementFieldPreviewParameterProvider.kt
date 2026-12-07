@@ -7,11 +7,12 @@ data class ReimbursementFieldPreviewData(
     val person: String = "",
 )
 
-/** Desmarcado, marcado sem nome e marcado com nome. */
+/** Desmarcado, marcado com o nome padrão, marcado com outro nome e marcado sem nome. */
 class ReimbursementFieldPreviewParameterProvider : PreviewParameterProvider<ReimbursementFieldPreviewData> {
     override val values: Sequence<ReimbursementFieldPreviewData> = sequenceOf(
         ReimbursementFieldPreviewData(requiresReimbursement = false),
-        ReimbursementFieldPreviewData(requiresReimbursement = true),
+        ReimbursementFieldPreviewData(requiresReimbursement = true, person = "Thiago"),
         ReimbursementFieldPreviewData(requiresReimbursement = true, person = "Maria"),
+        ReimbursementFieldPreviewData(requiresReimbursement = true),
     )
 }

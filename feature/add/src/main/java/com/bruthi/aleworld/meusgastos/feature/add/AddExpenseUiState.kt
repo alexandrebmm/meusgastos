@@ -12,7 +12,7 @@ data class AddExpenseUiState(
     /** Checkbox "Requer ressarcimento?" (ainda sem uso além da tela). */
     val requiresReimbursement: Boolean = false,
     /** Campo "Quem?", exibido quando [requiresReimbursement] está marcado. */
-    val reimbursementPerson: String = "",
+    val reimbursementPerson: String = DEFAULT_REIMBURSEMENT_PERSON,
     val category: ExpenseCategory? = null,
     val place: String = "",
     val description: String = "",
@@ -29,6 +29,9 @@ data class AddExpenseUiState(
             place.isNotBlank() &&
             description.isNotBlank()
 }
+
+/** Nome que já vem preenchido no campo "Quem?". */
+const val DEFAULT_REIMBURSEMENT_PERSON = "Thiago"
 
 /** O campo "Requer ressarcimento?" não aparece quando a forma é Thiago. */
 val AddExpenseUiState.showsReimbursement: Boolean

@@ -45,7 +45,10 @@ class AddExpenseViewModel @Inject constructor(
             if (updated.showsReimbursement) {
                 updated
             } else {
-                updated.copy(requiresReimbursement = false, reimbursementPerson = "")
+                updated.copy(
+                    requiresReimbursement = false,
+                    reimbursementPerson = DEFAULT_REIMBURSEMENT_PERSON,
+                )
             }
         }
     }
