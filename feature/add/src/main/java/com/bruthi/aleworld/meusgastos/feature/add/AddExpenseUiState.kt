@@ -9,6 +9,10 @@ data class AddExpenseUiState(
     val date: LocalDate = LocalDate.now(),
     val amountText: String = "",
     val paymentMethod: PaymentMethod? = PaymentMethod.ACTIVOBANK,
+    /** Checkbox "Requer ressarcimento?" (ainda sem uso além da tela). */
+    val requiresReimbursement: Boolean = false,
+    /** Campo "Quem?", exibido quando [requiresReimbursement] está marcado. */
+    val reimbursementPerson: String = "",
     val category: ExpenseCategory? = null,
     val place: String = "",
     val description: String = "",
@@ -25,6 +29,10 @@ data class AddExpenseUiState(
             place.isNotBlank() &&
             description.isNotBlank()
 }
+
+/** O campo "Requer ressarcimento?" não aparece quando a forma é Thiago. */
+val AddExpenseUiState.showsReimbursement: Boolean
+    get() = paymentMethod != PaymentMethod.THIAGO
 
 sealed interface AddExpenseEvent {
     data object Saved : AddExpenseEvent

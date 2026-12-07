@@ -39,7 +39,23 @@ class AddExpenseViewModel @Inject constructor(
     }
 
     fun onPaymentMethodChanged(method: PaymentMethod) {
-        _uiState.update { it.copy(paymentMethod = method, paymentMethodError = null) }
+        _uiState.update { state ->
+            val updated = state.copy(paymentMethod = method, paymentMethodError = null)
+            // Com Thiago o campo de ressarcimento some; então ele volta ao estado limpo.
+            if (updated.showsReimbursement) {
+                updated
+            } else {
+                updated.copy(requiresReimbursement = false, reimbursementPerson = "")
+            }
+        }
+    }
+
+    fun onRequiresReimbursementChanged(requiresReimbursement: Boolean) {
+        _uiState.update { it.copy(requiresReimbursement = requiresReimbursement) }
+    }
+
+    fun onReimbursementPersonChanged(person: String) {
+        _uiState.update { it.copy(reimbursementPerson = person) }
     }
 
     fun onCategoryChanged(category: ExpenseCategory) {

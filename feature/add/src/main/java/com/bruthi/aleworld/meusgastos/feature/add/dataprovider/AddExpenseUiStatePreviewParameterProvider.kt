@@ -6,7 +6,7 @@ import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.feature.add.AddExpenseUiState
 import java.time.LocalDate
 
-/** Estados da tela de adicionar: inicial, preenchido, com erros e salvando. */
+/** Estados da tela de adicionar: inicial, preenchido (com ressarcimento), com erros e salvando. */
 class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddExpenseUiState> {
     private val date = LocalDate.of(2026, 12, 6)
 
@@ -19,6 +19,8 @@ class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddEx
             category = ExpenseCategory.ALIMENTACAO,
             place = "Pingo Doce",
             description = "Compras da semana",
+            requiresReimbursement = true,
+            reimbursementPerson = "Maria",
         ),
         AddExpenseUiState(
             date = date,

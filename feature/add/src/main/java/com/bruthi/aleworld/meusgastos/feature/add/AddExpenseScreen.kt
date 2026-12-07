@@ -76,6 +76,8 @@ fun AddExpenseScreen(
         onDateChanged = viewModel::onDateChanged,
         onAmountChanged = viewModel::onAmountChanged,
         onPaymentMethodChanged = viewModel::onPaymentMethodChanged,
+        onRequiresReimbursementChanged = viewModel::onRequiresReimbursementChanged,
+        onReimbursementPersonChanged = viewModel::onReimbursementPersonChanged,
         onCategoryChanged = viewModel::onCategoryChanged,
         onPlaceChanged = viewModel::onPlaceChanged,
         onDescriptionChanged = viewModel::onDescriptionChanged,
@@ -95,6 +97,8 @@ internal fun AddExpenseContent(
     onDateChanged: (LocalDate) -> Unit,
     onAmountChanged: (String) -> Unit,
     onPaymentMethodChanged: (PaymentMethod) -> Unit,
+    onRequiresReimbursementChanged: (Boolean) -> Unit,
+    onReimbursementPersonChanged: (String) -> Unit,
     onCategoryChanged: (ExpenseCategory) -> Unit,
     onPlaceChanged: (String) -> Unit,
     onDescriptionChanged: (String) -> Unit,
@@ -110,10 +114,13 @@ internal fun AddExpenseContent(
     var isCategoryMenuExpanded by rememberSaveable { mutableStateOf(false) }
     // Pedido para focar o "Local" assim que o menu da Área fechar após uma escolha.
     var focusPlaceRequested by remember { mutableStateOf(false) }
+    // O item de ressarcimento some com a forma Thiago e desloca as posições seguintes.
+    val showsReimbursement = uiState.showsReimbursement
+    val itemIndexOf = { baseIndex: Int -> if (showsReimbursement) baseIndex + 1 else baseIndex }
 
     LaunchedEffect(focusPlaceRequested) {
         if (focusPlaceRequested) {
-            listState.bringItemIntoView(ITEM_INDEX_LOCAL)
+            listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_LOCAL))
             placeFocusRequester.requestFocus()
             keyboardController?.show()
             focusPlaceRequested = false
@@ -155,7 +162,7 @@ internal fun AddExpenseContent(
                         // Fecha o teclado e abre o menu da Área.
                         focusManager.clearFocus()
                         scope.launch {
-                            listState.bringItemIntoView(ITEM_INDEX_AREA)
+                            listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_AREA))
                             isCategoryMenuExpanded = true
                         }
                     },
@@ -176,6 +183,17 @@ internal fun AddExpenseContent(
                     containerColor = paymentMethodColors?.container ?: Color.Unspecified,
                     contentColor = paymentMethodColors?.content ?: Color.Unspecified,
                 )
+            }
+
+            if (showsReimbursement) {
+                item(key = "ressarcimento") {
+                    ReimbursementField(
+                        requiresReimbursement = uiState.requiresReimbursement,
+                        onRequiresReimbursementChanged = onRequiresReimbursementChanged,
+                        person = uiState.reimbursementPerson,
+                        onPersonChanged = onReimbursementPersonChanged,
+                    )
+                }
             }
 
             item(key = "area") {
@@ -209,7 +227,7 @@ internal fun AddExpenseContent(
                     keyboardActions = KeyboardActions(
                         onNext = {
                             scope.launch {
-                                listState.bringItemIntoView(ITEM_INDEX_DESCRICAO)
+                                listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_DESCRICAO))
                                 descriptionFocusRequester.requestFocus()
                             }
                         },
@@ -253,7 +271,8 @@ internal fun AddExpenseContent(
     }
 }
 
-// Posição de cada campo na LazyColumn (na mesma ordem dos itens acima).
+// Posição de cada campo na LazyColumn (na mesma ordem dos itens acima), sem contar o item
+// de ressarcimento; quando ele aparece, itemIndexOf soma 1 às posições abaixo dele.
 private const val ITEM_INDEX_AREA = 3
 private const val ITEM_INDEX_LOCAL = 4
 private const val ITEM_INDEX_DESCRICAO = 5
@@ -282,6 +301,8 @@ private fun AddExpenseContentPreview(
             onDateChanged = {},
             onAmountChanged = {},
             onPaymentMethodChanged = {},
+            onRequiresReimbursementChanged = {},
+            onReimbursementPersonChanged = {},
             onCategoryChanged = {},
             onPlaceChanged = {},
             onDescriptionChanged = {},
