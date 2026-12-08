@@ -39,6 +39,7 @@ import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
+import com.bruthi.aleworld.meusgastos.core.ui.icon.PasswordVisibilityIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ListUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.TotalBarPreviewData
@@ -57,6 +58,7 @@ fun ListScreen(
         uiState = uiState,
         onMonthSelected = viewModel::onMonthSelected,
         onSyncClick = viewModel::onSyncClick,
+        onHideAmountsToggle = viewModel::onHideAmountsToggle,
         onFilterClick = viewModel::onFilterClick,
         onFilterPaymentMethodToggle = viewModel::onFilterPaymentMethodToggle,
         onFilterCategoryToggle = viewModel::onFilterCategoryToggle,
@@ -87,6 +89,7 @@ internal fun ListContent(
     uiState: ListUiState,
     onMonthSelected: (YearMonth) -> Unit,
     onSyncClick: () -> Unit,
+    onHideAmountsToggle: () -> Unit,
     onFilterClick: () -> Unit,
     onFilterPaymentMethodToggle: (PaymentMethod) -> Unit,
     onFilterCategoryToggle: (ExpenseCategory) -> Unit,
@@ -109,6 +112,7 @@ internal fun ListContent(
                 title = { Text("Listagem do mês") },
                 actions = {
                     SyncAction(isSyncing = uiState.isSyncing, onClick = onSyncClick)
+                    HideAmountsAction(hidden = uiState.hideAmounts, onClick = onHideAmountsToggle)
                     FilterAction(isActive = uiState.filter.isActive, onClick = onFilterClick)
                 },
             )
@@ -200,12 +204,34 @@ internal fun ListContent(
 
 /**
  * "€ 123,45 (12,3%)" com filtro ativo; null sem filtro. Com "Ocultar valores", o valor
- * vira "€ ••••" e fica só o percentual.
+ * vira "€ -,--" e fica só o percentual.
  */
 private fun ListUiState.filteredSummary(): String? {
     if (!filter.isActive) return null
     val percentage = filteredPercentage?.let { " (${it.toPercentLabel()})" }.orEmpty()
     return filteredTotal.toEuroLabel(hidden = hideAmounts) + percentage
+}
+
+/**
+ * Botão de olho da barra superior: liga/desliga "Ocultar valores". Olho aberto com os
+ * valores visíveis; olho cortado com os valores ocultos.
+ */
+@Composable
+internal fun HideAmountsAction(
+    hidden: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = if (hidden) {
+                PasswordVisibilityIcons.VisibilityOff
+            } else {
+                PasswordVisibilityIcons.Visibility
+            },
+            contentDescription = if (hidden) "Mostrar valores" else "Ocultar valores",
+        )
+    }
 }
 
 /**
@@ -297,6 +323,7 @@ private fun ListContentPreview(
             uiState = uiState,
             onMonthSelected = {},
             onSyncClick = {},
+            onHideAmountsToggle = {},
             onFilterClick = {},
             onFilterPaymentMethodToggle = {},
             onFilterCategoryToggle = {},
@@ -320,6 +347,16 @@ private fun SyncActionPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         SyncAction(isSyncing = uiState.isSyncing, onClick = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HideAmountsActionPreview(
+    @PreviewParameter(ListUiStatePreviewParameterProvider::class) uiState: ListUiState,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        HideAmountsAction(hidden = uiState.hideAmounts, onClick = {})
     }
 }
 

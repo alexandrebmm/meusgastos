@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ListViewModel @Inject constructor(
     private val expenseRepository: ExpenseRepository,
-    userPreferencesRepository: UserPreferencesRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     /** Mês escolhido no menu; null até o usuário escolher. */
@@ -87,6 +87,12 @@ class ListViewModel @Inject constructor(
 
     init {
         expenseRepository.requestSync(YearMonth.now())
+    }
+
+    /** Botão de olho da barra superior: liga/desliga "Ocultar valores" (o mesmo das Configurações). */
+    fun onHideAmountsToggle() {
+        val hide = !uiState.value.hideAmounts
+        viewModelScope.launch { userPreferencesRepository.setHideAmounts(hide) }
     }
 
     /** Botão de sincronizar da barra superior: atualiza o mês exibido. */

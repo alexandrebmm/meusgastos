@@ -171,7 +171,7 @@ internal fun ThemeModeSetting(
 
 /**
  * Linha "Ocultar valores   [switch]": mesma proporção das demais (metade para o título).
- * Ligado, os valores exibidos no app (lista, totais, detalhes) aparecem como "€ ••••";
+ * Ligado, os valores exibidos no app (lista, totais, detalhes) aparecem como "€ -,--";
  * os campos de digitação de valor continuam normais.
  */
 @Composable
