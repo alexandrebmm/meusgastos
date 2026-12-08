@@ -1,87 +1,107 @@
 # MeusGastos — Setup
 
-App Android (Kotlin + Jetpack Compose) para registro de despesas, offline-first,
-com sincronização para uma planilha do Google Sheets via um Web App do Google
-Apps Script (sem OAuth no app).
+Passo a passo para compilar o app e ligá-lo à sua planilha do Google Sheets. Para uma
+visão geral do projeto, veja o [README](README.md).
 
-## Arquitetura
+## Como a integração funciona
 
 ```
-ui (Compose)  →  ViewModel  →  Repository (domain)  →  DataSource
-                                                          ├── local: Room (fonte única de verdade)
-                                                          └── remote: Retrofit → Web App (Google Apps Script) → SpreadsheetApp
+App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  ──▶  Planilha
 ```
 
-- Toda gravação vai primeiro para o Room (offline-first). A tela nunca espera pela rede.
-- Após gravar localmente, um `WorkManager` (`SheetsSyncWorker`) é acionado para enviar os
-  registros pendentes (`synced = false`) num único POST para o Apps Script assim que
-  houver conexão.
+- Toda gravação vai primeiro para o Room. A tela nunca espera pela rede.
+- Um `WorkManager` (`SheetsSyncWorker`) envia os gastos pendentes num único POST e depois
+  lê a aba do mês, quando houver internet.
 - O Apps Script roda com a identidade do dono da planilha (`Executar como: Eu`), então o
-  app não precisa autenticar com o Google - só faz um POST HTTP comum com um token
-  compartilhado.
-- Sem o Web App configurado, o app funciona normalmente offline; só a sincronização
-  remota fica pendente até a configuração ser feita.
+  app não autentica com o Google: ele só faz requisições HTTP comuns.
+- Toda requisição leva, como `token`, a **senha da célula B3 da aba "Configurações"**. A
+  única exceção é a configuração inicial, que cria essa aba.
+- Sem a URL do Web App configurada, o app funciona normalmente offline; só a
+  sincronização fica pendente.
 
-## Passos obrigatórios para a sincronização funcionar
+## 1. Planilha e Apps Script
 
-O app compila e roda sem isso (o formulário salva localmente), mas a sincronização com
-a planilha só funciona depois de:
-
-1. **Criar a planilha** no Google Sheets, se ainda não existir.
-
-2. **Colar o script**: na planilha, `Extensões > Apps Script`. Apague o conteúdo padrão
-   de `Code.gs` e cole o conteúdo de [apps-script/Code.gs](apps-script/Code.gs) deste
-   repositório.
-
-3. **Definir o segredo**: edite a linha `var SHARED_SECRET = '...'` no topo do script,
-   trocando pelo mesmo valor que você vai colocar em `APPS_SCRIPT_SHARED_SECRET` no
-   passo 5. Pode ser qualquer string aleatória (ex.: gere uma com
-   `python -c "import secrets; print(secrets.token_urlsafe(24))"`).
-
-4. **Implantar como Web App**: `Implantar > Nova implantação` → tipo **App da Web** →
+1. **Crie a planilha** no Google Sheets, se ainda não existir.
+2. **Cole o script**: na planilha, `Extensões > Apps Script`. Apague o conteúdo padrão de
+   `Code.gs` e cole o conteúdo de [apps-script/Code.gs](apps-script/Code.gs).
+3. **Implante como Web App**: `Implantar > Nova implantação` → tipo **App da Web**:
    - "Executar como": **Eu**
    - "Quem tem acesso": **Qualquer pessoa**
 
-   Autorize as permissões pedidas (é o seu próprio script acessando sua própria
-   planilha). Copie a **URL do Web App** exibida ao final - termina em `/exec`.
+   Autorize as permissões pedidas (é o seu próprio script acessando a sua própria
+   planilha) e copie a **URL do Web App**, que termina em `/exec`.
 
-   > Sempre que você editar o script depois, precisa criar uma **nova versão** da
-   > implantação (`Implantar > Gerenciar implantações > editar > Nova versão`) para as
-   > mudanças valerem na URL já em uso.
+> **Sempre que o `Code.gs` mudar**, cole a versão nova no editor e publique uma **nova
+> versão** da mesma implantação (`Implantar > Gerenciar implantações > editar > Nova
+> versão`). Assim a URL continua a mesma e as mudanças passam a valer.
 
-5. **`local.properties`** (na raiz do projeto, já ignorado pelo git):
-   ```properties
-   sdk.dir=C:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
-   APPS_SCRIPT_EXEC_URL=https://script.google.com/macros/s/SEU_ID_AQUI/exec
-   APPS_SCRIPT_SHARED_SECRET=o_mesmo_segredo_do_passo_3
-   ```
-   Um exemplo está em [local.properties.example](local.properties.example).
+Não é preciso criar abas à mão: as abas de cada mês (ex.: `dezembro/2026`) são criadas a
+partir de uma aba oculta `modelo`, que o próprio script cria na primeira vez.
 
-## Testando a integração manualmente
+## 2. `local.properties`
 
-- Cole a `APPS_SCRIPT_EXEC_URL` no navegador: deve responder o texto
-  "MeusGastos Apps Script está no ar." (esse é o `doGet` do script, só um health-check -
-  não escreve nada na planilha).
-- Rode o app, salve uma despesa e aguarde a sincronização (precisa de rede). A nova linha
-  deve aparecer na primeira aba da planilha (ou na aba definida em `SHEET_NAME` no
-  script, se você mudou isso).
-- Se não sincronizar, confira o Logcat por erros do OkHttp/Retrofit (o interceptor de
-  logging está ativo em builds debug) e o campo `error` retornado pelo Apps Script.
+Na raiz do projeto (o arquivo já é ignorado pelo git):
+
+```properties
+sdk.dir=C\:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
+APPS_SCRIPT_EXEC_URL=https://script.google.com/macros/s/SEU_ID_AQUI/exec
+```
+
+Há um modelo em [local.properties.example](local.properties.example). A antiga chave
+`APPS_SCRIPT_SHARED_SECRET` não é mais usada e pode ser apagada.
+
+## 3. Login e senha
+
+Login e senha ficam na aba **"Configurações"** da planilha:
+
+| Célula | Conteúdo |
+| ------ | -------- |
+| A1 / B1 | `Chave` / `Valor` (cabeçalho) |
+| A2 / B2 | `Login` / o login |
+| A3 / B3 | `Password` / a senha usada para autorizar o app |
+
+- **Planilha nova (sem a aba):** ao abrir o app pela primeira vez, aparece o popup
+  "Configurar Credenciais". Ao confirmar, o script cria a aba com o login e a senha
+  informados, e o app guarda os dois no celular.
+- **Planilha que já tem a aba:** o popup avisa que as credenciais já estão configuradas.
+  Em **Configurações** no app, informe o Login e use "Alterar Senha" com a senha que está
+  em B3 (sem senha salva no celular, o app só confere se ela é igual à da planilha).
+- **Depois disso**, alterar o login ou a senha no app também altera B2/B3 na planilha. Se
+  B3 for alterada à mão, o app para de sincronizar até a senha ser atualizada nele.
+
+Funções que podem ser rodadas à mão no editor do Apps Script (selecione a função e clique
+em **Executar**):
+
+- `criarAbaConfiguracoes`: cria a aba "Configurações" vazia, se ela não existir.
+- `ajustarLargurasDoModelo`: aplica as larguras atuais das colunas Local e Descrição numa
+  aba `modelo` criada por uma versão anterior do script.
+
+## 4. Testando
+
+- Abra a URL do Web App no navegador: deve aparecer "MeusGastos Apps Script está no ar."
+  (um simples health-check, que não altera nada).
+- No app, salve um gasto. Com internet, ele aparece no fim da aba do mês.
+- Na aba **Listar**, o botão de sincronizar força a leitura do mês exibido.
+- Se não sincronizar, veja no Logcat os erros do OkHttp/Retrofit (o log de rede fica
+  ativo em builds debug) e o campo `error` devolvido pelo script.
 
 ## Segurança
 
-O segredo compartilhado (`SHARED_SECRET` / `APPS_SCRIPT_SHARED_SECRET`) é uma proteção
-leve, não criptográfica: ele fica embutido no `BuildConfig` do APK, então qualquer pessoa
-que descompile o app consegue lê-lo. Isso é aceitável para um app de uso pessoal (evita
-escrita acidental/abusiva por quem descobrir só a URL), mas não trate como segredo forte
-- não é o suficiente para um app distribuído publicamente.
+Proteção pensada para uso pessoal, não para um app distribuído publicamente:
+
+- A senha fica em texto puro na célula B3 e no banco do celular, porque precisa ser
+  enviada em cada requisição.
+- `GET ?login=<login>` devolve a senha para quem souber a URL e o login. Trate os dois
+  como segredos.
+- A configuração inicial funciona sem senha, mas só enquanto a aba "Configurações" não
+  existir.
 
 ## Localização do projeto
 
-O projeto vive em `D:\Github\MeusGastos\meusgastos` - um caminho 100% ASCII, requisito
-importante no Windows: um caminho com acentos (`Área de Trabalho`, testado
-anteriormente) fazia `./gradlew test` falhar com `ClassNotFoundException` (bug de
-resolução de classpath do Gradle/JVM), mesmo com `assembleDebug` funcionando.
+O projeto vive em `D:\Github\MeusGastos\meusgastos`, um caminho só com caracteres ASCII.
+Isso é importante no Windows: um caminho com acentos (como `Área de Trabalho`) fazia
+`./gradlew test` falhar com `ClassNotFoundException`, mesmo com `assembleDebug`
+funcionando.
 
 ## Build e testes
 
@@ -89,11 +109,3 @@ resolução de classpath do Gradle/JVM), mesmo com `assembleDebug` funcionando.
 ./gradlew assembleDebug
 ./gradlew test
 ```
-
-## Fora do escopo desta primeira entrega
-
-- Navegação entre telas / lista de despesas já salvas.
-- Suíte de testes completa (há um exemplo em
-  `app/src/test/java/.../ui/addexpense/AddExpenseViewModelTest.kt` mostrando o padrão).
-- Deploy do Apps Script via `clasp`/CLI - hoje é copiar e colar manualmente no editor
-  web, o que é suficiente para um script pequeno como este.

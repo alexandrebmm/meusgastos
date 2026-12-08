@@ -6,5 +6,4 @@ sdk.dir=C\:\\Users\\alexa\\AppData\\Local\\Android\\Sdk
 # Ex.: https://script.google.com/macros/s/AKfycb.../exec
 APPS_SCRIPT_EXEC_URL=
 
-# Segredo compartilhado: precisa ser IDÊNTICO à constante SHARED_SECRET em Code.gs.
-APPS_SCRIPT_SHARED_SECRET=
+# Login e senha não ficam aqui: são configurados no próprio app (ver SETUP.md).

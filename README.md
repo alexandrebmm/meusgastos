@@ -1,0 +1,97 @@
+# MeusGastos
+
+App Android pessoal para registrar gastos no celular e mantê-los numa planilha do Google
+Sheets. Funciona offline: tudo é gravado primeiro no aparelho e sincronizado com a
+planilha quando houver internet, por meio de um Web App do Google Apps Script.
+
+Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
+
+## Funcionalidades
+
+**Adicionar**
+- Data (padrão: hoje), Valor em euro com máscara de caixa registradora (até € 9.999,99),
+  Forma de pagamento, Área, Local e Descrição.
+- Forma e Área usam as mesmas cores da planilha.
+- "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
+  (Local "ressarcimento <nome>", Descrição com o Local do gasto).
+- "Salvar" só fica ativo com todos os campos obrigatórios preenchidos.
+
+**Listar**
+- Menu com os meses que têm gastos e a lista do mês escolhido, em duas linhas por gasto
+  (dia, Forma, Área, Local, Descrição e Valor).
+- Ressarcimentos ficam sempre logo abaixo do gasto original, com fundo diferente.
+- Barra superior: sincronizar, mostrar/ocultar valores (olho) e filtrar.
+- Filtro por Forma e/ou Área (várias opções) e "Ver ressarcimentos".
+- Rodapé com o total do mês e, com filtro, a soma filtrada e o percentual do total.
+- Tocar num gasto abre os detalhes. Num ressarcimento sem valor, dá para informar Valor e
+  Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, e a
+  data passa a ser a de hoje (no celular e na planilha).
+
+**Detalhes**: ainda não implementada ("Em breve").
+
+**Configurações**
+- Tema do app (claro, escuro ou do sistema).
+- Login e senha (alterados também na planilha).
+- "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
+
+## Como funciona a sincronização
+
+1. Gastos novos ficam marcados como pendentes no Room.
+2. O `SheetsSyncWorker` (WorkManager) envia os pendentes num único POST; o script grava
+   cada um no fim da aba do mês (`dezembro/2026`), criando a aba a partir do modelo se
+   preciso.
+3. Em seguida, o worker lê a aba do mês e substitui, no Room, os gastos já sincronizados
+   daquele mês. Os pendentes nunca são apagados.
+
+A sincronização roda ao abrir o app, depois de salvar um gasto, ao abrir/trocar o mês na
+lista e pelo botão de sincronizar.
+
+As linhas da planilha não têm um identificador. Por isso:
+- a ligação entre um ressarcimento e o seu gasto (chave estrangeira `reimbursementOfId`
+  no Room) é refeita a cada leitura pela posição: o ressarcimento é a linha logo abaixo
+  do gasto;
+- marcar um ressarcimento como ressarcido localiza a linha na planilha pelo conteúdo
+  (Data, Área, Local e Descrição, com Preço e Forma vazios).
+
+## Tecnologias
+
+Kotlin · Jetpack Compose (Material 3) · Navigation 3 · Hilt · Room · DataStore ·
+Retrofit/OkHttp · WorkManager (CoroutineWorker) · Google Apps Script.
+
+Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
+
+## Módulos
+
+| Módulo | Conteúdo |
+| ------ | -------- |
+| `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `ThemeMode`, `Credentials`) |
+| `:core:database` | Room: gastos e credenciais, DAOs e migrações |
+| `:core:network` | Retrofit: API do Apps Script e DTOs; URL vinda do `local.properties` |
+| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore) |
+| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, cores de Forma/Área, ícones) |
+| `:feature:add` | Tela "Adicionar" |
+| `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
+| `:feature:details` | Tela "Detalhes" (em breve) |
+| `:feature:settings` | Tela "Configurações" e popup de configuração inicial |
+
+O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs). Ele não faz parte
+do build: é colado manualmente no editor do Apps Script.
+
+## Convenções do código
+
+- Comentários, textos e formatos sempre em **português do Brasil** (`Locale("pt", "BR")`).
+- Todo composable tem `@Preview` no fim do arquivo, entre `// region Preview` e
+  `// endregion`, recebendo os dados por `@PreviewParameter`. Os
+  `PreviewParameterProvider` ficam num pacote `dataprovider` ao lado do composable.
+- Telas divididas em `XxxScreen` (com ViewModel) e `XxxContent` (sem ViewModel, usado
+  nos previews).
+
+## Testes
+
+```bash
+./gradlew test
+```
+
+Testes unitários em `feature/add`, `feature/list` (filtro, totais, ressarcimento,
+formatação) e `feature/settings` (regras de senha e configuração inicial).
