@@ -16,7 +16,8 @@ interface ExpenseRepository {
 
     /**
      * Marca uma linha de ressarcimento como ressarcida, preenchendo [amount] e
-     * [paymentMethod]. Se a linha já foi enviada, atualiza primeiro a planilha e só depois
+     * [paymentMethod] e trocando a data para hoje (se hoje for de outro mês, a linha muda
+     * de aba na planilha). Se a linha já foi enviada, atualiza primeiro a planilha e só depois
      * o celular (precisa de internet); se ainda está pendente, só o celular (ela vai para
      * a planilha já preenchida na próxima sincronização).
      */

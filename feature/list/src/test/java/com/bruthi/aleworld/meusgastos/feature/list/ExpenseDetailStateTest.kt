@@ -50,6 +50,32 @@ class ExpenseDetailStateTest {
     }
 
     @Test
+    fun `sugestao e metade do gasto imediatamente anterior`() {
+        val uber = reimbursement.copy(id = 1, amount = BigDecimal("3.00"), paymentMethod = PaymentMethod.COVERFLEX)
+        val ressarcimento = reimbursement.copy(id = 2)
+        val expenses = listOf(uber, ressarcimento)
+        assertEquals(BigDecimal("1.50"), suggestedReimbursement(expenses, ressarcimento))
+    }
+
+    @Test
+    fun `sem gasto anterior com valor nao ha sugestao`() {
+        val primeiro = reimbursement.copy(id = 1)
+        val segundo = reimbursement.copy(id = 2)
+        assertEquals(null, suggestedReimbursement(listOf(primeiro, segundo), primeiro))
+        assertEquals(null, suggestedReimbursement(listOf(primeiro, segundo), segundo))
+    }
+
+    @Test
+    fun `sugestao nao habilita o ressarcido`() {
+        val state = ExpenseDetailState(
+            reimbursement,
+            paymentMethod = PaymentMethod.REVOLUT,
+            suggestedAmount = BigDecimal("1.50"),
+        )
+        assertFalse(state.canSettle)
+    }
+
+    @Test
     fun `data completa em pt-BR`() {
         assertEquals("Terça-feira, 08 de dezembro de 2026", LocalDate.of(2026, 12, 8).toFullDateLabel())
     }

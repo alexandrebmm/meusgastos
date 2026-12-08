@@ -38,9 +38,12 @@ abstract class ExpenseDao {
     @Query("SELECT * FROM expenses WHERE id = :id")
     abstract suspend fun getById(id: Long): ExpenseEntity?
 
-    /** Preenche preço e forma (ex.: ao marcar um ressarcimento como ressarcido). */
-    @Query("UPDATE expenses SET amount = :amount, paymentMethod = :paymentMethod WHERE id = :id")
-    abstract suspend fun updateAmountAndPaymentMethod(id: Long, amount: String, paymentMethod: String)
+    /** Marca um ressarcimento como ressarcido: nova data (epoch-day), preço e forma. */
+    @Query(
+        "UPDATE expenses SET date = :date, amount = :amount, paymentMethod = :paymentMethod " +
+            "WHERE id = :id",
+    )
+    abstract suspend fun settle(id: Long, date: Long, amount: String, paymentMethod: String)
 
     @Query("SELECT * FROM expenses WHERE synced = 0 ORDER BY id ASC")
     abstract suspend fun getPendingSync(): List<ExpenseEntity>

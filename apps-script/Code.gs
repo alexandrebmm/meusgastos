@@ -126,31 +126,17 @@ function doPost(e) {
     }
 
     var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetByMonth(spreadsheet, month) || createMonthSheet(spreadsheet, month);
-    // Abas antigas, criadas antes do modelo, ganham as cores das colunas Forma e Área.
-    if (!hasConditionalRulesInColumn(sheet, 3)) {
-      applyColorRules(sheet, 'C3:C', PAYMENT_METHOD_COLORS);
-    }
-    if (!hasConditionalRulesInColumn(sheet, 4)) {
-      applyColorRules(sheet, 'D3:D', CATEGORY_COLORS);
-    }
+    var sheet = getOrCreateMonthSheet(spreadsheet, month);
 
     var rows = data.rows || [];
     rows.forEach(function (row) {
       // O app envia o preço como texto ("13,56"); gravamos como número para o formato
-      // em euro e a soma do total funcionarem.
-      // Preço vazio (ex.: linha de ressarcimento) fica com a célula vazia, e não € 0,00.
+      // em euro e a soma do total funcionarem. Preço vazio (ex.: linha de ressarcimento)
+      // fica com a célula vazia, e não € 0,00.
       var values = row.slice();
       var amount = parseAmount(values[1]);
       values[1] = amount === null ? '' : amount;
-      sheet.appendRow(values);
-      // Formata a linha gravada: vale para linhas novas criadas quando a aba "cresce" e
-      // para abas antigas, criadas antes do modelo.
-      var lastRow = sheet.getLastRow();
-      applyBodyStyle(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
-      sheet.getRange(lastRow, 1, 1, CENTERED_COLUMN_COUNT).setHorizontalAlignment('center');
-      applyThinBorders(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
-      sheet.getRange(lastRow, 2).setNumberFormat(EURO_FORMAT);
+      appendFormattedRow(sheet, values);
     });
 
     return jsonResponse({ ok: true, inserted: rows.length });
@@ -348,18 +334,25 @@ function changeLogin(newLogin) {
 
 /**
  * POST { action: 'settleReimbursement', token, month, date (yyyy-MM-dd), category, place,
- * description, amount ("12,34"), paymentMethod }.
+ * description, amount ("12,34"), paymentMethod, newDate ("08/dez/2026"), newMonth }.
  *
- * Procura, na aba do mês, a primeira linha de ressarcimento (Preço e Forma vazios) com a
- * mesma Data, Área, Local e Descrição, e preenche o Preço (em euro) e a Forma. Se não
- * achar, devolve ERROR_CODE_NOT_FOUND e não altera nada.
+ * Procura, na aba de month, a primeira linha de ressarcimento (Preço e Forma vazios) com
+ * a mesma Data, Área, Local e Descrição, e preenche Data (a de hoje, newDate), Preço (em
+ * euro) e Forma. Se newMonth for outro mês, a linha sai da aba antiga e vai para o fim da
+ * aba de newMonth (criada se preciso). Se não achar a linha, devolve
+ * ERROR_CODE_NOT_FOUND e não altera nada.
  */
 function settleReimbursement(data) {
   var month = String(data.month || '').trim().toLowerCase();
+  var newMonth = String(data.newMonth || '').trim().toLowerCase();
+  var newDate = String(data.newDate || '').trim();
   var amount = parseAmount(data.amount);
   var paymentMethod = String(data.paymentMethod || '').trim();
-  if (!month || amount === null || !paymentMethod) {
-    return jsonResponse({ ok: false, error: 'campos month, amount e paymentMethod são obrigatórios' });
+  if (!month || !newMonth || !newDate || amount === null || !paymentMethod) {
+    return jsonResponse({
+      ok: false,
+      error: 'campos month, newMonth, newDate, amount e paymentMethod são obrigatórios'
+    });
   }
 
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -383,8 +376,17 @@ function settleReimbursement(data) {
       if (String(row[5]).trim() !== String(data.description || '').trim()) continue;
 
       var rowNumber = HEADER_ROWS + 1 + i;
-      sheet.getRange(rowNumber, 2, 1, 2).setValues([[amount, paymentMethod]]);
-      sheet.getRange(rowNumber, 2).setNumberFormat(EURO_FORMAT);
+      if (newMonth === month) {
+        // Mesmo mês: atualiza a linha onde ela está (Data, Preço e Forma são A, B e C).
+        sheet.getRange(rowNumber, 1, 1, 3).setValues([[newDate, amount, paymentMethod]]);
+        sheet.getRange(rowNumber, 2).setNumberFormat(EURO_FORMAT);
+      } else {
+        // Outro mês: a linha muda de aba, mantendo Área, Local, Descrição e Companhia.
+        var fullRow = sheet.getRange(rowNumber, 1, 1, COLUMN_COUNT).getValues()[0];
+        var movedRow = [newDate, amount, paymentMethod].concat(fullRow.slice(3));
+        appendFormattedRow(getOrCreateMonthSheet(spreadsheet, newMonth), movedRow);
+        sheet.deleteRow(rowNumber);
+      }
       return jsonResponse({ ok: true });
     }
   }
@@ -439,6 +441,32 @@ function findSheetByMonth(spreadsheet, month) {
 function ajustarLargurasDoModelo() {
   var template = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TEMPLATE_SHEET_NAME);
   if (template) applyColumnWidths(template);
+}
+
+/** Aba do mês; se não existir, é criada a partir do modelo. */
+function getOrCreateMonthSheet(spreadsheet, month) {
+  var sheet = findSheetByMonth(spreadsheet, month) || createMonthSheet(spreadsheet, month);
+  // Abas antigas, criadas antes do modelo, ganham as cores das colunas Forma e Área.
+  if (!hasConditionalRulesInColumn(sheet, 3)) {
+    applyColorRules(sheet, 'C3:C', PAYMENT_METHOD_COLORS);
+  }
+  if (!hasConditionalRulesInColumn(sheet, 4)) {
+    applyColorRules(sheet, 'D3:D', CATEGORY_COLORS);
+  }
+  return sheet;
+}
+
+/**
+ * Acrescenta uma linha no fim da aba e a formata: vale para linhas novas criadas quando a
+ * aba "cresce" e para abas antigas, criadas antes do modelo.
+ */
+function appendFormattedRow(sheet, values) {
+  sheet.appendRow(values);
+  var lastRow = sheet.getLastRow();
+  applyBodyStyle(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
+  sheet.getRange(lastRow, 1, 1, CENTERED_COLUMN_COUNT).setHorizontalAlignment('center');
+  applyThinBorders(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
+  sheet.getRange(lastRow, 2).setNumberFormat(EURO_FORMAT);
 }
 
 function createMonthSheet(spreadsheet, month) {

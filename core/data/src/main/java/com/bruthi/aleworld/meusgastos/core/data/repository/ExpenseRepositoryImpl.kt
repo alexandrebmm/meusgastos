@@ -66,21 +66,23 @@ class ExpenseRepositoryImpl @Inject constructor(
         val entity = dao.getById(expenseId)
             ?: return@withContext SettleReimbursementResult.Failure("Gasto não encontrado no celular.")
         val amountText = amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
+        val today = LocalDate.now()
 
         if (entity.synced) {
-            val sheetResult = settleInSheet(entity, amountText, paymentMethod)
+            val sheetResult = settleInSheet(entity, amountText, paymentMethod, today)
             if (sheetResult != SettleReimbursementResult.Success) return@withContext sheetResult
         }
 
-        dao.updateAmountAndPaymentMethod(expenseId, amountText, paymentMethod.name)
+        dao.settle(expenseId, today.toEpochDay(), amountText, paymentMethod.name)
         SettleReimbursementResult.Success
     }
 
-    /** Preenche Preço e Forma da linha na aba do mês. */
+    /** Preenche Data ([newDate]), Preço e Forma da linha na planilha. */
     private suspend fun settleInSheet(
         entity: ExpenseEntity,
         amountText: String,
         paymentMethod: PaymentMethod,
+        newDate: LocalDate,
     ): SettleReimbursementResult {
         if (!appsScriptConfig.isConfigured) {
             return SettleReimbursementResult.Failure(
@@ -104,6 +106,8 @@ class ExpenseRepositoryImpl @Inject constructor(
                     description = entity.description,
                     amount = amountText.replace('.', ','),
                     paymentMethod = paymentMethod.label,
+                    newDate = newDate.toSheetDate(),
+                    newMonth = newDate.format(SheetsSyncWorker.SHEET_NAME_FORMATTER),
                 ),
             )
         } catch (e: CancellationException) {

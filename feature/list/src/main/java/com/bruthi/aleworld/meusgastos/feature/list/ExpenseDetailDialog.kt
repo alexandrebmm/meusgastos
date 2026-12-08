@@ -29,8 +29,9 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseDetailSta
  *
  * - Gasto comum: só o botão "Fechar".
  * - Ressarcimento sem valor: no lugar de Valor e Forma, os mesmos campos da tela de
- *   adicionar; "Cancelar" fecha e "Ressarcido" (ativo só com Valor e Forma preenchidos)
- *   grava na planilha e no celular.
+ *   adicionar (o Valor sugere, em cinza, metade do gasto anterior); "Cancelar" fecha e
+ *   "Ressarcido" (ativo só com Valor e Forma preenchidos) grava na planilha e no celular,
+ *   com a data de hoje.
  */
 @Composable
 internal fun ExpenseDetailDialog(
@@ -67,6 +68,8 @@ internal fun ExpenseDetailDialog(
                         value = state.amountText,
                         onValueChange = onAmountChange,
                         imeAction = ImeAction.Done,
+                        placeholder = state.suggestedAmount?.toAmountLabel(),
+                        supportingText = "Ao confirmar, a data passa a ser a de hoje.",
                     )
                     // O grupo assume as cores da forma escolhida (as mesmas da planilha).
                     val paymentMethodColors = state.paymentMethod?.colors()

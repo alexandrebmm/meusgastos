@@ -4,10 +4,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +45,10 @@ private val AmountFontSize = 36.sp
  * milhar (ex.: "1234,56"); o ponto de milhar ("1.234,56") é só de exibição. O parsing
  * para [java.math.BigDecimal] acontece no ViewModel.
  *
+ * [placeholder] (ex.: "1,50") é uma sugestão exibida em cinza enquanto o campo está vazio
+ * e sem foco. Não é um valor: [value] continua "" e, ao tocar no campo, a sugestão some e
+ * aparece a máscara "0,00" para digitar.
+ *
  * [imeAction] define o botão de ação do teclado e [onImeAction] o que acontece ao tocá-lo.
  * O valor (e o símbolo "€") usa fonte grande para ficar em destaque no formulário.
  */
@@ -51,8 +62,20 @@ fun CurrencyTextField(
     supportingText: String? = null,
     imeAction: ImeAction = ImeAction.Default,
     onImeAction: () -> Unit = {},
+    placeholder: String? = null,
 ) {
-    val display = formatCents(value.toCentDigits(), withThousandsSeparator = true)
+    var isFocused by remember { mutableStateOf(false) }
+    val showPlaceholder = placeholder != null && value.isEmpty() && !isFocused
+    val display = if (showPlaceholder) {
+        placeholder.orEmpty()
+    } else {
+        formatCents(value.toCentDigits(), withThousandsSeparator = true)
+    }
+    val textColor = if (showPlaceholder) {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PLACEHOLDER_ALPHA)
+    } else {
+        Color.Unspecified
+    }
 
     OutlinedTextField(
         value = TextFieldValue(text = display, selection = TextRange(display.length)),
@@ -62,15 +85,19 @@ fun CurrencyTextField(
         },
         label = { Text(label) },
         prefix = { Text("€ ", fontSize = AmountFontSize) },
-        textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize),
+        textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize, color = textColor),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
         keyboardActions = KeyboardActions(onAny = { onImeAction() }),
         isError = isError,
         supportingText = supportingText?.let { { Text(it) } },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused },
     )
 }
+
+private const val PLACEHOLDER_ALPHA = 0.6f
 
 /** Só os dígitos, sem zeros à esquerda: "0,13" → "13"; "1.234,56" → "123456". */
 private fun String.toCentDigits(): String = filter(Char::isDigit).trimStart('0')
@@ -105,6 +132,7 @@ private fun CurrencyTextFieldPreview(
             onValueChange = {},
             isError = data.supportingText != null,
             supportingText = data.supportingText,
+            placeholder = data.placeholder,
         )
     }
 }

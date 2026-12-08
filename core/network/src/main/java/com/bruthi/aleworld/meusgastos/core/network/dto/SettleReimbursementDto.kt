@@ -4,8 +4,9 @@ package com.bruthi.aleworld.meusgastos.core.network.dto
 const val ERROR_CODE_NOT_FOUND = "NOT_FOUND"
 
 /**
- * POST que preenche Preço e Forma de uma linha de ressarcimento já enviada. A linha é
- * localizada na aba [month] pela Data, Área, Local e Descrição (com Preço e Forma vazios).
+ * POST que preenche Data, Preço e Forma de uma linha de ressarcimento já enviada. A linha
+ * é localizada na aba [month] pela Data, Área, Local e Descrição (com Preço e Forma
+ * vazios).
  */
 data class SettleReimbursementRequest(
     /** Senha da célula B3. */
@@ -22,6 +23,10 @@ data class SettleReimbursementRequest(
     val amount: String,
     /** Rótulo da Forma, como está na planilha. */
     val paymentMethod: String,
+    /** Nova data (hoje), no formato da planilha: "08/dez/2026". */
+    val newDate: String,
+    /** Aba da nova data, ex.: "dezembro/2026"; se for outra, a linha muda de aba. */
+    val newMonth: String,
     val action: String = "settleReimbursement",
 )
 

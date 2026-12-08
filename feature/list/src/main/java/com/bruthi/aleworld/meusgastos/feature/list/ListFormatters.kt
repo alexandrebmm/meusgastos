@@ -32,7 +32,8 @@ fun BigDecimal.toPercentLabel(): String {
 }
 
 /** "€ 1.234,56", no mesmo formato da planilha. */
-fun BigDecimal.toEuroLabel(): String {
-    val format = DecimalFormat("#,##0.00", DecimalFormatSymbols(PtBr))
-    return "€ " + format.format(this)
-}
+fun BigDecimal.toEuroLabel(): String = "€ " + toAmountLabel()
+
+/** "1.234,56": o valor sem o símbolo do euro. */
+fun BigDecimal.toAmountLabel(): String =
+    DecimalFormat("#,##0.00", DecimalFormatSymbols(PtBr)).format(this)

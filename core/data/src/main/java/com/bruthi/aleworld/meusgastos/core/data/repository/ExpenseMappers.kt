@@ -41,13 +41,19 @@ fun ExpenseEntity.toDomain(): Expense = Expense(
  * valor continua guardado com ponto (formato do BigDecimal).
  */
 fun ExpenseEntity.toSheetRow(): List<String> = listOf(
-    LocalDate.ofEpochDay(date).format(DateTimeFormatter.ofPattern("dd/MMM/yyyy", Locale("pt", "BR"))),
+    LocalDate.ofEpochDay(date).toSheetDate(),
     amount.orEmpty().replace('.', ','),
     paymentMethod?.let { PaymentMethod.valueOf(it).label }.orEmpty(),
     ExpenseCategory.valueOf(category).label,
     place,
     description,
 )
+
+/** Data no formato enviado à planilha: "08/dez/2026" (mês abreviado em pt-BR). */
+internal fun LocalDate.toSheetDate(): String = format(SHEET_DATE_FORMATTER)
+
+private val SHEET_DATE_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd/MMM/yyyy", Locale("pt", "BR"))
 
 /**
  * Converte uma linha lida da planilha numa entidade já marcada como sincronizada.

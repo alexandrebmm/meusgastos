@@ -117,8 +117,16 @@ class ListViewModel @Inject constructor(
 
     // region Detalhes e ressarcimento
 
+    /** Num ressarcimento, sugere (como placeholder) metade do valor do gasto anterior. */
     fun onExpenseClick(expense: Expense) {
-        detail.value = ExpenseDetailState(expense)
+        detail.value = ExpenseDetailState(
+            expense = expense,
+            suggestedAmount = if (expense.amount == null) {
+                suggestedReimbursement(uiState.value.expenses, expense)
+            } else {
+                null
+            },
+        )
     }
 
     fun onDetailAmountChange(text: String) {
