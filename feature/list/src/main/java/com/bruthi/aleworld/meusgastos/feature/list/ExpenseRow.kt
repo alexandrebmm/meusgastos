@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +46,9 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewP
  * Forma e Área usam as mesmas cores da planilha. Sem forma (ex.: linha de ressarcimento),
  * só a Área aparece; sem descrição, só o local; sem preço, "—". Tocar no cartão chama
  * [onClick] (abre os detalhes).
+ *
+ * Linhas de ressarcimento têm um fundo levemente diferente (cor secundária suave do tema),
+ * para se distinguirem dos gastos comuns.
  */
 @Composable
 internal fun ExpenseRow(
@@ -52,7 +56,12 @@ internal fun ExpenseRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    val colors = if (expense.isReimbursement) {
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+    } else {
+        CardDefaults.cardColors()
+    }
+    Card(onClick = onClick, colors = colors, modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
