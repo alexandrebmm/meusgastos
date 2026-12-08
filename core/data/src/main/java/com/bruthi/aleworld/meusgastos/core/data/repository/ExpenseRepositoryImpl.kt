@@ -9,6 +9,8 @@ import java.math.BigDecimal
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
 class ExpenseRepositoryImpl @Inject constructor(
@@ -33,6 +35,13 @@ class ExpenseRepositoryImpl @Inject constructor(
         }
         requestSync(YearMonth.from(expense.date))
     }
+
+    override fun observeExpenses(month: YearMonth): Flow<List<Expense>> =
+        dao.observeBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay())
+            .map { entities -> entities.map { it.toDomain() } }
+
+    override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> =
+        dao.observeMonthsWithExpenses().map { months -> months.map(YearMonth::parse) }
 
     override fun requestSync(month: YearMonth) {
         workManager.enqueueUniqueWork(

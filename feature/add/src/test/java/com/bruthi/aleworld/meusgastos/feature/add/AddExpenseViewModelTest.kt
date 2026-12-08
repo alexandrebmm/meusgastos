@@ -1,6 +1,8 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
@@ -29,6 +31,10 @@ class AddExpenseViewModelTest {
         }
 
         override fun requestSync(month: YearMonth) = Unit
+
+        override fun observeExpenses(month: YearMonth): Flow<List<Expense>> = flowOf(emptyList())
+
+        override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> = flowOf(emptyList())
     }
 
     private val repository = FakeExpenseRepository()

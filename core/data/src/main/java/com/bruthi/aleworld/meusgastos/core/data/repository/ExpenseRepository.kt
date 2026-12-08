@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import java.time.YearMonth
+import kotlinx.coroutines.flow.Flow
 
 interface ExpenseRepository {
     /**
@@ -10,6 +11,12 @@ interface ExpenseRepository {
      * a gravação local termina — nunca espera pela rede.
      */
     suspend fun addExpense(expense: Expense)
+
+    /** Gastos de [month] guardados no celular, por data. Atualiza sozinho a cada mudança. */
+    fun observeExpenses(month: YearMonth): Flow<List<Expense>>
+
+    /** Meses com pelo menos um gasto no celular, do mais recente para o mais antigo. */
+    fun observeMonthsWithExpenses(): Flow<List<YearMonth>>
 
     /**
      * Agenda uma sincronização em segundo plano: envia os gastos pendentes e depois traz
