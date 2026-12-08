@@ -31,7 +31,7 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.HideAmountsP
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SettingsUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePreviewParameterProvider
 
-/** Tela "Configurações": tema do app, login, senha e "Ocultar valores". */
+/** Tela "Configurações": tema do app, login, senha e "Exibir valores". */
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
@@ -105,9 +105,9 @@ internal fun SettingsContent(
                 onEditClick = onEditPasswordClick,
             )
             HorizontalDivider()
-            HideAmountsSetting(
-                checked = uiState.hideAmounts,
-                onCheckedChange = onHideAmountsChanged,
+            ShowAmountsSetting(
+                showAmounts = !uiState.hideAmounts,
+                onShowAmountsChange = { show -> onHideAmountsChanged(!show) },
             )
         }
     }
@@ -170,14 +170,15 @@ internal fun ThemeModeSetting(
 }
 
 /**
- * Linha "Ocultar valores   [switch]": mesma proporção das demais (metade para o título).
- * Ligado, os valores exibidos no app (lista, totais, detalhes) aparecem como "€ -,--";
- * os campos de digitação de valor continuam normais.
+ * Linha "Exibir valores   [switch]": mesma proporção das demais (metade para o título).
+ * Desligado, os valores exibidos no app (lista, totais, detalhes) aparecem como "€ -,--";
+ * os campos de digitação de valor continuam normais. É o inverso da preferência guardada
+ * ("ocultar valores"), que também é alternada pelo olho da tela de listagem.
  */
 @Composable
-internal fun HideAmountsSetting(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+internal fun ShowAmountsSetting(
+    showAmounts: Boolean,
+    onShowAmountsChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -186,7 +187,7 @@ internal fun HideAmountsSetting(
         modifier = modifier,
     ) {
         Text(
-            text = "Ocultar valores",
+            text = "Exibir valores",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(.5f),
         )
@@ -194,7 +195,7 @@ internal fun HideAmountsSetting(
             horizontalArrangement = Arrangement.End,
             modifier = Modifier.weight(.5f),
         ) {
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            Switch(checked = showAmounts, onCheckedChange = onShowAmountsChange)
         }
     }
 }
@@ -256,11 +257,11 @@ private fun ThemeModeSettingPreview(
 
 @Preview(showBackground = true)
 @Composable
-private fun HideAmountsSettingPreview(
-    @PreviewParameter(HideAmountsPreviewParameterProvider::class) checked: Boolean,
+private fun ShowAmountsSettingPreview(
+    @PreviewParameter(HideAmountsPreviewParameterProvider::class) showAmounts: Boolean,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        HideAmountsSetting(checked = checked, onCheckedChange = {})
+        ShowAmountsSetting(showAmounts = showAmounts, onShowAmountsChange = {})
     }
 }
 
