@@ -3,7 +3,10 @@ package com.bruthi.aleworld.meusgastos.feature.settings.dataprovider
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.PasswordDialogState
 
-/** Vazio, senha fraca, confirmação diferente, tudo certo e senha atual incorreta. */
+/**
+ * Vazio, senha fraca, confirmação diferente, tudo certo, senha atual incorreta,
+ * enviando para a planilha e falha de conexão.
+ */
 class PasswordDialogStatePreviewParameterProvider : PreviewParameterProvider<PasswordDialogState> {
     override val values: Sequence<PasswordDialogState> = sequenceOf(
         PasswordDialogState(),
@@ -26,6 +29,18 @@ class PasswordDialogStatePreviewParameterProvider : PreviewParameterProvider<Pas
             newPassword = "Nova@Senha1",
             confirmPassword = "Nova@Senha1",
             isCurrentPasswordWrong = true,
+        ),
+        PasswordDialogState(
+            currentPassword = "atual",
+            newPassword = "Nova@Senha1",
+            confirmPassword = "Nova@Senha1",
+            isSaving = true,
+        ),
+        PasswordDialogState(
+            currentPassword = "atual",
+            newPassword = "Nova@Senha1",
+            confirmPassword = "Nova@Senha1",
+            errorMessage = "Sem conexão com a planilha. Tente de novo.",
         ),
     )
 }

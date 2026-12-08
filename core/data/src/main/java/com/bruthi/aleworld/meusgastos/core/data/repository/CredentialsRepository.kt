@@ -8,11 +8,14 @@ interface CredentialsRepository {
 
     val credentials: Flow<Credentials>
 
+    /** A senha atual, usada como token em todas as requisições ao Apps Script. */
+    suspend fun currentPassword(): String
+
     suspend fun updateLogin(login: String)
 
     /**
-     * Troca a senha só se [currentPassword] for igual à senha guardada.
-     * @return true se trocou; false se a senha atual estiver errada.
+     * Troca a senha primeiro na planilha (célula B3 da aba "Configurações") e, só se der
+     * certo, no celular. Quem confere a senha atual é a própria planilha.
      */
-    suspend fun changePassword(currentPassword: String, newPassword: String): Boolean
+    suspend fun changePassword(currentPassword: String, newPassword: String): ChangePasswordResult
 }

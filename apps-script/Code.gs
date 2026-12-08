@@ -12,6 +12,10 @@ var CONFIG_SHEET_NAME = 'Configurações';
 var CONFIG_LOGIN_KEY = 'Login';
 var CONFIG_PASSWORD_KEY = 'Password';
 
+// Código devolvido quando a senha enviada (token) não bate com a célula B3 da aba
+// Configurações. O app usa esse código para distinguir "senha errada" de outras falhas.
+var ERROR_CODE_UNAUTHORIZED = 'UNAUTHORIZED';
+
 // Aba usada como modelo para criar as abas de cada mês. Se não existir, é criada
 // automaticamente (oculta) na primeira vez. Para mudar o visual das próximas abas, basta
 // reexibir e editar esta aba na planilha.
@@ -76,8 +80,13 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
+    // Toda requisição precisa trazer, no token, a senha atual da célula B3.
     if (!isAuthorized(data.token)) {
-      return jsonResponse({ ok: false, error: 'token inválido' });
+      return unauthorizedResponse();
+    }
+
+    if (data.action === 'changePassword') {
+      return changePassword(data.newPassword);
     }
 
     var month = String(data.month || '').trim().toLowerCase();
@@ -142,7 +151,7 @@ function doGet(e) {
 
   try {
     if (!isAuthorized(params.token)) {
-      return jsonResponse({ ok: false, error: 'token inválido' });
+      return unauthorizedResponse();
     }
 
     var month = String(params.month || '').trim().toLowerCase();
@@ -230,6 +239,43 @@ function getConfigValue(key) {
 }
 
 /** true se [token] for igual à senha (Password) da aba Configurações. */
+/**
+ * Grava [value] na coluna Valor da linha cuja Chave é [key], na aba Configurações.
+ * Cria a aba (e a linha) se ainda não existirem.
+ */
+function setConfigValue(key, value) {
+  var sheet = ensureConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    var keys = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i][0]).trim() === key) {
+        sheet.getRange(i + 2, 2).setNumberFormat('@').setValue(value);
+        return;
+      }
+    }
+  }
+  sheet.appendRow([key, value]);
+  sheet.getRange(sheet.getLastRow(), 2).setNumberFormat('@');
+}
+
+/**
+ * POST { action: 'changePassword', token: <senha atual>, newPassword: <nova senha> }.
+ * A senha atual já foi conferida em doPost (isAuthorized); aqui só troca a célula B3.
+ */
+function changePassword(newPassword) {
+  var password = String(newPassword || '');
+  if (!password.trim()) {
+    return jsonResponse({ ok: false, error: 'campo newPassword ausente' });
+  }
+  setConfigValue(CONFIG_PASSWORD_KEY, password);
+  return jsonResponse({ ok: true });
+}
+
+function unauthorizedResponse() {
+  return jsonResponse({ ok: false, code: ERROR_CODE_UNAUTHORIZED, error: 'senha inválida' });
+}
+
 function isAuthorized(token) {
   var password = getConfigValue(CONFIG_PASSWORD_KEY);
   return password !== '' && String(token || '') === password;

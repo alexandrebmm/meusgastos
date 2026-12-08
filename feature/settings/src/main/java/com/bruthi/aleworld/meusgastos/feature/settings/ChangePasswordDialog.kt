@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,7 +38,9 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.PasswordFiel
  * - Senha atual errada: os 3 campos ficam com borda vermelha e a senha atual mostra o aviso;
  * - Nova senha: lista os critérios de segurança que ainda faltam;
  * - Confirmação: avisa quando não é idêntica à nova senha;
- * - "Alterar" só fica ativo quando [PasswordDialogState.canConfirm];
+ * - "Alterar" só fica ativo quando [PasswordDialogState.canConfirm] e vira "Alterando…"
+ *   enquanto a troca é enviada para a planilha;
+ * - Falha de conexão com a planilha aparece em vermelho abaixo dos campos;
  * - Cada campo tem um olho para revelar/ocultar o que foi digitado. Todos começam ocultos
  *   e voltam a ficar ocultos sempre que o popup é reaberto.
  */
@@ -102,11 +105,18 @@ internal fun ChangePasswordDialog(
                     imeAction = ImeAction.Done,
                     onDone = { if (state.canConfirm) onConfirm() },
                 )
+                state.errorMessage?.let { message ->
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text("Alterar")
+                Text(if (state.isSaving) "Alterando…" else "Alterar")
             }
         },
         dismissButton = {

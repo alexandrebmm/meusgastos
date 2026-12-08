@@ -1,5 +1,7 @@
 package com.bruthi.aleworld.meusgastos.core.network
 
+import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.FetchExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesResponse
@@ -12,6 +14,8 @@ import retrofit2.http.Query
  * Web App do Google Apps Script vinculado à planilha (ver `apps-script/Code.gs` na raiz
  * do projeto). O Apps Script sempre responde HTTP 200 em execuções normais - sucesso ou
  * falha de negócio (ex.: token inválido) vêm no corpo (campo `ok`).
+ *
+ * Em todas as chamadas, o `token` é a senha da célula B3 da aba "Configurações".
  */
 interface AppsScriptApiService {
 
@@ -27,4 +31,8 @@ interface AppsScriptApiService {
         @Query("token") token: String,
         @Query("month") month: String,
     ): FetchExpensesResponse
+
+    /** Troca a senha da célula B3. O token enviado é a senha atual. */
+    @POST("exec")
+    suspend fun changePassword(@Body body: ChangePasswordRequest): ChangePasswordResponse
 }

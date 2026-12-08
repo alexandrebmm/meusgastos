@@ -16,7 +16,9 @@ import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
+import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSheetRow
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSyncedEntityOrNull
 import dagger.assisted.Assisted
@@ -38,6 +40,11 @@ import java.util.concurrent.TimeUnit
  *
  * O Apps Script sempre responde HTTP 200 em execuções normais, então o sucesso é decidido
  * pelo campo `ok` do corpo, não pela ausência de exceção.
+ *
+ * O token das duas requisições é a senha salva nas Configurações do app, que precisa ser
+ * a mesma da célula B3 da aba "Configurações" da planilha. Se a planilha recusar a senha,
+ * o trabalho falha de vez (tentar de novo com a mesma senha não adianta); os gastos
+ * continuam pendentes e vão na próxima sincronização, depois de corrigida a senha.
  */
 @HiltWorker
 class SheetsSyncWorker @AssistedInject constructor(
@@ -46,53 +53,62 @@ class SheetsSyncWorker @AssistedInject constructor(
     private val dao: ExpenseDao,
     private val appsScriptApiService: AppsScriptApiService,
     private val appsScriptConfig: AppsScriptConfig,
+    private val credentialsRepository: CredentialsRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         if (!appsScriptConfig.isConfigured) return Result.success()
 
         return try {
-            if (!pushPending()) return retryOrFail()
-            if (!pullFromSheet(requestedMonth())) return retryOrFail()
-            Result.success()
+            val token = credentialsRepository.currentPassword()
+            when (pushPending(token)) {
+                StepResult.OK -> Unit
+                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.ERROR -> return retryOrFail()
+            }
+            when (pullFromSheet(requestedMonth(), token)) {
+                StepResult.OK -> Result.success()
+                StepResult.UNAUTHORIZED -> Result.failure()
+                StepResult.ERROR -> retryOrFail()
+            }
         } catch (e: Exception) {
             Log.e("ALEXANDRE", "ERRO: ${e.message}")
             retryOrFail()
         }
     }
 
-    /** Envia os gastos pendentes. Devolve false se o Apps Script recusar o envio. */
-    private suspend fun pushPending(): Boolean {
+    /** Envia os gastos pendentes. */
+    private suspend fun pushPending(token: String): StepResult {
         val pending = dao.getPendingSync()
-        if (pending.isEmpty()) return true
+        if (pending.isEmpty()) return StepResult.OK
 
         val response = appsScriptApiService.submitExpenses(
             SubmitExpensesRequest(
-                token = appsScriptConfig.sharedSecret,
+                token = token,
                 month = pending.extractSpreadsheetName(),
                 rows = pending.map { it.toSheetRow() },
             ),
         )
         if (!response.ok) {
             Log.e("ALEXANDRE", "ERRO no envio: ${response.error}")
-            return false
+            return response.code.toFailure()
         }
         pending.forEach { dao.markAsSynced(it.id) }
-        return true
+        return StepResult.OK
     }
 
     /**
      * Lê a aba de [month] da planilha e substitui as despesas já sincronizadas desse mês
-     * no Room. Devolve false se o Apps Script recusar a leitura.
+     * no Room.
      */
-    private suspend fun pullFromSheet(month: YearMonth): Boolean {
+    private suspend fun pullFromSheet(month: YearMonth, token: String): StepResult {
         val response = appsScriptApiService.fetchExpenses(
-            token = appsScriptConfig.sharedSecret,
+            token = token,
             month = month.format(SHEET_NAME_FORMATTER),
         )
         if (!response.ok) {
             Log.e("ALEXANDRE", "ERRO na leitura: ${response.error}")
-            return false
+            return response.code.toFailure()
         }
 
         val remote = response.expenses.orEmpty()
@@ -106,8 +122,15 @@ class SheetsSyncWorker @AssistedInject constructor(
         val fromDay = month.atDay(1).toEpochDay()
         val toDay = month.atEndOfMonth().toEpochDay()
         dao.replaceSyncedBetween(fromDay, toDay, entities.filter { it.date in fromDay..toDay })
-        return true
+        return StepResult.OK
     }
+
+    /** Resultado de cada etapa (envio ou leitura). */
+    private enum class StepResult { OK, UNAUTHORIZED, ERROR }
+
+    /** Senha recusada pela planilha vira [StepResult.UNAUTHORIZED]; o resto, [StepResult.ERROR]. */
+    private fun String?.toFailure(): StepResult =
+        if (this == ERROR_CODE_UNAUTHORIZED) StepResult.UNAUTHORIZED else StepResult.ERROR
 
     private fun retryOrFail(): Result =
         if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()

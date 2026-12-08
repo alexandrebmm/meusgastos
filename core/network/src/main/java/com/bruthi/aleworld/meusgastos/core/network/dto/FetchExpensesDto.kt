@@ -7,6 +7,8 @@ data class FetchExpensesResponse(
     val month: String? = null,
     val expenses: List<RemoteExpense>? = null,
     val error: String? = null,
+    /** [ERROR_CODE_UNAUTHORIZED] quando a senha (token) não bate com a célula B3. */
+    val code: String? = null,
 )
 
 /**

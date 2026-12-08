@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.core.data.repository.ChangePasswordResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
@@ -80,34 +81,44 @@ class SettingsViewModel @Inject constructor(
 
     /** Editar a senha atual apaga o aviso de "senha atual incorreta". */
     fun onCurrentPasswordChange(value: String) {
-        passwordDialog.update { it?.copy(currentPassword = value, isCurrentPasswordWrong = false) }
+        passwordDialog.update {
+            it?.copy(currentPassword = value, isCurrentPasswordWrong = false, errorMessage = null)
+        }
     }
 
     fun onNewPasswordChange(value: String) {
-        passwordDialog.update { it?.copy(newPassword = value) }
+        passwordDialog.update { it?.copy(newPassword = value, errorMessage = null) }
     }
 
     fun onConfirmPasswordChange(value: String) {
-        passwordDialog.update { it?.copy(confirmPassword = value) }
+        passwordDialog.update { it?.copy(confirmPassword = value, errorMessage = null) }
     }
 
     fun onPasswordDialogDismiss() {
         passwordDialog.value = null
     }
 
-    /** Só fecha o popup se a senha atual estiver certa; senão, marca os 3 campos com erro. */
+    /**
+     * Envia a troca para a planilha. Só fecha o popup se der certo; com a senha atual
+     * errada, marca os 3 campos com erro; com falha de conexão, mostra a mensagem.
+     */
     fun onPasswordDialogConfirm() {
         val state = passwordDialog.value ?: return
         if (!state.canConfirm) return
+        passwordDialog.update { it?.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            val changed = credentialsRepository.changePassword(
+            val result = credentialsRepository.changePassword(
                 currentPassword = state.currentPassword,
                 newPassword = state.newPassword,
             )
-            if (changed) {
-                passwordDialog.value = null
-            } else {
-                passwordDialog.update { it?.copy(isCurrentPasswordWrong = true) }
+            when (result) {
+                ChangePasswordResult.Success -> passwordDialog.value = null
+                ChangePasswordResult.WrongCurrentPassword -> passwordDialog.update {
+                    it?.copy(isSaving = false, isCurrentPasswordWrong = true)
+                }
+                is ChangePasswordResult.Failure -> passwordDialog.update {
+                    it?.copy(isSaving = false, errorMessage = result.message)
+                }
             }
         }
     }
