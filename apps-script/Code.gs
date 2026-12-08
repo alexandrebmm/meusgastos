@@ -6,8 +6,11 @@
  * é referência para colar manualmente. Passo a passo completo em ../SETUP.md.
  */
 
-// Precisa ser IDÊNTICO ao valor de APPS_SCRIPT_SHARED_SECRET em local.properties.
-var SHARED_SECRET = '@quiN#oH3in!@GooGl3_SHEE7!2';
+// Aba de configurações: pares Chave/Valor nas colunas A e B, com cabeçalho na linha 1.
+// O Password (B3) é a senha usada para autorizar o app; pode ser alterada à mão na planilha.
+var CONFIG_SHEET_NAME = 'Configurações';
+var CONFIG_LOGIN_KEY = 'Login';
+var CONFIG_PASSWORD_KEY = 'Password';
 
 // Aba usada como modelo para criar as abas de cada mês. Se não existir, é criada
 // automaticamente (oculta) na primeira vez. Para mudar o visual das próximas abas, basta
@@ -73,7 +76,7 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
-    if (data.token !== SHARED_SECRET) {
+    if (!isAuthorized(data.token)) {
       return jsonResponse({ ok: false, error: 'token inválido' });
     }
 
@@ -117,7 +120,9 @@ function doPost(e) {
 }
 
 /**
- * GET sem token: teste simples da implantação (colar a URL no navegador).
+ * GET sem parâmetros: teste simples da implantação (colar a URL no navegador).
+ * GET com ?login=...: se o login for o da aba Configurações (B2), devolve a senha (B3):
+ *   { ok: true, password: "..." }
  * GET com ?token=...&month=novembro/2026: devolve os gastos da aba com esse nome
  * (formato MMMM/yyyy, em português do Brasil), em JSON:
  *   { ok: true, month: "novembro/2026", expenses: [{ date: "yyyy-MM-dd", amount: 12.34, paymentMethod, category, place, description }] }
@@ -126,6 +131,9 @@ function doPost(e) {
  */
 function doGet(e) {
   var params = e && e.parameter ? e.parameter : {};
+  if (!params.token && params.login) {
+    return passwordForLogin(params.login);
+  }
   if (!params.token) {
     return ContentService
       .createTextOutput('MeusGastos Apps Script está no ar.')
@@ -133,7 +141,7 @@ function doGet(e) {
   }
 
   try {
-    if (params.token !== SHARED_SECRET) {
+    if (!isAuthorized(params.token)) {
       return jsonResponse({ ok: false, error: 'token inválido' });
     }
 
@@ -174,6 +182,77 @@ function doGet(e) {
     return jsonResponse({ ok: false, error: String(err) });
   }
 }
+
+// region Configurações
+
+/**
+ * Execute esta função uma vez pelo editor do Apps Script (selecione-a e clique em
+ * "Executar") para criar a aba Configurações. Depois, preencha B2 (login) e B3 (senha)
+ * na própria planilha. Se a aba já existir, nada é alterado.
+ */
+function criarAbaConfiguracoes() {
+  ensureConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
+}
+
+/**
+ * Garante a aba Configurações:
+ *   A1 "Chave" | B1 "Valor"   (fundo preto, letra branca, negrito)
+ *   A2 "Login"    | B2 login do usuário
+ *   A3 "Password" | B3 senha
+ * B2 e B3 ficam em formato de texto, para que uma senha só com números (ou com zeros à
+ * esquerda) não vire número. Valores já preenchidos nunca são sobrescritos.
+ */
+function ensureConfigSheet(spreadsheet) {
+  var sheet = spreadsheet.getSheetByName(CONFIG_SHEET_NAME);
+  if (sheet) return sheet;
+
+  sheet = spreadsheet.insertSheet(CONFIG_SHEET_NAME, spreadsheet.getSheets().length);
+  sheet.getRange('A1:B1')
+    .setValues([['Chave', 'Valor']])
+    .setBackground('#000000')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold');
+  sheet.getRange('A2:A3').setValues([[CONFIG_LOGIN_KEY], [CONFIG_PASSWORD_KEY]]);
+  sheet.getRange('B2:B3').setNumberFormat('@');
+  return sheet;
+}
+
+/** Valor da chave [key] na aba Configurações (coluna B), ou '' se não existir. */
+function getConfigValue(key) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return '';
+
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === key) return String(rows[i][1]).trim();
+  }
+  return '';
+}
+
+/** true se [token] for igual à senha (Password) da aba Configurações. */
+function isAuthorized(token) {
+  var password = getConfigValue(CONFIG_PASSWORD_KEY);
+  return password !== '' && String(token || '') === password;
+}
+
+/** Resposta do GET ?login=...: a senha, se o login conferir com o da planilha. */
+function passwordForLogin(login) {
+  try {
+    var expectedLogin = getConfigValue(CONFIG_LOGIN_KEY);
+    var password = getConfigValue(CONFIG_PASSWORD_KEY);
+    if (!expectedLogin || !password) {
+      return jsonResponse({ ok: false, error: 'login ou senha não configurados na aba ' + CONFIG_SHEET_NAME });
+    }
+    if (String(login).trim() !== expectedLogin) {
+      return jsonResponse({ ok: false, error: 'login inválido' });
+    }
+    return jsonResponse({ ok: true, password: password });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err) });
+  }
+}
+
+// endregion
 
 /** Procura a aba pelo nome sem diferenciar maiúsculas ("Dezembro/2026" = "dezembro/2026"). */
 function findSheetByMonth(spreadsheet, month) {
