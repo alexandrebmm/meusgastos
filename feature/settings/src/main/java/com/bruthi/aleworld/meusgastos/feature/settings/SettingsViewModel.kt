@@ -34,6 +34,7 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(
             themeMode = themeMode,
             login = credentials.login,
+            hasPassword = credentials.hasPassword,
             loginDialog = loginDialogState,
             passwordDialog = passwordDialogState,
         )
@@ -75,8 +76,11 @@ class SettingsViewModel @Inject constructor(
 
     // region Senha
 
+    /** Sem senha salva no celular, o popup abre sem o campo "Senha atual". */
     fun onEditPasswordClick() {
-        passwordDialog.value = PasswordDialogState()
+        passwordDialog.value = PasswordDialogState(
+            requiresCurrentPassword = uiState.value.hasPassword,
+        )
     }
 
     /** Editar a senha atual apaga o aviso de "senha atual incorreta". */
@@ -86,12 +90,25 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Sem senha atual, a senha conferida é a digitada: editá-la apaga o aviso. */
     fun onNewPasswordChange(value: String) {
-        passwordDialog.update { it?.copy(newPassword = value, errorMessage = null) }
+        passwordDialog.update {
+            it?.copy(
+                newPassword = value,
+                errorMessage = null,
+                isCurrentPasswordWrong = it.isCurrentPasswordWrong && it.requiresCurrentPassword,
+            )
+        }
     }
 
     fun onConfirmPasswordChange(value: String) {
-        passwordDialog.update { it?.copy(confirmPassword = value, errorMessage = null) }
+        passwordDialog.update {
+            it?.copy(
+                confirmPassword = value,
+                errorMessage = null,
+                isCurrentPasswordWrong = it.isCurrentPasswordWrong && it.requiresCurrentPassword,
+            )
+        }
     }
 
     fun onPasswordDialogDismiss() {
@@ -99,18 +116,23 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * Envia a troca para a planilha. Só fecha o popup se der certo; com a senha atual
-     * errada, marca os 3 campos com erro; com falha de conexão, mostra a mensagem.
+     * Com senha atual: envia a troca para a planilha. Sem senha atual: confere a senha
+     * digitada com a da planilha e salva no celular. Só fecha o popup se der certo; com a
+     * senha recusada, marca os campos com erro; com falha de conexão, mostra a mensagem.
      */
     fun onPasswordDialogConfirm() {
         val state = passwordDialog.value ?: return
         if (!state.canConfirm) return
         passwordDialog.update { it?.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = credentialsRepository.changePassword(
-                currentPassword = state.currentPassword,
-                newPassword = state.newPassword,
-            )
+            val result = if (state.requiresCurrentPassword) {
+                credentialsRepository.changePassword(
+                    currentPassword = state.currentPassword,
+                    newPassword = state.newPassword,
+                )
+            } else {
+                credentialsRepository.useExistingPassword(state.newPassword)
+            }
             when (result) {
                 ChangePasswordResult.Success -> passwordDialog.value = null
                 ChangePasswordResult.WrongCurrentPassword -> passwordDialog.update {

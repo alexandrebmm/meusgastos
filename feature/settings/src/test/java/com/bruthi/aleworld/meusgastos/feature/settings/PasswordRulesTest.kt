@@ -48,4 +48,25 @@ class PasswordRulesTest {
         )
         assertFalse(state.canConfirm)
     }
+
+    @Test
+    fun `sem senha atual nao exige criterios so confirmacao identica`() {
+        val base = PasswordDialogState(requiresCurrentPassword = false, newPassword = "fraca")
+        assertTrue(base.copy(confirmPassword = "fraca").canConfirm)
+        assertFalse(base.copy(confirmPassword = "fraco").canConfirm)
+    }
+
+    @Test
+    fun `configuracao inicial exige login senha forte e confirmacao`() {
+        val ok = CredentialsSetupDialogState(
+            login = "alexandre",
+            password = "Nova@Senha1",
+            confirmPassword = "Nova@Senha1",
+        )
+        assertTrue(ok.canConfirm)
+        assertFalse(ok.copy(login = "  ").canConfirm)
+        assertFalse(ok.copy(password = "fraca", confirmPassword = "fraca").canConfirm)
+        assertFalse(ok.copy(confirmPassword = "Nova@Senha2").canConfirm)
+        assertFalse(ok.copy(isSaving = true).canConfirm)
+    }
 }

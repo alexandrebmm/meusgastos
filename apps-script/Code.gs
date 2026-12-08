@@ -16,6 +16,9 @@ var CONFIG_PASSWORD_KEY = 'Password';
 // Configurações. O app usa esse código para distinguir "senha errada" de outras falhas.
 var ERROR_CODE_UNAUTHORIZED = 'UNAUTHORIZED';
 
+// Código devolvido pela configuração inicial quando a aba Configurações já existe.
+var ERROR_CODE_ALREADY_CONFIGURED = 'ALREADY_CONFIGURED';
+
 // Aba usada como modelo para criar as abas de cada mês. Se não existir, é criada
 // automaticamente (oculta) na primeira vez. Para mudar o visual das próximas abas, basta
 // reexibir e editar esta aba na planilha.
@@ -80,9 +83,19 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
-    // Toda requisição precisa trazer, no token, a senha atual da célula B3.
+    // Única ação sem senha: só funciona enquanto a aba Configurações não existir.
+    if (data.action === 'setupCredentials') {
+      return setupCredentials(data.login, data.password);
+    }
+
+    // Todas as outras precisam trazer, no token, a senha atual da célula B3.
     if (!isAuthorized(data.token)) {
       return unauthorizedResponse();
+    }
+
+    if (data.action === 'verifyPassword') {
+      // Chegar aqui já significa que o token é a senha da B3.
+      return jsonResponse({ ok: true });
     }
 
     if (data.action === 'changePassword') {
@@ -269,6 +282,34 @@ function changePassword(newPassword) {
     return jsonResponse({ ok: false, error: 'campo newPassword ausente' });
   }
   setConfigValue(CONFIG_PASSWORD_KEY, password);
+  return jsonResponse({ ok: true });
+}
+
+/**
+ * POST { action: 'setupCredentials', login, password }: configuração inicial feita pelo app.
+ * Se a aba Configurações ainda não existe, cria (mesmo modelo de criarAbaConfiguracoes) e
+ * grava login em B2 e senha em B3. Se já existe, não mexe em nada e devolve
+ * ERROR_CODE_ALREADY_CONFIGURED.
+ */
+function setupCredentials(login, password) {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (spreadsheet.getSheetByName(CONFIG_SHEET_NAME)) {
+    return jsonResponse({
+      ok: false,
+      code: ERROR_CODE_ALREADY_CONFIGURED,
+      error: 'a aba ' + CONFIG_SHEET_NAME + ' já existe'
+    });
+  }
+
+  var trimmedLogin = String(login || '').trim();
+  var newPassword = String(password || '');
+  if (!trimmedLogin || !newPassword.trim()) {
+    return jsonResponse({ ok: false, error: 'login e senha são obrigatórios' });
+  }
+
+  ensureConfigSheet(spreadsheet);
+  setConfigValue(CONFIG_LOGIN_KEY, trimmedLogin);
+  setConfigValue(CONFIG_PASSWORD_KEY, newPassword);
   return jsonResponse({ ok: true });
 }
 

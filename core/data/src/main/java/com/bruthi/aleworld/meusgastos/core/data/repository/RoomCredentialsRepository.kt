@@ -8,7 +8,11 @@ import com.bruthi.aleworld.meusgastos.core.model.Credentials
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_ALREADY_CONFIGURED
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
+import com.bruthi.aleworld.meusgastos.core.network.dto.SetupCredentialsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.VerifyPasswordRequest
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,14 +23,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
- * Implementação com Room. Enquanto nada tiver sido salvo, vale o padrão: login vazio e,
- * como senha, o segredo do local.properties (o mesmo colocado em B3 na planilha).
+ * Implementação com Room. Enquanto nada tiver sido salvo, login e senha são strings
+ * vazias. Toda requisição à planilha e a gravação no Room rodam em [ioDispatcher].
  */
 @Singleton
 class RoomCredentialsRepository @Inject constructor(
     private val dao: CredentialsDao,
     private val appsScriptConfig: AppsScriptConfig,
     private val appsScriptApiService: AppsScriptApiService,
+    private val expenseRepository: ExpenseRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CredentialsRepository {
 
@@ -39,49 +44,113 @@ class RoomCredentialsRepository @Inject constructor(
         dao.upsert(CredentialsEntity(login = login.trim(), password = current.password))
     }
 
-    /** A requisição e a gravação no Room rodam em [ioDispatcher]. */
+    override suspend fun setupCredentials(
+        login: String,
+        password: String,
+    ): SetupCredentialsResult = withContext(ioDispatcher) {
+        val outcome = callAppsScript {
+            appsScriptApiService.setupCredentials(
+                SetupCredentialsRequest(login = login.trim(), password = password),
+            )
+        }
+        val response = when (outcome) {
+            is CallOutcome.Error -> return@withContext SetupCredentialsResult.Failure(outcome.message)
+            is CallOutcome.Answered -> outcome.response
+        }
+
+        when {
+            response.ok -> {
+                dao.upsert(CredentialsEntity(login = login.trim(), password = password))
+                // Com a senha configurada, os gastos pendentes já podem ir para a planilha.
+                expenseRepository.requestSync()
+                SetupCredentialsResult.Success
+            }
+            response.code == ERROR_CODE_ALREADY_CONFIGURED -> SetupCredentialsResult.AlreadyConfigured
+            else -> SetupCredentialsResult.Failure(response.refusalMessage())
+        }
+    }
+
     override suspend fun changePassword(
         currentPassword: String,
         newPassword: String,
     ): ChangePasswordResult = withContext(ioDispatcher) {
-        if (!appsScriptConfig.isConfigured) {
-            return@withContext ChangePasswordResult.Failure(
-                "A URL do Apps Script não está configurada no local.properties.",
-            )
-        }
-
-        try {
-            val response = appsScriptApiService.changePassword(
+        val outcome = callAppsScript {
+            appsScriptApiService.changePassword(
                 ChangePasswordRequest(token = currentPassword, newPassword = newPassword),
             )
-            when {
-                response.ok -> {
-                    val current = dao.get().toCredentials()
-                    dao.upsert(CredentialsEntity(login = current.login, password = newPassword))
-                    ChangePasswordResult.Success
-                }
-                response.code == ERROR_CODE_UNAUTHORIZED -> ChangePasswordResult.WrongCurrentPassword
-                else -> ChangePasswordResult.Failure(
-                    "A planilha recusou a alteração: ${response.error ?: "erro desconhecido"}",
-                )
+        }
+        val response = when (outcome) {
+            is CallOutcome.Error -> return@withContext ChangePasswordResult.Failure(outcome.message)
+            is CallOutcome.Answered -> outcome.response
+        }
+
+        when {
+            response.ok -> {
+                savePassword(newPassword)
+                ChangePasswordResult.Success
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            Log.e(TAG, "Falha de rede ao trocar a senha", e)
-            ChangePasswordResult.Failure("Sem conexão com a planilha. Tente de novo.")
-        } catch (e: Exception) {
-            Log.e(TAG, "Erro ao trocar a senha", e)
-            ChangePasswordResult.Failure("Não foi possível alterar a senha na planilha.")
+            response.code == ERROR_CODE_UNAUTHORIZED -> ChangePasswordResult.WrongCurrentPassword
+            else -> ChangePasswordResult.Failure(response.refusalMessage())
         }
     }
 
-    private fun CredentialsEntity?.toCredentials(): Credentials =
-        if (this != null) {
-            Credentials(login = login, password = password)
-        } else {
-            Credentials(login = "", password = appsScriptConfig.sharedSecret)
+    override suspend fun useExistingPassword(password: String): ChangePasswordResult =
+        withContext(ioDispatcher) {
+            val outcome = callAppsScript {
+                appsScriptApiService.verifyPassword(VerifyPasswordRequest(token = password))
+            }
+            val response = when (outcome) {
+                is CallOutcome.Error -> return@withContext ChangePasswordResult.Failure(outcome.message)
+                is CallOutcome.Answered -> outcome.response
+            }
+
+            when {
+                response.ok -> {
+                    savePassword(password)
+                    expenseRepository.requestSync()
+                    ChangePasswordResult.Success
+                }
+                response.code == ERROR_CODE_UNAUTHORIZED -> ChangePasswordResult.WrongCurrentPassword
+                else -> ChangePasswordResult.Failure(response.refusalMessage())
+            }
         }
+
+    /** Faz a chamada à planilha tratando URL não configurada e erros de rede. */
+    private suspend fun callAppsScript(
+        call: suspend () -> CredentialsActionResponse,
+    ): CallOutcome {
+        if (!appsScriptConfig.isConfigured) {
+            return CallOutcome.Error("A URL do Apps Script não está configurada no local.properties.")
+        }
+        return try {
+            CallOutcome.Answered(call())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.e(TAG, "Falha de rede ao falar com a planilha", e)
+            CallOutcome.Error("Sem conexão com a planilha. Tente de novo.")
+        } catch (e: Exception) {
+            Log.e(TAG, "Erro ao falar com a planilha", e)
+            CallOutcome.Error("Não foi possível falar com a planilha.")
+        }
+    }
+
+    /** A planilha respondeu ([Answered], com ok true ou false) ou nem deu para falar com ela. */
+    private sealed interface CallOutcome {
+        data class Answered(val response: CredentialsActionResponse) : CallOutcome
+        data class Error(val message: String) : CallOutcome
+    }
+
+    private suspend fun savePassword(password: String) {
+        val current = dao.get().toCredentials()
+        dao.upsert(CredentialsEntity(login = current.login, password = password))
+    }
+
+    private fun CredentialsActionResponse.refusalMessage(): String =
+        "A planilha recusou a operação: ${error ?: "erro desconhecido"}"
+
+    private fun CredentialsEntity?.toCredentials(): Credentials =
+        if (this != null) Credentials(login = login, password = password) else Credentials()
 
     private companion object {
         const val TAG = "CredentialsRepository"

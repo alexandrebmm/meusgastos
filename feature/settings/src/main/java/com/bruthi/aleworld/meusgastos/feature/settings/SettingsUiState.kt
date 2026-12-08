@@ -9,6 +9,8 @@ import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val login: String = "",
+    /** false enquanto não houver senha salva no celular. */
+    val hasPassword: Boolean = false,
     val loginDialog: LoginDialogState? = null,
     val passwordDialog: PasswordDialogState? = null,
 )
@@ -20,20 +22,32 @@ data class LoginDialogState(
     val canConfirm: Boolean get() = login.isNotBlank()
 }
 
-/** Popup "Alterar Senha". */
+/**
+ * Popup "Alterar Senha".
+ *
+ * Com [requiresCurrentPassword] = false (não há senha salva no celular), o popup só tem
+ * Nova senha e Confirmar nova senha: a senha digitada é conferida com a célula B3 da
+ * planilha e salva no celular, sem exigir os critérios de segurança (é a senha que já
+ * está na planilha).
+ */
 data class PasswordDialogState(
+    val requiresCurrentPassword: Boolean = true,
     val currentPassword: String = "",
     val newPassword: String = "",
     val confirmPassword: String = "",
-    /** true depois de tentar alterar com a senha atual errada; volta a false ao editá-la. */
+    /**
+     * true depois que a planilha recusou a senha: a atual (com [requiresCurrentPassword])
+     * ou a digitada (sem). Volta a false ao editar o campo conferido.
+     */
     val isCurrentPasswordWrong: Boolean = false,
     /** true enquanto a troca está sendo enviada para a planilha. */
     val isSaving: Boolean = false,
     /** Falha ao falar com a planilha (ex.: sem internet); some ao editar qualquer campo. */
     val errorMessage: String? = null,
 ) {
+    /** Critérios de segurança pendentes; só valem quando é uma senha nova de verdade. */
     val missingRequirements: List<PasswordRequirement>
-        get() = missingPasswordRequirements(newPassword)
+        get() = if (requiresCurrentPassword) missingPasswordRequirements(newPassword) else emptyList()
 
     val confirmationMatches: Boolean get() = confirmPassword == newPassword
 
@@ -42,7 +56,7 @@ data class PasswordDialogState(
      * nenhuma troca em andamento.
      */
     val canConfirm: Boolean
-        get() = currentPassword.isNotEmpty() &&
+        get() = (!requiresCurrentPassword || currentPassword.isNotEmpty()) &&
             newPassword.isNotEmpty() &&
             missingRequirements.isEmpty() &&
             confirmationMatches &&

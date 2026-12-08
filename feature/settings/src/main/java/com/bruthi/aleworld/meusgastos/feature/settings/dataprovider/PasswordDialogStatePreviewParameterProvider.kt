@@ -5,7 +5,8 @@ import com.bruthi.aleworld.meusgastos.feature.settings.PasswordDialogState
 
 /**
  * Vazio, senha fraca, confirmação diferente, tudo certo, senha atual incorreta,
- * enviando para a planilha e falha de conexão.
+ * enviando para a planilha, falha de conexão e, sem senha salva, vazio e senha que não
+ * confere com a planilha.
  */
 class PasswordDialogStatePreviewParameterProvider : PreviewParameterProvider<PasswordDialogState> {
     override val values: Sequence<PasswordDialogState> = sequenceOf(
@@ -41,6 +42,13 @@ class PasswordDialogStatePreviewParameterProvider : PreviewParameterProvider<Pas
             newPassword = "Nova@Senha1",
             confirmPassword = "Nova@Senha1",
             errorMessage = "Sem conexão com a planilha. Tente de novo.",
+        ),
+        PasswordDialogState(requiresCurrentPassword = false),
+        PasswordDialogState(
+            requiresCurrentPassword = false,
+            newPassword = "senha1",
+            confirmPassword = "senha1",
+            isCurrentPasswordWrong = true,
         ),
     )
 }

@@ -42,7 +42,8 @@ import java.util.concurrent.TimeUnit
  * pelo campo `ok` do corpo, não pela ausência de exceção.
  *
  * O token das duas requisições é a senha salva nas Configurações do app, que precisa ser
- * a mesma da célula B3 da aba "Configurações" da planilha. Se a planilha recusar a senha,
+ * a mesma da célula B3 da aba "Configurações" da planilha. Sem senha salva, nada é feito
+ * (os gastos ficam pendentes até a senha ser configurada). Se a planilha recusar a senha,
  * o trabalho falha de vez (tentar de novo com a mesma senha não adianta); os gastos
  * continuam pendentes e vão na próxima sincronização, depois de corrigida a senha.
  */
@@ -61,6 +62,7 @@ class SheetsSyncWorker @AssistedInject constructor(
 
         return try {
             val token = credentialsRepository.currentPassword()
+            if (token.isEmpty()) return Result.success()
             when (pushPending(token)) {
                 StepResult.OK -> Unit
                 StepResult.UNAUTHORIZED -> return Result.failure()

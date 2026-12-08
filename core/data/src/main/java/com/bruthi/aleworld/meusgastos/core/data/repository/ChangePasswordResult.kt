@@ -1,12 +1,15 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
-/** Resultado de [CredentialsRepository.changePassword]. */
+/** Resultado de [CredentialsRepository.changePassword] e [CredentialsRepository.useExistingPassword]. */
 sealed interface ChangePasswordResult {
 
-    /** Senha trocada na planilha (célula B3) e no celular. */
+    /** Senha salva no celular (e, em [CredentialsRepository.changePassword], trocada também na célula B3). */
     data object Success : ChangePasswordResult
 
-    /** A senha atual digitada não é a da célula B3; nada foi alterado. */
+    /**
+     * A senha conferida não é a da célula B3; nada foi alterado. Em [CredentialsRepository.changePassword] é a
+     * senha atual; em [CredentialsRepository.useExistingPassword], a senha digitada.
+     */
     data object WrongCurrentPassword : ChangePasswordResult
 
     /** Não deu para falar com a planilha (sem internet, URL não configurada, erro do script). */

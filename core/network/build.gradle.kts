@@ -24,9 +24,6 @@ android {
 
         val appsScriptExecUrl = localProperties.getProperty("APPS_SCRIPT_EXEC_URL") ?: ""
         buildConfigField("String", "APPS_SCRIPT_EXEC_URL", "\"$appsScriptExecUrl\"")
-
-        val appsScriptSharedSecret = localProperties.getProperty("APPS_SCRIPT_SHARED_SECRET") ?: ""
-        buildConfigField("String", "APPS_SCRIPT_SHARED_SECRET", "\"$appsScriptSharedSecret\"")
     }
 
     compileOptions {

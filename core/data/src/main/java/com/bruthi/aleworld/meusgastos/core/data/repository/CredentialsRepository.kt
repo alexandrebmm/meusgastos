@@ -6,16 +6,30 @@ import kotlinx.coroutines.flow.Flow
 /** Login e senha de acesso à planilha, guardados no Room. */
 interface CredentialsRepository {
 
+    /** Credenciais salvas; strings vazias enquanto nada tiver sido configurado. */
     val credentials: Flow<Credentials>
 
-    /** A senha atual, usada como token em todas as requisições ao Apps Script. */
+    /** A senha salva (vazia se ainda não configurada), usada como token nas requisições. */
     suspend fun currentPassword(): String
 
     suspend fun updateLogin(login: String)
+
+    /**
+     * Configuração inicial: cria a aba "Configurações" na planilha com [login] e
+     * [password] e, se der certo, salva os dois no celular. Se a aba já existir, não
+     * altera nada e devolve [SetupCredentialsResult.AlreadyConfigured].
+     */
+    suspend fun setupCredentials(login: String, password: String): SetupCredentialsResult
 
     /**
      * Troca a senha primeiro na planilha (célula B3 da aba "Configurações") e, só se der
      * certo, no celular. Quem confere a senha atual é a própria planilha.
      */
     suspend fun changePassword(currentPassword: String, newPassword: String): ChangePasswordResult
+
+    /**
+     * Para quando não há senha salva no celular: confere se [password] é a senha da célula
+     * B3 e, se for, salva no celular. Não altera a planilha.
+     */
+    suspend fun useExistingPassword(password: String): ChangePasswordResult
 }

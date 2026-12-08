@@ -21,7 +21,6 @@ object NetworkModule {
     @Singleton
     fun provideAppsScriptConfig(): AppsScriptConfig = AppsScriptConfig(
         execUrl = BuildConfig.APPS_SCRIPT_EXEC_URL,
-        sharedSecret = BuildConfig.APPS_SCRIPT_SHARED_SECRET,
     )
 
     @Provides

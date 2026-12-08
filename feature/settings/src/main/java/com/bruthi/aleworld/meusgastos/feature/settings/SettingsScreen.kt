@@ -96,7 +96,7 @@ internal fun SettingsContent(
             )
             CredentialSetting(
                 label = "Senha",
-                value = MASKED_PASSWORD,
+                value = if (uiState.hasPassword) MASKED_PASSWORD else PASSWORD_NOT_DEFINED,
                 onEditClick = onEditPasswordClick,
             )
         }
@@ -171,6 +171,9 @@ private const val LOGIN_NOT_DEFINED = "Não definido"
 
 /** A senha nunca é exibida; só a máscara. */
 private const val MASKED_PASSWORD = "••••••••"
+
+/** Exibido no lugar da senha enquanto nenhuma tiver sido salva. */
+private const val PASSWORD_NOT_DEFINED = "Não definida"
 
 // region Preview
 

@@ -6,26 +6,34 @@ import com.bruthi.aleworld.meusgastos.feature.settings.LoginDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.PasswordDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.SettingsUiState
 
-/** Tela com login definido, sem login, tema escuro, e com cada um dos popups aberto. */
+/** Tela configurada, sem login nem senha, tema escuro, e com cada um dos popups aberto. */
 class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<SettingsUiState> {
     override val values: Sequence<SettingsUiState> = sequenceOf(
-        SettingsUiState(themeMode = ThemeMode.LIGHT, login = "alexandre"),
-        SettingsUiState(themeMode = ThemeMode.SYSTEM, login = ""),
-        SettingsUiState(themeMode = ThemeMode.DARK, login = "alexandre"),
+        SettingsUiState(themeMode = ThemeMode.LIGHT, login = "alexandre", hasPassword = true),
+        SettingsUiState(themeMode = ThemeMode.SYSTEM, login = "", hasPassword = false),
+        SettingsUiState(themeMode = ThemeMode.DARK, login = "alexandre", hasPassword = true),
         SettingsUiState(
             themeMode = ThemeMode.LIGHT,
             login = "alexandre",
+            hasPassword = true,
             loginDialog = LoginDialogState(login = "alexandre"),
         ),
         SettingsUiState(
             themeMode = ThemeMode.LIGHT,
             login = "alexandre",
+            hasPassword = true,
             passwordDialog = PasswordDialogState(
                 currentPassword = "errada",
                 newPassword = "Nova@Senha1",
                 confirmPassword = "Nova@Senha1",
                 isCurrentPasswordWrong = true,
             ),
+        ),
+        SettingsUiState(
+            themeMode = ThemeMode.LIGHT,
+            login = "alexandre",
+            hasPassword = false,
+            passwordDialog = PasswordDialogState(requiresCurrentPassword = false),
         ),
     )
 }

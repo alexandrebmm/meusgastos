@@ -41,6 +41,8 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.PasswordFiel
  * - "Alterar" só fica ativo quando [PasswordDialogState.canConfirm] e vira "Alterando…"
  *   enquanto a troca é enviada para a planilha;
  * - Falha de conexão com a planilha aparece em vermelho abaixo dos campos;
+ * - Sem senha salva no celular ([PasswordDialogState.requiresCurrentPassword] = false), não
+ *   há "Senha atual": a senha digitada é conferida com a célula B3 da planilha;
  * - Cada campo tem um olho para revelar/ocultar o que foi digitado. Todos começam ocultos
  *   e voltam a ficar ocultos sempre que o popup é reaberto.
  */
@@ -54,7 +56,8 @@ internal fun ChangePasswordDialog(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val wrongCurrent = state.isCurrentPasswordWrong
+    val wrongPassword = state.isCurrentPasswordWrong
+    val requiresCurrent = state.requiresCurrentPassword
     val showRequirements = state.newPassword.isNotEmpty() && state.missingRequirements.isNotEmpty()
     val showMismatch = state.confirmPassword.isNotEmpty() && !state.confirmationMatches
 
@@ -70,27 +73,36 @@ internal fun ChangePasswordDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                PasswordField(
-                    label = "Senha atual",
-                    value = state.currentPassword,
-                    onValueChange = onCurrentPasswordChange,
-                    passwordVisible = currentVisible,
-                    onPasswordVisibleChange = { currentVisible = it },
-                    isError = wrongCurrent,
-                    supportingText = if (wrongCurrent) "Senha atual incorreta" else null,
-                    imeAction = ImeAction.Next,
-                )
+                if (requiresCurrent) {
+                    PasswordField(
+                        label = "Senha atual",
+                        value = state.currentPassword,
+                        onValueChange = onCurrentPasswordChange,
+                        passwordVisible = currentVisible,
+                        onPasswordVisibleChange = { currentVisible = it },
+                        isError = wrongPassword,
+                        supportingText = if (wrongPassword) "Senha atual incorreta" else null,
+                        imeAction = ImeAction.Next,
+                    )
+                } else {
+                    Text(
+                        text = "Ainda não há senha salva no celular. Digite a senha que está " +
+                            "na célula B3 da aba Configurações da planilha.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 PasswordField(
                     label = "Nova senha",
                     value = state.newPassword,
                     onValueChange = onNewPasswordChange,
                     passwordVisible = newVisible,
                     onPasswordVisibleChange = { newVisible = it },
-                    isError = wrongCurrent || showRequirements,
-                    supportingText = if (showRequirements) {
-                        "Precisa ter " + state.missingRequirements.joinToString { it.description }
-                    } else {
-                        null
+                    isError = wrongPassword || showRequirements,
+                    supportingText = when {
+                        wrongPassword && !requiresCurrent -> "A senha não confere com a da planilha"
+                        showRequirements ->
+                            "Precisa ter " + state.missingRequirements.joinToString { it.description }
+                        else -> null
                     },
                     imeAction = ImeAction.Next,
                 )
@@ -100,7 +112,7 @@ internal fun ChangePasswordDialog(
                     onValueChange = onConfirmPasswordChange,
                     passwordVisible = confirmVisible,
                     onPasswordVisibleChange = { confirmVisible = it },
-                    isError = wrongCurrent || showMismatch,
+                    isError = wrongPassword || showMismatch,
                     supportingText = if (showMismatch) "As senhas não são iguais" else null,
                     imeAction = ImeAction.Done,
                     onDone = { if (state.canConfirm) onConfirm() },

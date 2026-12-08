@@ -24,6 +24,7 @@ import com.bruthi.aleworld.meusgastos.feature.add.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.addExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
+import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.settingsEntry
 import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinationPreviewParameterProvider
 
@@ -34,6 +35,9 @@ import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinatio
  * O back stack é uma lista que nós controlamos: [AddExpenseKey] fica sempre na base e,
  * no máximo, uma outra aba por cima. Assim, o "voltar" de qualquer aba leva para
  * "Adicionar", e o "voltar" em "Adicionar" fecha o app.
+ *
+ * Por cima de tudo, [CredentialsSetupGate] pede login e senha enquanto não houver senha
+ * salva no celular.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +73,8 @@ fun MeusGastosRoot() {
                 .consumeWindowInsets(innerPadding),
         )
     }
+
+    CredentialsSetupGate()
 }
 
 /** Barra inferior com os destinos de [TopLevelDestination]; destaca o de [currentKey]. */
