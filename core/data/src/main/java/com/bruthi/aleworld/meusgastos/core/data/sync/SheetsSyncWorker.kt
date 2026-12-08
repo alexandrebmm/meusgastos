@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
@@ -20,8 +21,10 @@ import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptHtmlResponseException
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
+import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.toCategoryEntities
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSheetRow
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSyncedEntityOrNull
 import dagger.assisted.Assisted
@@ -34,10 +37,11 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Sincroniza o celular com a planilha, via Web App do Google Apps Script configurado em
- * [AppsScriptConfig] (ver `apps-script/Code.gs`), em duas etapas:
+ * [AppsScriptConfig] (ver `apps-script/Code.gs`), em três etapas:
  *
  * 1. **Envio (POST):** as despesas ainda não sincronizadas vão num único POST.
- * 2. **Leitura (GET):** as linhas da aba do mês pedido ([KEY_MONTH], padrão: mês atual)
+ * 2. **Áreas (POST):** a lista de Áreas da coluna C da aba Configurações substitui a do celular.
+ * 3. **Leitura (GET):** as linhas da aba do mês pedido ([KEY_MONTH], padrão: mês atual)
  *    são lidas e substituem, no Room, as despesas já sincronizadas daquele mês. As
  *    pendentes e as de outros meses nunca são apagadas.
  *
@@ -45,7 +49,7 @@ import java.util.concurrent.TimeUnit
  * pelo campo `ok` do corpo, não pela ausência de exceção.
  *
  * O token das duas requisições é a senha salva nas Configurações do app, que precisa ser
- * a mesma da célula B3 da aba "Configurações" da planilha. Sem senha salva, nada é feito
+ * a mesma da célula B2 da aba "Configurações" da planilha. Sem senha salva, nada é feito
  * (os gastos ficam pendentes até a senha ser configurada). Se a planilha recusar a senha,
  * o trabalho falha de vez (tentar de novo com a mesma senha não adianta); os gastos
  * continuam pendentes e vão na próxima sincronização, depois de corrigida a senha.
@@ -55,6 +59,7 @@ class SheetsSyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val dao: ExpenseDao,
+    private val categoryDao: CategoryDao,
     private val appsScriptApiService: AppsScriptApiService,
     private val appsScriptConfig: AppsScriptConfig,
     private val credentialsRepository: CredentialsRepository,
@@ -67,6 +72,11 @@ class SheetsSyncWorker @AssistedInject constructor(
             val token = credentialsRepository.currentPassword()
             if (token.isEmpty()) return Result.success()
             when (pushPending(token)) {
+                StepResult.OK -> Unit
+                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.ERROR -> return retryOrFail()
+            }
+            when (pullCategories(token)) {
                 StepResult.OK -> Unit
                 StepResult.UNAUTHORIZED -> return Result.failure()
                 StepResult.ERROR -> return retryOrFail()
@@ -104,6 +114,19 @@ class SheetsSyncWorker @AssistedInject constructor(
             return response.code.toFailure()
         }
         pending.forEach { dao.markAsSynced(it.id) }
+        return StepResult.OK
+    }
+
+    /** Traz as Áreas da coluna C da aba Configurações e substitui a lista do celular. */
+    private suspend fun pullCategories(token: String): StepResult {
+        val response = appsScriptApiService.getCategories(GetCategoriesRequest(token = token))
+        if (!response.ok) {
+            Log.e(TAG, "Erro ao ler as Áreas: ${response.error}")
+            return response.code.toFailure()
+        }
+        val categories = response.categories.orEmpty().toCategoryEntities()
+        // Lista vazia não substitui nada: o celular fica com as Áreas que já tinha.
+        if (categories.isNotEmpty()) categoryDao.replaceAll(categories)
         return StepResult.OK
     }
 

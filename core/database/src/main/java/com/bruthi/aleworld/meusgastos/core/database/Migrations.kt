@@ -80,3 +80,88 @@ private fun renameValues(db: SupportSQLiteDatabase, column: String, renames: Map
         db.execSQL("UPDATE `expenses` SET `$column` = ? WHERE `$column` = ?", arrayOf(new, old))
     }
 }
+
+/**
+ * Versão 4 → 5: as Áreas deixam de ser fixas no código.
+ * - Cria a tabela `categories` com as Áreas iniciais (a primeira sincronização troca pela
+ *   lista da coluna C da planilha).
+ * - Em `expenses`, a coluna `category` passa a guardar o nome da Área (o mesmo texto da
+ *   planilha, ex.: "Alimentação") em vez do nome da antiga constante (ex.: "FOOD").
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `categories` (
+                `name` TEXT NOT NULL,
+                `backgroundColor` INTEGER NOT NULL,
+                `contentColor` INTEGER NOT NULL,
+                `position` INTEGER NOT NULL,
+                PRIMARY KEY(`name`)
+            )
+            """.trimIndent(),
+        )
+        insertDefaultCategories(db)
+        CATEGORY_NAMES_4_5.forEach { (constant, name) ->
+            db.execSQL(
+                "UPDATE `expenses` SET `category` = ? WHERE `category` = ?",
+                arrayOf(name, constant),
+            )
+        }
+    }
+}
+
+/**
+ * Grava as Áreas iniciais na tabela `categories`. Usado pela [MIGRATION_4_5] e na criação
+ * do banco (instalação nova), até a primeira sincronização trazer a lista da planilha.
+ * Os valores ficam fixos aqui de propósito: uma migração não pode mudar depois de publicada.
+ */
+fun insertDefaultCategories(db: SupportSQLiteDatabase) {
+    DEFAULT_CATEGORIES_4_5.forEachIndexed { position, (name, background, content) ->
+        db.execSQL(
+            "INSERT OR IGNORE INTO `categories` " +
+                "(`name`, `backgroundColor`, `contentColor`, `position`) VALUES (?, ?, ?, ?)",
+            arrayOf(name, background, content, position),
+        )
+    }
+}
+
+/** Constante antiga (nome gravado até a versão 4) → nome da Área. */
+private val CATEGORY_NAMES_4_5 = mapOf(
+    "FOOD" to "Alimentação",
+    "COMMUNICATION" to "Comunicação",
+    "DOCUMENTS" to "Documentos",
+    "EDUCATION" to "Educação",
+    "OFFICE" to "Escritório",
+    "SNACK" to "Lanche",
+    "LEISURE" to "Lazer",
+    "HOUSING" to "Moradia",
+    "OBJECTS" to "Objetos",
+    "OTHER" to "Outro",
+    "GIFT" to "Presente",
+    "PENSION" to "Previdência",
+    "HEALTH" to "Saúde",
+    "TRANSPORT" to "Transporte",
+    "CLOTHING" to "Vestuário",
+    "TRAVEL" to "Viagem",
+)
+
+/** Áreas iniciais: nome, fundo e letra (ARGB), em ordem alfabética. */
+private val DEFAULT_CATEGORIES_4_5 = listOf(
+    Triple("Alimentação", 0xFF3D85C6, 0xFFFFFFFF),
+    Triple("Comunicação", 0xFF660000, 0xFFFFFFFF),
+    Triple("Documentos", 0xFF783F04, 0xFFFFFFFF),
+    Triple("Educação", 0xFF38761D, 0xFFFFFFFF),
+    Triple("Escritório", 0xFF134F5C, 0xFFFFFFFF),
+    Triple("Lanche", 0xFFCC0000, 0xFFFFFFFF),
+    Triple("Lazer", 0xFF00BE00, 0xFFFFFFFF),
+    Triple("Moradia", 0xFF7F6000, 0xFFFFFFFF),
+    Triple("Objetos", 0xFF6F7E1F, 0xFFFFFFFF),
+    Triple("Outro", 0xFFFF9900, 0xFF000000),
+    Triple("Presente", 0xFF00FFFF, 0xFF000000),
+    Triple("Previdência", 0xFF674EA7, 0xFFFFFFFF),
+    Triple("Saúde", 0xFFCC4125, 0xFFFFFFFF),
+    Triple("Transporte", 0xFF073763, 0xFFFFFFFF),
+    Triple("Vestuário", 0xFF666666, 0xFFFFFFFF),
+    Triple("Viagem", 0xFFFF00FF, 0xFFFFFFFF),
+)

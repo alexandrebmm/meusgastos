@@ -18,7 +18,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 **Adicionar**
 - Data (padrão: hoje), Valor em euro com máscara de caixa registradora (até € 9.999,99),
   Forma de pagamento, Área, Local e Descrição.
-- Forma e Área usam as mesmas cores da planilha.
+- Forma e Área usam as mesmas cores da planilha. As opções de Área são as do usuário
+  (Configurações).
 - "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
   (Local "ressarcimento <nome>", Descrição com o Local do gasto).
 - "Salvar" só fica ativo com todos os campos obrigatórios preenchidos.
@@ -43,6 +44,10 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Login e senha (alterados também na planilha).
 - URL do Apps Script: o Web App da planilha usada. Guardada no aparelho; sem ela, vale a
   do `local.properties`. O popup também tem "Copiar script", para criar a planilha depois.
+- Áreas: lista das Áreas, com a cor de cada uma. "Nova Área" pede nome e cor (a cor da
+  letra é calculada); a lixeira remove uma Área, desde que nenhum gasto a use. As Áreas
+  ficam na aba "Configurações" da planilha (colunas C e D), que manda na lista: adicionar e
+  remover precisam de internet, e a sincronização traz o que for editado à mão.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
 
 ## Como funciona a sincronização
@@ -51,8 +56,10 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 2. O `SheetsSyncWorker` (WorkManager) envia os pendentes num único POST; o script grava
    cada um no fim da aba do mês (`dezembro/2026`), criando a aba a partir do modelo se
    preciso.
-3. Em seguida, o worker lê a aba do mês e substitui, no Room, os gastos já sincronizados
-   daquele mês. Os pendentes nunca são apagados.
+3. Depois, lê as Áreas das colunas C/D da aba "Configurações" e substitui a tabela de Áreas
+   do Room.
+4. Por fim, lê a aba do mês e substitui, no Room, os gastos já sincronizados daquele mês.
+   Os pendentes nunca são apagados.
 
 A sincronização roda ao abrir o app, depois de salvar um gasto, ao abrir/trocar o mês na
 lista e pelo botão de sincronizar.
@@ -77,7 +84,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) |
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `ThemeMode`, `Credentials`) |
-| `:core:database` | Room: gastos e credenciais, DAOs e migrações |
+| `:core:database` | Room: gastos, credenciais e Áreas, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script) |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, ícones) |

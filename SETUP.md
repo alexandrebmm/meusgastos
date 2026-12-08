@@ -62,29 +62,56 @@ O app precisa da URL copiada no passo anterior. Ela pode ser informada de duas f
 
   Há um modelo em [local.properties.example](local.properties.example).
 
-## 3. Login e senha
+## 3. Aba "Configurações": login, senha e Áreas
 
-Login e senha ficam na aba **"Configurações"** da planilha:
+Tudo fica na aba **"Configurações"** da planilha. A linha 1 tem os títulos (fundo preto,
+letra branca, negrito):
 
-| Célula | Conteúdo |
-| ------ | -------- |
-| A1 / B1 | `Chave` / `Valor` (cabeçalho) |
-| A2 / B2 | `Login` / o login |
-| A3 / B3 | `Password` / a senha usada para autorizar o app |
+| Coluna | Linha 1 | Da linha 2 em diante |
+| ------ | ------- | -------------------- |
+| A | `Login` | A2: o login |
+| B | `Password` | B2: a senha usada para autorizar o app |
+| C | `Áreas` | uma Área por linha (C2, C3, ...) |
+| D | `Cor` | a cor de fundo da Área da mesma linha, em hexadecimal (`#3d85c6`) |
 
 - **Planilha nova (sem a aba):** ao abrir o app pela primeira vez, aparece o popup
   "Configurar Credenciais". Ao confirmar, o script cria a aba com o login e a senha
-  informados, e o app guarda os dois no celular.
+  informados (e as Áreas iniciais), e o app guarda login e senha no celular.
 - **Planilha que já tem a aba:** o popup avisa que as credenciais já estão configuradas.
   Em **Configurações** no app, informe o Login e use "Alterar Senha" com a senha que está
-  em B3 (sem senha salva no celular, o app só confere se ela é igual à da planilha).
-- **Depois disso**, alterar o login ou a senha no app também altera B2/B3 na planilha. Se
-  B3 for alterada à mão, o app para de sincronizar até a senha ser atualizada nele.
+  em B2 (sem senha salva no celular, o app só confere se ela é igual à da planilha).
+- **Depois disso**, alterar o login ou a senha no app também altera A2/B2 na planilha. Se
+  B2 for alterada à mão, o app para de sincronizar até a senha ser atualizada nele.
+- **Planilhas do formato antigo** (A1 `Chave` / B1 `Valor`, login em B2, senha em B3 e
+  Áreas em B4) são convertidas sozinhas para este formato na primeira chamada do app,
+  mantendo login, senha e Áreas.
+
+### Áreas (colunas C e D)
+
+- A planilha manda na lista: o app adiciona e remove Áreas por **Configurações > Áreas**
+  (gravando nas colunas C/D) e, a cada sincronização, troca a lista do celular pela da
+  planilha.
+- Só a cor de fundo é guardada. A cor da letra é calculada (branco ou preto, pelo brilho
+  do fundo), igual no script e no app. Sem cor em D (ou com uma cor inválida), o fundo é
+  cinza.
+- Cada nome da coluna C fica pintado com as suas cores, como uma legenda.
+- A coluna Área do `modelo` e das abas dos meses tem uma **lista suspensa** que lê
+  `Configurações!C2:C`: uma Área acrescentada à mão aparece no menu na hora.
+- As **cores** da coluna Área vêm da formatação condicional (uma regra por Área), que o
+  script refaz ao mudar as Áreas pelo app e, via o gatilho simples `onEdit`, sempre que
+  as colunas C/D forem editadas à mão. As cores das "fichas" do menu suspenso não podem
+  ser definidas por script.
+- Se as colunas C/D ficarem vazias, o script grava as Áreas iniciais na próxima leitura.
+- Uma Área usada em algum gasto (no celular ou em qualquer aba de mês) não pode ser
+  removida pelo app.
 
 Funções que podem ser rodadas à mão no editor do Apps Script (selecione a função e clique
 em **Executar**):
 
-- `createConfigSheet`: cria a aba "Configurações" vazia, se ela não existir.
+- `createConfigSheet`: cria a aba "Configurações" (com as Áreas iniciais), se ela não
+  existir, ou converte uma aba do formato antigo.
+- `applyCategoriesToAllSheets`: repinta os nomes das Áreas e aplica a lista suspensa e as
+  cores no `modelo` e em todas as abas dos meses (o `onEdit` já faz isso a cada edição).
 - `applyTemplateColumnWidths`: aplica as larguras atuais das colunas Local e Descrição numa
   aba `modelo` criada por uma versão anterior do script.
 

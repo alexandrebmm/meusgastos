@@ -1,7 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.add.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.feature.add.AddExpenseUiState
 import java.time.LocalDate
@@ -16,7 +16,7 @@ class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddEx
             date = date,
             amountText = "13,56",
             paymentMethod = PaymentMethod.COVERFLEX,
-            category = ExpenseCategory.FOOD,
+            category = DefaultCategories.FOOD,
             place = "Pingo Doce",
             description = "Compras da semana",
             requiresReimbursement = true,
@@ -34,7 +34,7 @@ class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddEx
             date = date,
             amountText = "25,00",
             paymentMethod = PaymentMethod.REVOLUT,
-            category = ExpenseCategory.GIFT,
+            category = DefaultCategories.GIFT,
             place = "Fnac",
             description = "Livro",
             isSaving = true,

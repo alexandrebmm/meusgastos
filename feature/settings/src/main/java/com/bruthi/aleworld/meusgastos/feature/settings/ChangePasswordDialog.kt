@@ -42,7 +42,7 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.PasswordFiel
  *   enquanto a troca é enviada para a planilha;
  * - Falha de conexão com a planilha aparece em vermelho abaixo dos campos;
  * - Sem senha salva no celular ([PasswordDialogState.requiresCurrentPassword] = false), não
- *   há "Senha atual": a senha digitada é conferida com a célula B3 da planilha;
+ *   há "Senha atual": a senha digitada é conferida com a célula B2 da planilha;
  * - Cada campo tem um olho para revelar/ocultar o que foi digitado. Todos começam ocultos
  *   e voltam a ficar ocultos sempre que o popup é reaberto.
  */
@@ -87,7 +87,7 @@ internal fun ChangePasswordDialog(
                 } else {
                     Text(
                         text = "Ainda não há senha salva no celular. Digite a senha que está " +
-                            "na célula B3 da aba Configurações da planilha.",
+                            "na célula B2 da aba Configurações da planilha.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

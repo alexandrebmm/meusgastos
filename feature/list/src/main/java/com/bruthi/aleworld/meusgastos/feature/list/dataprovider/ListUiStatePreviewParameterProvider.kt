@@ -1,7 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
 import com.bruthi.aleworld.meusgastos.feature.list.ListUiState
@@ -15,51 +15,59 @@ import java.time.YearMonth
 class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState> {
     override val values: Sequence<ListUiState> = sequenceOf(
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12), YearMonth.of(2026, 11), YearMonth.of(2026, 9)),
             expenses = SampleExpenses.all,
         ),
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
             isSyncing = true,
         ),
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE)),
+            filter = ExpenseFilter(categories = setOf(DefaultCategories.LEISURE.name)),
         ),
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
             filterDialog = ExpenseFilter(
                 paymentMethods = setOf(PaymentMethod.REVOLUT),
-                categories = setOf(ExpenseCategory.FOOD, ExpenseCategory.LEISURE),
+                categories = setOf(DefaultCategories.FOOD.name, DefaultCategories.LEISURE.name),
             ),
         ),
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.TRAVEL)),
+            filter = ExpenseFilter(categories = setOf(DefaultCategories.TRAVEL.name)),
         ),
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
             filter = ExpenseFilter(showReimbursements = true),
         ),
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE)),
+            filter = ExpenseFilter(categories = setOf(DefaultCategories.LEISURE.name)),
             hideAmounts = true,
         ),
         ListUiState(
+            categories = DefaultCategories.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = emptyList(),
             expenses = emptyList(),

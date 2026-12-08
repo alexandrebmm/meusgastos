@@ -212,7 +212,7 @@ internal fun AddExpenseContent(
                 val categoryColors = uiState.category?.colors()
                 LabeledDropdown(
                     label = "Área",
-                    options = ExpenseCategory.entries,
+                    options = uiState.categories,
                     selected = uiState.category,
                     optionLabel = ExpenseCategory::label,
                     onSelected = { category ->

@@ -58,6 +58,14 @@ fun SettingsScreen(
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
         onPasswordDialogDismiss = viewModel::onPasswordDialogDismiss,
         onPasswordDialogConfirm = viewModel::onPasswordDialogConfirm,
+        onEditCategoriesClick = viewModel::onEditCategoriesClick,
+        onCategoriesDialogDismiss = viewModel::onCategoriesDialogDismiss,
+        onRemoveCategory = viewModel::onRemoveCategory,
+        onAddCategoryClick = viewModel::onAddCategoryClick,
+        onAddCategoryNameChange = viewModel::onAddCategoryNameChange,
+        onAddCategoryColorSelect = viewModel::onAddCategoryColorSelect,
+        onAddCategoryDismiss = viewModel::onAddCategoryDismiss,
+        onAddCategoryConfirm = viewModel::onAddCategoryConfirm,
         modifier = modifier,
     )
 }
@@ -87,6 +95,14 @@ internal fun SettingsContent(
     onConfirmPasswordChange: (String) -> Unit,
     onPasswordDialogDismiss: () -> Unit,
     onPasswordDialogConfirm: () -> Unit,
+    onEditCategoriesClick: () -> Unit,
+    onCategoriesDialogDismiss: () -> Unit,
+    onRemoveCategory: (String) -> Unit,
+    onAddCategoryClick: () -> Unit,
+    onAddCategoryNameChange: (String) -> Unit,
+    onAddCategoryColorSelect: (Long) -> Unit,
+    onAddCategoryDismiss: () -> Unit,
+    onAddCategoryConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -119,6 +135,11 @@ internal fun SettingsContent(
                 value = uiState.appsScriptUrl.ifBlank { URL_NOT_DEFINED },
                 onEditClick = onEditUrlClick,
             )
+            CredentialSetting(
+                label = "Áreas",
+                value = categoriesSummary(uiState.categories.size),
+                onEditClick = onEditCategoriesClick,
+            )
             HorizontalDivider()
             ShowAmountsSetting(
                 showAmounts = !uiState.hideAmounts,
@@ -143,6 +164,27 @@ internal fun SettingsContent(
             onDismiss = onUrlDialogDismiss,
             onConfirm = onUrlDialogConfirm,
             onRestoreDefault = onUrlDialogRestoreDefault,
+        )
+    }
+
+    uiState.categoriesDialog?.let { state ->
+        CategoriesDialog(
+            state = state,
+            categories = uiState.categories,
+            onAddClick = onAddCategoryClick,
+            onRemove = onRemoveCategory,
+            onDismiss = onCategoriesDialogDismiss,
+        )
+    }
+
+    // Depois do popup "Áreas", para ficar por cima dele.
+    uiState.addCategoryDialog?.let { state ->
+        AddCategoryDialog(
+            state = state,
+            onNameChange = onAddCategoryNameChange,
+            onColorSelect = onAddCategoryColorSelect,
+            onConfirm = onAddCategoryConfirm,
+            onDismiss = onAddCategoryDismiss,
         )
     }
 
@@ -241,6 +283,13 @@ private const val MASKED_PASSWORD = "••••••••"
 /** Exibido no lugar da URL enquanto não houver nem nas Configurações nem no local.properties. */
 private const val URL_NOT_DEFINED = "Não definida"
 
+/** Resumo da linha "Áreas": "16 áreas", "1 área" ou "Nenhuma". */
+private fun categoriesSummary(count: Int): String = when (count) {
+    0 -> "Nenhuma"
+    1 -> "1 área"
+    else -> "$count áreas"
+}
+
 /** Exibido no lugar da senha enquanto nenhuma tiver sido salva. */
 private const val PASSWORD_NOT_DEFINED = "Não definida"
 
@@ -271,6 +320,14 @@ private fun SettingsContentPreview(
             onConfirmPasswordChange = {},
             onPasswordDialogDismiss = {},
             onPasswordDialogConfirm = {},
+            onEditCategoriesClick = {},
+            onCategoriesDialogDismiss = {},
+            onRemoveCategory = {},
+            onAddCategoryClick = {},
+            onAddCategoryNameChange = {},
+            onAddCategoryColorSelect = {},
+            onAddCategoryDismiss = {},
+            onAddCategoryConfirm = {},
         )
     }
 }

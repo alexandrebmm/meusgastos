@@ -1,10 +1,13 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
+import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryChangeResult
+import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import java.math.BigDecimal
@@ -46,13 +49,26 @@ class AddExpenseViewModelTest {
         override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> = flowOf(emptyList())
     }
 
+    private class FakeCategoryRepository : CategoryRepository {
+        override fun observeCategories(): Flow<List<ExpenseCategory>> = flowOf(DefaultCategories.all)
+
+        override suspend fun addCategory(
+            name: String,
+            backgroundColor: Long,
+            contentColor: Long,
+        ): CategoryChangeResult = CategoryChangeResult.Success
+
+        override suspend fun removeCategory(name: String): CategoryChangeResult =
+            CategoryChangeResult.Success
+    }
+
     private val repository = FakeExpenseRepository()
     private lateinit var viewModel: AddExpenseViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = AddExpenseViewModel(repository)
+        viewModel = AddExpenseViewModel(repository, FakeCategoryRepository())
     }
 
     @After
@@ -66,10 +82,15 @@ class AddExpenseViewModelTest {
     }
 
     @Test
+    fun `area options come from the user's areas`() {
+        assertEquals(DefaultCategories.all, viewModel.uiState.value.categories)
+    }
+
+    @Test
     fun `complete form is valid and saving writes to the repository`() {
         viewModel.onDateChanged(LocalDate.of(2026, 11, 3))
         viewModel.onAmountChanged("12,34")
-        viewModel.onCategoryChanged(ExpenseCategory.FOOD)
+        viewModel.onCategoryChanged(DefaultCategories.FOOD)
         viewModel.onPlaceChanged("Mercado")
         viewModel.onDescriptionChanged("Compras da semana")
 
@@ -111,7 +132,7 @@ class AddExpenseViewModelTest {
 
     private fun fillValidForm() {
         viewModel.onAmountChanged("12,34")
-        viewModel.onCategoryChanged(ExpenseCategory.FOOD)
+        viewModel.onCategoryChanged(DefaultCategories.FOOD)
         viewModel.onPlaceChanged("Mercado")
         viewModel.onDescriptionChanged("Compras da semana")
     }

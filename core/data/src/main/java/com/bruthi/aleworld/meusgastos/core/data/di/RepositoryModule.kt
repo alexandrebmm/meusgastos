@@ -1,9 +1,11 @@
 package com.bruthi.aleworld.meusgastos.core.data.di
 
+import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.DataStoreUserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepositoryImpl
+import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider
@@ -32,4 +34,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindCredentialsRepository(impl: RoomCredentialsRepository): CredentialsRepository
+
+    @Binds
+    abstract fun bindCategoryRepository(impl: RoomCategoryRepository): CategoryRepository
 }

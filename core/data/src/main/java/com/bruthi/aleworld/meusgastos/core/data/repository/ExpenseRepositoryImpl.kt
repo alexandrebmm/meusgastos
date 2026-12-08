@@ -5,12 +5,12 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
+import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
 import com.bruthi.aleworld.meusgastos.core.model.Expense
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
@@ -27,6 +27,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -35,6 +36,7 @@ class ExpenseRepositoryImpl @Inject constructor(
     private val dao: ExpenseDao,
     private val workManager: WorkManager,
     private val credentialsDao: CredentialsDao,
+    private val categoryDao: CategoryDao,
     private val appsScriptApiService: AppsScriptApiService,
     private val appsScriptConfig: AppsScriptConfig,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
@@ -102,7 +104,7 @@ class ExpenseRepositoryImpl @Inject constructor(
                     token = password,
                     month = date.format(SheetsSyncWorker.SHEET_NAME_FORMATTER),
                     date = date.toString(),
-                    category = ExpenseCategory.valueOf(entity.category).label,
+                    category = entity.category,
                     place = entity.place,
                     description = entity.description,
                     amount = amountText.replace('.', ','),
@@ -137,8 +139,14 @@ class ExpenseRepositoryImpl @Inject constructor(
             .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
 
     override fun observeExpenses(month: YearMonth): Flow<List<Expense>> =
-        dao.observeBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay())
-            .map { entities -> entities.map { it.toDomain() } }
+        combine(
+            dao.observeBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay()),
+            categoryDao.observeAll(),
+        ) { entities, categories ->
+            // As cores de cada Área vêm da tabela de Áreas.
+            val byName = categories.map { it.toDomain() }.byLowercaseName()
+            entities.map { it.toDomain(byName) }
+        }
 
     override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> =
         dao.observeMonthsWithExpenses().map { months -> months.map(YearMonth::parse) }

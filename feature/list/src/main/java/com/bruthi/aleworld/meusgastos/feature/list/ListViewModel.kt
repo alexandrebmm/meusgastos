@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 class ListViewModel @Inject constructor(
     private val expenseRepository: ExpenseRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    categoryRepository: CategoryRepository,
 ) : ViewModel() {
 
     /** Mês escolhido no menu; null até o usuário escolher. */
@@ -51,11 +53,16 @@ class ListViewModel @Inject constructor(
 
     private val dialogState = combine(filter, filterDialog, detail, ::Triple)
 
-    /** Filtro, popups e "Ocultar valores" juntos (o combine aceita no máximo 5 fluxos). */
+    /**
+     * Filtro, popups, "Ocultar valores" e as Áreas juntos (o combine aceita no máximo 5
+     * fluxos).
+     */
     private val screenState = combine(
         dialogState,
         userPreferencesRepository.hideAmounts,
-    ) { dialogs, hideAmounts -> dialogs to hideAmounts }
+        categoryRepository.observeCategories(),
+        ::Triple,
+    )
 
     private val selectedMonth = combine(userSelection, monthsWithExpenses) { selection, months ->
         resolveSelectedMonth(selection, months)
@@ -67,7 +74,7 @@ class ListViewModel @Inject constructor(
         selectedMonth.flatMapLatest { expenseRepository.observeExpenses(it) },
         expenseRepository.isSyncing,
         screenState,
-    ) { month, months, expenses, syncing, (dialogs, hideAmounts) ->
+    ) { month, months, expenses, syncing, (dialogs, hideAmounts, categories) ->
         val (appliedFilter, dialog, detailState) = dialogs
         ListUiState(
             selectedMonth = month,
@@ -78,6 +85,7 @@ class ListViewModel @Inject constructor(
             filterDialog = dialog,
             detail = detailState,
             hideAmounts = hideAmounts,
+            categories = categories,
         )
     }.stateIn(
         scope = viewModelScope,

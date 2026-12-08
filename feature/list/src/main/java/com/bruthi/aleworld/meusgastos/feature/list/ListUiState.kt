@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.list
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.YearMonth
@@ -21,6 +22,8 @@ data class ListUiState(
     val detail: ExpenseDetailState? = null,
     /** "Ocultar valores" (Configurações): valores exibidos como "€ -,--". */
     val hideAmounts: Boolean = false,
+    /** Áreas do usuário (Configurações): as opções de Área do filtro. */
+    val categories: List<ExpenseCategory> = emptyList(),
 ) {
     /** Gastos exibidos: os do mês que passam pelo [filter]. */
     val visibleExpenses: List<Expense> get() = expenses.applyFilter(filter)

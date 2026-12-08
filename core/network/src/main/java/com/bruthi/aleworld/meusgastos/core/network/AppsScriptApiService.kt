@@ -1,9 +1,12 @@
 package com.bruthi.aleworld.meusgastos.core.network
 
+import com.bruthi.aleworld.meusgastos.core.network.dto.CategoriesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.ChangeLoginRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.FetchExpensesResponse
+import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.SetCategoriesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementResponse
@@ -20,7 +23,7 @@ import retrofit2.http.Query
  * do projeto). O Apps Script sempre responde HTTP 200 em execuções normais - sucesso ou
  * falha de negócio (ex.: token inválido) vêm no corpo (campo `ok`).
  *
- * Em todas as chamadas (exceto [setupCredentials]), o `token` é a senha da célula B3 da
+ * Em todas as chamadas (exceto [setupCredentials]), o `token` é a senha da célula B2 da
  * aba "Configurações".
  */
 interface AppsScriptApiService {
@@ -38,7 +41,7 @@ interface AppsScriptApiService {
         @Query("month") month: String,
     ): FetchExpensesResponse
 
-    /** Troca a senha da célula B3. O token enviado é a senha atual. */
+    /** Troca a senha da célula B2. O token enviado é a senha atual. */
     @POST("exec")
     suspend fun changePassword(@Body body: ChangePasswordRequest): CredentialsActionResponse
 
@@ -46,7 +49,7 @@ interface AppsScriptApiService {
     @POST("exec")
     suspend fun settleReimbursement(@Body body: SettleReimbursementRequest): SettleReimbursementResponse
 
-    /** Troca o login da célula B2. O token enviado é a senha da B3. */
+    /** Troca o login da célula A2. O token enviado é a senha da B2. */
     @POST("exec")
     suspend fun changeLogin(@Body body: ChangeLoginRequest): CredentialsActionResponse
 
@@ -54,7 +57,18 @@ interface AppsScriptApiService {
     @POST("exec")
     suspend fun setupCredentials(@Body body: SetupCredentialsRequest): CredentialsActionResponse
 
-    /** Confere se o token é a senha da célula B3, sem alterar nada. */
+    /** Confere se o token é a senha da célula B2, sem alterar nada. */
     @POST("exec")
     suspend fun verifyPassword(@Body body: VerifyPasswordRequest): CredentialsActionResponse
+
+    /** Lê as Áreas da coluna C da aba "Configurações". */
+    @POST("exec")
+    suspend fun getCategories(@Body body: GetCategoriesRequest): CategoriesResponse
+
+    /**
+     * Substitui as Áreas da coluna C e atualiza a lista suspensa e as cores da coluna Área
+     * nas abas da planilha.
+     */
+    @POST("exec")
+    suspend fun setCategories(@Body body: SetCategoriesRequest): CategoriesResponse
 }

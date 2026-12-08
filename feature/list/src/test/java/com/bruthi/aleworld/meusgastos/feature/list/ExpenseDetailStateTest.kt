@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.list
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import java.math.BigDecimal
@@ -17,7 +18,7 @@ class ExpenseDetailStateTest {
         date = LocalDate.of(2026, 12, 5),
         amount = null,
         paymentMethod = null,
-        category = ExpenseCategory.LEISURE,
+        category = DefaultCategories.LEISURE,
         place = "Ressarcimento Thiago",
         description = "Restaurante",
         requiresReimbursement = false,

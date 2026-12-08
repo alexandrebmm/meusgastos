@@ -18,7 +18,8 @@ import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
  */
 data class ExpenseFilter(
     val paymentMethods: Set<PaymentMethod> = emptySet(),
-    val categories: Set<ExpenseCategory> = emptySet(),
+    /** Nomes das Áreas marcadas (as Áreas são do usuário; o nome é o que as identifica). */
+    val categories: Set<String> = emptySet(),
     val showReimbursements: Boolean = false,
 ) {
     val isActive: Boolean
@@ -30,13 +31,16 @@ data class ExpenseFilter(
      */
     fun matches(expense: Expense): Boolean =
         (paymentMethods.isEmpty() || expense.paymentMethod in paymentMethods) &&
-            (categories.isEmpty() || expense.category in categories)
+            (categories.isEmpty() || expense.category.name in categories)
 
     fun toggle(paymentMethod: PaymentMethod): ExpenseFilter =
         copy(paymentMethods = paymentMethods.toggle(paymentMethod))
 
     fun toggle(category: ExpenseCategory): ExpenseFilter =
-        copy(categories = categories.toggle(category))
+        copy(categories = categories.toggle(category.name))
+
+    /** true se a Área [category] está marcada. */
+    fun isSelected(category: ExpenseCategory): Boolean = category.name in categories
 
     fun toggleShowReimbursements(): ExpenseFilter = copy(showReimbursements = !showReimbursements)
 

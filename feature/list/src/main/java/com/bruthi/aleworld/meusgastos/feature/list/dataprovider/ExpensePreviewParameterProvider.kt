@@ -2,7 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.Expense
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -15,7 +15,7 @@ internal object SampleExpenses {
             date = LocalDate.of(2026, 12, 2),
             amount = BigDecimal("12.50"),
             paymentMethod = PaymentMethod.REVOLUT,
-            category = ExpenseCategory.FOOD,
+            category = DefaultCategories.FOOD,
             place = "Pingo Doce",
             description = "Compras da semana",
             requiresReimbursement = false,
@@ -26,7 +26,7 @@ internal object SampleExpenses {
             date = LocalDate.of(2026, 12, 5),
             amount = BigDecimal("89.90"),
             paymentMethod = PaymentMethod.ACTIVOBANK,
-            category = ExpenseCategory.LEISURE,
+            category = DefaultCategories.LEISURE,
             place = "Restaurante",
             description = "Jantar",
             requiresReimbursement = true,
@@ -37,7 +37,7 @@ internal object SampleExpenses {
             date = LocalDate.of(2026, 12, 5),
             amount = null,
             paymentMethod = null,
-            category = ExpenseCategory.LEISURE,
+            category = DefaultCategories.LEISURE,
             place = "Ressarcimento Thiago",
             description = "Restaurante",
             requiresReimbursement = false,
@@ -48,7 +48,7 @@ internal object SampleExpenses {
             date = LocalDate.of(2026, 12, 8),
             amount = BigDecimal("22.86"),
             paymentMethod = PaymentMethod.COVERFLEX,
-            category = ExpenseCategory.TRANSPORT,
+            category = DefaultCategories.TRANSPORT,
             place = "Uma loja com um nome bem comprido para testar a quebra de linha",
             description = "",
             requiresReimbursement = false,

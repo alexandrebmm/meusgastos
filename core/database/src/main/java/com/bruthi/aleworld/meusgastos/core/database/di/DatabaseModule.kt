@@ -2,12 +2,17 @@ package com.bruthi.aleworld.meusgastos.core.database.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.bruthi.aleworld.meusgastos.core.database.AppDatabase
+import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_1_2
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_2_3
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_3_4
+import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_4_5
+import com.bruthi.aleworld.meusgastos.core.database.insertDefaultCategories
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,7 +28,15 @@ object DatabaseModule {
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "meusgastos.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            // Instalação nova: começa com as Áreas iniciais, até a primeira sincronização.
+            .addCallback(
+                object : RoomDatabase.Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        insertDefaultCategories(db)
+                    }
+                },
+            )
             .build()
 
     @Provides
@@ -31,4 +44,7 @@ object DatabaseModule {
 
     @Provides
     fun provideCredentialsDao(database: AppDatabase): CredentialsDao = database.credentialsDao()
+
+    @Provides
+    fun provideCategoryDao(database: AppDatabase): CategoryDao = database.categoryDao()
 }

@@ -14,6 +14,8 @@ data class AddExpenseUiState(
     /** Campo "Quem?", exibido quando [requiresReimbursement] está marcado. */
     val reimbursementPerson: String = DEFAULT_REIMBURSEMENT_PERSON,
     val category: ExpenseCategory? = null,
+    /** Opções do campo Área: as Áreas do usuário (Configurações), na ordem da planilha. */
+    val categories: List<ExpenseCategory> = emptyList(),
     val place: String = "",
     val description: String = "",
     val amountError: String? = null,

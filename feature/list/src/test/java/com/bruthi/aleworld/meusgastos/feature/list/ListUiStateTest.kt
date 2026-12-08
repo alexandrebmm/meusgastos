@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.list
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import java.math.BigDecimal
@@ -69,16 +70,16 @@ class ListUiStateTest {
 
     @Test
     fun `filter by payment method and category`() {
-        val revolutLeisure = expense("10.00", PaymentMethod.REVOLUT, ExpenseCategory.LEISURE)
-        val activoLeisure = expense("20.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LEISURE)
-        val revolutOther = expense("30.00", PaymentMethod.REVOLUT, ExpenseCategory.OTHER)
-        val reimbursementRow = expense(null, null, ExpenseCategory.LEISURE)
+        val revolutLeisure = expense("10.00", PaymentMethod.REVOLUT, DefaultCategories.LEISURE)
+        val activoLeisure = expense("20.00", PaymentMethod.ACTIVOBANK, DefaultCategories.LEISURE)
+        val revolutOther = expense("30.00", PaymentMethod.REVOLUT, DefaultCategories.OTHER)
+        val reimbursementRow = expense(null, null, DefaultCategories.LEISURE)
         val all = listOf(revolutLeisure, activoLeisure, revolutOther, reimbursementRow)
 
         val noFilter = ExpenseFilter()
         assertEquals(all, all.filter(noFilter::matches))
 
-        val leisureOnly = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE))
+        val leisureOnly = ExpenseFilter(categories = setOf(DefaultCategories.LEISURE.name))
         assertEquals(listOf(revolutLeisure, activoLeisure, reimbursementRow), all.filter(leisureOnly::matches))
 
         val revolutAndLeisure = leisureOnly.toggle(PaymentMethod.REVOLUT)
@@ -92,14 +93,14 @@ class ListUiStateTest {
 
     @Test
     fun `show reimbursements shows each pending reimbursement with the expense above`() {
-        val bakery = expense("5.00", PaymentMethod.REVOLUT, ExpenseCategory.FOOD)
-        val uber = expense("3.00", PaymentMethod.COVERFLEX, ExpenseCategory.TRANSPORT)
-        val uberReimbursement = reimbursement(ExpenseCategory.TRANSPORT, "ressarcimento Thiago")
-        val cinema = expense("12.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LEISURE)
-        val cinemaReimbursement = reimbursement(ExpenseCategory.LEISURE, "Ressarcimento Thiago")
+        val bakery = expense("5.00", PaymentMethod.REVOLUT, DefaultCategories.FOOD)
+        val uber = expense("3.00", PaymentMethod.COVERFLEX, DefaultCategories.TRANSPORT)
+        val uberReimbursement = reimbursement(DefaultCategories.TRANSPORT, "ressarcimento Thiago")
+        val cinema = expense("12.00", PaymentMethod.ACTIVOBANK, DefaultCategories.LEISURE)
+        val cinemaReimbursement = reimbursement(DefaultCategories.LEISURE, "Ressarcimento Thiago")
         // Ressarcimento já efetuado (com Valor e Forma): não aparece, nem o gasto acima dele.
-        val dinner = expense("40.00", PaymentMethod.REVOLUT, ExpenseCategory.FOOD)
-        val dinnerReimbursement = reimbursement(ExpenseCategory.FOOD, "ressarcimento Thiago")
+        val dinner = expense("40.00", PaymentMethod.REVOLUT, DefaultCategories.FOOD)
+        val dinnerReimbursement = reimbursement(DefaultCategories.FOOD, "ressarcimento Thiago")
             .copy(amount = BigDecimal("20.00"), paymentMethod = PaymentMethod.REVOLUT)
         val all = listOf(
             bakery, uber, uberReimbursement, cinema, cinemaReimbursement, dinner, dinnerReimbursement,
@@ -114,13 +115,13 @@ class ListUiStateTest {
         // Com Área marcada, ficam os pares cujo gasto original é daquela Área.
         assertEquals(
             listOf(cinema, cinemaReimbursement),
-            all.applyFilter(filter.toggle(ExpenseCategory.LEISURE)),
+            all.applyFilter(filter.toggle(DefaultCategories.LEISURE)),
         )
     }
 
     @Test
     fun `reimbursement missing amount or payment method is still pending`() {
-        val row = reimbursement(ExpenseCategory.FOOD, "ressarcimento Thiago")
+        val row = reimbursement(DefaultCategories.FOOD, "ressarcimento Thiago")
         assertTrue(row.isPendingReimbursement)
         assertTrue(row.copy(amount = BigDecimal("1.00")).isPendingReimbursement)
         assertTrue(row.copy(paymentMethod = PaymentMethod.REVOLUT).isPendingReimbursement)
@@ -128,17 +129,17 @@ class ListUiStateTest {
             row.copy(amount = BigDecimal("1.00"), paymentMethod = PaymentMethod.REVOLUT)
                 .isPendingReimbursement,
         )
-        assertFalse(expense(null, null, ExpenseCategory.FOOD).isPendingReimbursement)
+        assertFalse(expense(null, null, DefaultCategories.FOOD).isPendingReimbursement)
     }
 
     @Test
     fun `state sums filtered and month totals`() {
         val state = ListUiState(
             expenses = listOf(
-                expense("123.45", PaymentMethod.REVOLUT, ExpenseCategory.LEISURE),
-                expense("876.55", PaymentMethod.ACTIVOBANK, ExpenseCategory.OTHER),
+                expense("123.45", PaymentMethod.REVOLUT, DefaultCategories.LEISURE),
+                expense("876.55", PaymentMethod.ACTIVOBANK, DefaultCategories.OTHER),
             ),
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE)),
+            filter = ExpenseFilter(categories = setOf(DefaultCategories.LEISURE.name)),
         )
         assertEquals(BigDecimal("1000.00"), state.total)
         assertEquals(BigDecimal("123.45"), state.filteredTotal)
@@ -175,7 +176,7 @@ class ListUiStateTest {
         date = LocalDate.of(2026, 12, 1),
         amount = amount?.let(::BigDecimal),
         paymentMethod = PaymentMethod.REVOLUT,
-        category = ExpenseCategory.OTHER,
+        category = DefaultCategories.OTHER,
         place = "",
         description = "",
         requiresReimbursement = false,

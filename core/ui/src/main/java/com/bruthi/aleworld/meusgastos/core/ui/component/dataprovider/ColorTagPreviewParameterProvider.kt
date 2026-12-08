@@ -1,7 +1,7 @@
 package com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
@@ -17,7 +17,7 @@ data class ColorTagPreviewData(
 class ColorTagPreviewParameterProvider : PreviewParameterProvider<ColorTagPreviewData> {
     override val values: Sequence<ColorTagPreviewData> =
         PaymentMethod.entries.asSequence().map { ColorTagPreviewData(it.label, it.colors()) } +
-            ExpenseCategory.entries.asSequence().map { ColorTagPreviewData(it.label, it.colors()) } +
+            DefaultCategories.all.asSequence().map { ColorTagPreviewData(it.label, it.colors()) } +
             sequenceOf(
                 ColorTagPreviewData(
                     label = PaymentMethod.REVOLUT.label,
@@ -25,8 +25,8 @@ class ColorTagPreviewParameterProvider : PreviewParameterProvider<ColorTagPrevie
                     large = true,
                 ),
                 ColorTagPreviewData(
-                    label = ExpenseCategory.LEISURE.label,
-                    colors = ExpenseCategory.LEISURE.colors(),
+                    label = DefaultCategories.LEISURE.label,
+                    colors = DefaultCategories.LEISURE.colors(),
                     large = true,
                 ),
             )

@@ -11,6 +11,6 @@ data class SubmitExpensesResponse(
     val ok: Boolean,
     val inserted: Int? = null,
     val error: String? = null,
-    /** [ERROR_CODE_UNAUTHORIZED] quando a senha (token) não bate com a célula B3. */
+    /** [ERROR_CODE_UNAUTHORIZED] quando a senha (token) não bate com a célula B2. */
     val code: String? = null,
 )

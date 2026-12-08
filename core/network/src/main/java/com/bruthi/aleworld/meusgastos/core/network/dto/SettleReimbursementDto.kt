@@ -9,7 +9,7 @@ const val ERROR_CODE_NOT_FOUND = "NOT_FOUND"
  * vazios).
  */
 data class SettleReimbursementRequest(
-    /** Senha da célula B3. */
+    /** Senha da célula B2. */
     val token: String,
     /** Nome da aba, ex.: "dezembro/2026". */
     val month: String,

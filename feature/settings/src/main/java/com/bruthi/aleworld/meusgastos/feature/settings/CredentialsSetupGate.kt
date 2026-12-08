@@ -267,7 +267,7 @@ internal fun AlreadyConfiguredDialog(
         text = {
             Text(
                 "A planilha já tem a aba Configurações, então nada foi alterado. Consulte o " +
-                    "login e a senha nessa aba (células B2 e B3) e informe-os depois em " +
+                    "login e a senha nessa aba (células A2 e B2) e informe-os depois em " +
                     "Configurações, aqui no app, ou apague a aba da planilha para configurar " +
                     "as credenciais de novo.",
             )

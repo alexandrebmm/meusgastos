@@ -1,7 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
 
@@ -9,10 +9,12 @@ import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
 class ExpenseFilterPreviewParameterProvider : PreviewParameterProvider<ExpenseFilter> {
     override val values: Sequence<ExpenseFilter> = sequenceOf(
         ExpenseFilter(),
-        ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE, ExpenseCategory.TRAVEL)),
+        ExpenseFilter(
+            categories = setOf(DefaultCategories.LEISURE.name, DefaultCategories.TRAVEL.name),
+        ),
         ExpenseFilter(
             paymentMethods = setOf(PaymentMethod.ACTIVOBANK, PaymentMethod.REVOLUT),
-            categories = setOf(ExpenseCategory.FOOD),
+            categories = setOf(DefaultCategories.FOOD.name),
         ),
         ExpenseFilter(showReimbursements = true),
     )

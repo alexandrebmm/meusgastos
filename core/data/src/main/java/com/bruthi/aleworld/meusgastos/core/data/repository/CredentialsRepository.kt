@@ -13,7 +13,7 @@ interface CredentialsRepository {
     suspend fun currentPassword(): String
 
     /**
-     * Troca o login primeiro na planilha (célula B2 da aba "Configurações") e, só se der
+     * Troca o login primeiro na planilha (célula A2 da aba "Configurações") e, só se der
      * certo, no celular. Sem senha salva no celular, só salva no celular.
      */
     suspend fun updateLogin(login: String): ChangeLoginResult
@@ -26,14 +26,14 @@ interface CredentialsRepository {
     suspend fun setupCredentials(login: String, password: String): SetupCredentialsResult
 
     /**
-     * Troca a senha primeiro na planilha (célula B3 da aba "Configurações") e, só se der
+     * Troca a senha primeiro na planilha (célula B2 da aba "Configurações") e, só se der
      * certo, no celular. Quem confere a senha atual é a própria planilha.
      */
     suspend fun changePassword(currentPassword: String, newPassword: String): ChangePasswordResult
 
     /**
      * Para quando não há senha salva no celular: confere se [password] é a senha da célula
-     * B3 e, se for, salva no celular. Não altera a planilha.
+     * B2 e, se for, salva no celular. Não altera a planilha.
      */
     suspend fun useExistingPassword(password: String): ChangePasswordResult
 }

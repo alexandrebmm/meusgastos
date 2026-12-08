@@ -1,13 +1,13 @@
 package com.bruthi.aleworld.meusgastos.core.network.dto
 
-/** Código que o Apps Script devolve quando a senha enviada não bate com a célula B3. */
+/** Código que o Apps Script devolve quando a senha enviada não bate com a célula B2. */
 const val ERROR_CODE_UNAUTHORIZED = "UNAUTHORIZED"
 
 /** Código da configuração inicial quando a aba "Configurações" já existe na planilha. */
 const val ERROR_CODE_ALREADY_CONFIGURED = "ALREADY_CONFIGURED"
 
 /**
- * POST da configuração inicial: cria a aba "Configurações" com login (B2) e senha (B3).
+ * POST da configuração inicial: cria a aba "Configurações" com login (A2) e senha (B2).
  * É a única requisição sem token.
  */
 data class SetupCredentialsRequest(
@@ -16,14 +16,14 @@ data class SetupCredentialsRequest(
     val action: String = "setupCredentials",
 )
 
-/** POST que troca o login da célula B2. [token] é a senha da célula B3. */
+/** POST que troca o login da célula A2. [token] é a senha da célula B2. */
 data class ChangeLoginRequest(
     val token: String,
     val newLogin: String,
     val action: String = "changeLogin",
 )
 
-/** POST que só confere se [token] é a senha da célula B3. */
+/** POST que só confere se [token] é a senha da célula B2. */
 data class VerifyPasswordRequest(
     val token: String,
     val action: String = "verifyPassword",

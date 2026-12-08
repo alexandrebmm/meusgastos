@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,6 +25,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AddExpenseViewModel @Inject constructor(
     private val repository: ExpenseRepository,
+    categoryRepository: CategoryRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddExpenseUiState())
@@ -29,6 +33,23 @@ class AddExpenseViewModel @Inject constructor(
 
     private val _events = Channel<AddExpenseEvent>(Channel.BUFFERED)
     val events: Flow<AddExpenseEvent> = _events.receiveAsFlow()
+
+    init {
+        // As opções de Área acompanham a lista das Configurações. Se a Área escolhida for
+        // removida (ou mudar de cor), a escolha é atualizada ou desfeita.
+        categoryRepository.observeCategories()
+            .onEach { categories ->
+                _uiState.update { state ->
+                    state.copy(
+                        categories = categories,
+                        category = state.category?.let { selected ->
+                            categories.firstOrNull { it.name == selected.name }
+                        },
+                    )
+                }
+            }
+            .launchIn(viewModelScope)
+    }
 
     fun onDateChanged(date: LocalDate) {
         _uiState.update { it.copy(date = date) }
@@ -109,7 +130,7 @@ class AddExpenseViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             repository.addExpense(expense)
-            _uiState.value = AddExpenseUiState()
+            _uiState.update { AddExpenseUiState(categories = it.categories) }
             _events.send(AddExpenseEvent.Saved)
         }
     }

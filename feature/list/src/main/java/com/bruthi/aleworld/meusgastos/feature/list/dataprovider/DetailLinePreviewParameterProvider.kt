@@ -1,7 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
@@ -32,8 +32,8 @@ class DetailLinePreviewParameterProvider : PreviewParameterProvider<DetailLinePr
         ),
         DetailLinePreviewData(
             label = "Área",
-            value = ExpenseCategory.GIFT.label,
-            colors = ExpenseCategory.GIFT.colors(),
+            value = DefaultCategories.GIFT.label,
+            colors = DefaultCategories.GIFT.colors(),
         ),
     )
 }

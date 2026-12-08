@@ -6,13 +6,31 @@
  * é referência para colar manualmente. Passo a passo completo em ../SETUP.md.
  */
 
-// Aba de configurações: pares Chave/Valor nas colunas A e B, com cabeçalho na linha 1.
-// O Password (B3) é a senha usada para autorizar o app; pode ser alterada à mão na planilha.
+// Aba Configurações. A linha 1 tem os títulos (fundo preto, letra branca, negrito):
+//   A1 "Login"    | A2 login do usuário
+//   B1 "Password" | B2 senha usada para autorizar o app (pode ser alterada à mão)
+//   C1 "Áreas"    | C2, C3, ... uma Área por linha
+//   D1 "Cor"      | D2, D3, ... cor de fundo da Área da mesma linha, em hexadecimal (#rrggbb)
+// A cor da letra de cada Área não é guardada: é branco ou preto, o que contrastar mais
+// com o fundo. Sem cor em D (ou com uma cor inválida), vale DEFAULT_CATEGORY_BACKGROUND.
 var CONFIG_SHEET_NAME = 'Configurações';
-var CONFIG_LOGIN_KEY = 'Login';
-var CONFIG_PASSWORD_KEY = 'Password';
+var CONFIG_HEADERS = ['Login', 'Password', 'Áreas', 'Cor'];
+var CONFIG_LOGIN_CELL = 'A2';
+var CONFIG_PASSWORD_CELL = 'B2';
+var CONFIG_FIRST_DATA_ROW = 2;
+var CONFIG_CATEGORY_NAME_COLUMN = 3;   // C
+var CONFIG_CATEGORY_COLOR_COLUMN = 4;  // D
+var CONFIG_CATEGORIES_RANGE = 'C2:C';  // usado pela lista suspensa da coluna Área
+var DEFAULT_CATEGORY_BACKGROUND = '#b7b7b7';
 
-// Código devolvido quando a senha enviada (token) não bate com a célula B3 da aba
+// Coluna Área (D) nas abas dos meses e no modelo.
+var CATEGORY_COLUMN = 4;
+var CATEGORY_RANGE = 'D3:D';
+
+// Nome das abas dos meses: "dezembro/2026" (mês por extenso em pt-BR, barra e ano).
+var MONTH_SHEET_NAME_PATTERN = /^[a-zç]+\/\d{4}$/i;
+
+// Código devolvido quando a senha enviada (token) não bate com a célula B2 da aba
 // Configurações. O app usa esse código para distinguir "senha errada" de outras falhas.
 var ERROR_CODE_UNAUTHORIZED = 'UNAUTHORIZED';
 
@@ -21,6 +39,9 @@ var ERROR_CODE_ALREADY_CONFIGURED = 'ALREADY_CONFIGURED';
 
 // Código devolvido quando a linha de ressarcimento a atualizar não é encontrada na aba.
 var ERROR_CODE_NOT_FOUND = 'NOT_FOUND';
+
+// Código devolvido ao tentar remover Áreas que ainda aparecem em alguma aba de mês.
+var ERROR_CODE_CATEGORY_IN_USE = 'CATEGORY_IN_USE';
 
 // Aba usada como modelo para criar as abas de cada mês. Se não existir, é criada
 // automaticamente (oculta) na primeira vez. Para mudar o visual das próximas abas, basta
@@ -60,25 +81,26 @@ var PAYMENT_METHOD_COLORS = [
   { text: 'Revolut', background: '#b7b7b7' }                        // cinza-escuro 1
 ];
 
-// Formatação condicional da coluna Área (D), da linha 3 para baixo. Cores vivas e letra
-// branca, salvo quando indicado.
-var CATEGORY_COLORS = [
-  { text: 'Alimentação', background: '#3d85c6', fontColor: '#ffffff' }, // azul-escuro 1
-  { text: 'Saúde', background: '#cc4125', fontColor: '#ffffff' },       // vermelho-cereja-claro 1
-  { text: 'Educação', background: '#38761d', fontColor: '#ffffff' },    // verde-escuro 2
-  { text: 'Lanche', background: '#cc0000', fontColor: '#ffffff' },      // vermelho-escuro 1
-  { text: 'Lazer', background: '#00be00', fontColor: '#ffffff' },
-  { text: 'Previdência', background: '#674ea7', fontColor: '#ffffff' }, // roxo-escuro 1
-  { text: 'Transporte', background: '#073763', fontColor: '#ffffff' },  // azul-escuro 3
-  { text: 'Vestuário', background: '#666666', fontColor: '#ffffff' },   // cinza-escuro 3
-  { text: 'Outro', background: '#ff9900', fontColor: '#ffffff' },       // laranja
-  { text: 'Objetos', background: '#6f7e1f', fontColor: '#ffffff' },
-  { text: 'Comunicação', background: '#660000', fontColor: '#ffffff' }, // vermelho-escuro 3
-  { text: 'Viagem', background: '#ff00ff', fontColor: '#ffffff' },      // magenta
-  { text: 'Moradia', background: '#7f6000', fontColor: '#ffffff' },     // amarelo-escuro 3
-  { text: 'Presente', background: '#00ffff', fontColor: '#000000' },    // ciano, letra preta
-  { text: 'Documentos', background: '#783f04', fontColor: '#ffffff' },  // laranja-escuro 3
-  { text: 'Escritório', background: '#134f5c', fontColor: '#ffffff' }   // ciano-escuro 2
+// Áreas iniciais, gravadas nas colunas C/D da aba Configurações quando ainda não há
+// nenhuma. Daí em diante, a lista (e as cores da formatação condicional da coluna Área)
+// vem sempre de lá. Só o fundo é guardado; a letra é calculada (contrastingFontColor).
+var DEFAULT_CATEGORY_COLORS = [
+  { text: 'Alimentação', background: '#3d85c6' }, // azul-escuro 1
+  { text: 'Comunicação', background: '#660000' }, // vermelho-escuro 3
+  { text: 'Documentos', background: '#783f04' },  // laranja-escuro 3
+  { text: 'Educação', background: '#38761d' },    // verde-escuro 2
+  { text: 'Escritório', background: '#134f5c' },  // ciano-escuro 2
+  { text: 'Lanche', background: '#cc0000' },      // vermelho-escuro 1
+  { text: 'Lazer', background: '#00be00' },
+  { text: 'Moradia', background: '#7f6000' },     // amarelo-escuro 3
+  { text: 'Objetos', background: '#6f7e1f' },
+  { text: 'Outro', background: '#ff9900' },       // laranja
+  { text: 'Presente', background: '#00ffff' },    // ciano
+  { text: 'Previdência', background: '#674ea7' }, // roxo-escuro 1
+  { text: 'Saúde', background: '#cc4125' },       // vermelho-cereja-claro 1
+  { text: 'Transporte', background: '#073763' },  // azul-escuro 3
+  { text: 'Vestuário', background: '#666666' },   // cinza-escuro 3
+  { text: 'Viagem', background: '#ff00ff' }       // magenta
 ];
 
 /**
@@ -98,13 +120,13 @@ function doPost(e) {
       return setupCredentials(data.login, data.password);
     }
 
-    // Todas as outras precisam trazer, no token, a senha atual da célula B3.
+    // Todas as outras precisam trazer, no token, a senha atual da célula B2.
     if (!isAuthorized(data.token)) {
       return unauthorizedResponse();
     }
 
     if (data.action === 'verifyPassword') {
-      // Chegar aqui já significa que o token é a senha da B3.
+      // Chegar aqui já significa que o token é a senha da B2.
       return jsonResponse({ ok: true });
     }
 
@@ -118,6 +140,14 @@ function doPost(e) {
 
     if (data.action === 'settleReimbursement') {
       return settleReimbursement(data);
+    }
+
+    if (data.action === 'getCategories') {
+      return jsonResponse({ ok: true, categories: readCategories() });
+    }
+
+    if (data.action === 'setCategories') {
+      return setCategories(data.categories);
     }
 
     var month = String(data.month || '').trim().toLowerCase();
@@ -149,7 +179,7 @@ function doPost(e) {
 
 /**
  * GET sem parâmetros: teste simples da implantação (colar a URL no navegador).
- * GET com ?login=...: se o login for o da aba Configurações (B2), devolve a senha (B3):
+ * GET com ?login=...: se o login for o da aba Configurações (A2), devolve a senha (B2):
  *   { ok: true, password: "..." }
  * GET com ?token=...&month=novembro/2026: devolve os gastos da aba com esse nome
  * (formato MMMM/yyyy, em português do Brasil), em JSON:
@@ -215,86 +245,113 @@ function doGet(e) {
 
 /**
  * Execute esta função uma vez pelo editor do Apps Script (selecione-a e clique em
- * "Executar") para criar a aba Configurações. Depois, preencha B2 (login) e B3 (senha)
- * na própria planilha. Se a aba já existir, nada é alterado.
+ * "Executar") para criar a aba Configurações. Depois, preencha A2 (login) e B2 (senha)
+ * na própria planilha. Se a aba já existir, nada é alterado (a não ser converter o
+ * formato antigo, ver migrateLegacyConfigSheet).
  */
 function createConfigSheet() {
   ensureConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
 }
 
 /**
- * Garante a aba Configurações:
- *   A1 "Chave" | B1 "Valor"   (fundo preto, letra branca, negrito)
- *   A2 "Login"    | B2 login do usuário
- *   A3 "Password" | B3 senha
- * B2 e B3 ficam em formato de texto, para que uma senha só com números (ou com zeros à
- * esquerda) não vire número. Valores já preenchidos nunca são sobrescritos.
+ * Aba Configurações, já no formato atual (ver o comentário de CONFIG_HEADERS), ou null se
+ * ainda não existir. Uma aba no formato antigo é convertida na primeira leitura.
  */
-function ensureConfigSheet(spreadsheet) {
+function getConfigSheet(spreadsheet) {
   var sheet = spreadsheet.getSheetByName(CONFIG_SHEET_NAME);
-  if (sheet) return sheet;
-
-  sheet = spreadsheet.insertSheet(CONFIG_SHEET_NAME, spreadsheet.getSheets().length);
-  sheet.getRange('A1:B1')
-    .setValues([['Chave', 'Valor']])
-    .setBackground('#000000')
-    .setFontColor('#ffffff')
-    .setFontWeight('bold');
-  sheet.getRange('A2:A3').setValues([[CONFIG_LOGIN_KEY], [CONFIG_PASSWORD_KEY]]);
-  sheet.getRange('B2:B3').setNumberFormat('@');
+  if (sheet) migrateLegacyConfigSheet(spreadsheet, sheet);
   return sheet;
 }
 
-/** Valor da chave [key] na aba Configurações (coluna B), ou '' se não existir. */
-function getConfigValue(key) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG_SHEET_NAME);
-  if (!sheet || sheet.getLastRow() < 2) return '';
+/**
+ * Garante a aba Configurações no formato atual. Se ainda não existir, cria com os
+ * títulos na linha 1, A2/B2 vazios (em formato de texto, para que uma senha só com
+ * números não vire número) e as Áreas iniciais em C/D.
+ */
+function ensureConfigSheet(spreadsheet) {
+  var sheet = getConfigSheet(spreadsheet);
+  if (sheet) return sheet;
 
-  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();
-  for (var i = 0; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === key) return String(rows[i][1]).trim();
-  }
-  return '';
+  sheet = spreadsheet.insertSheet(CONFIG_SHEET_NAME, spreadsheet.getSheets().length);
+  writeConfigSheet(sheet, '', '', defaultCategories());
+  return sheet;
 }
 
-/** true se [token] for igual à senha (Password) da aba Configurações. */
 /**
- * Grava [value] na coluna Valor da linha cuja Chave é [key], na aba Configurações.
- * Cria a aba (e a linha) se ainda não existirem.
+ * Escreve a aba inteira: títulos (fundo preto, letra branca, negrito), login em A2,
+ * senha em B2 e as Áreas em C/D a partir da linha 2.
  */
-function setConfigValue(key, value) {
-  var sheet = ensureConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
+function writeConfigSheet(sheet, login, password, categories) {
+  sheet.clear();
+  sheet.getRange(1, 1, 1, CONFIG_HEADERS.length)
+    .setValues([CONFIG_HEADERS])
+    .setBackground('#000000')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  sheet.getRange(CONFIG_LOGIN_CELL).setNumberFormat('@').setValue(login);
+  sheet.getRange(CONFIG_PASSWORD_CELL).setNumberFormat('@').setValue(password);
+  writeCategories(sheet, categories);
+}
+
+/**
+ * Converte a aba do formato antigo (A1 "Chave" / B1 "Valor", login em B2, senha em B3 e
+ * Áreas em B4 no formato "Nome:#fundo:#letra;...") para o formato atual, mantendo login,
+ * senha e Áreas. Não faz nada se a aba já estiver no formato atual.
+ */
+function migrateLegacyConfigSheet(spreadsheet, sheet) {
+  if (String(sheet.getRange('A1').getValue()).trim() !== 'Chave') return;
+
+  var legacy = {};
   var lastRow = sheet.getLastRow();
   if (lastRow >= 2) {
-    var keys = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-    for (var i = 0; i < keys.length; i++) {
-      if (String(keys[i][0]).trim() === key) {
-        sheet.getRange(i + 2, 2).setNumberFormat('@').setValue(value);
-        return;
-      }
-    }
+    sheet.getRange(2, 1, lastRow - 1, 2).getValues().forEach(function (row) {
+      legacy[String(row[0]).trim()] = String(row[1]).trim();
+    });
   }
-  sheet.appendRow([key, value]);
-  sheet.getRange(sheet.getLastRow(), 2).setNumberFormat('@');
+  var categories = parseLegacyCategories(legacy['Áreas']);
+  if (categories.length === 0) categories = defaultCategories();
+
+  writeConfigSheet(sheet, legacy['Login'] || '', legacy['Password'] || '', categories);
+  // A lista suspensa das abas passa a ler a coluna C desta aba.
+  applyCategoriesToSheets(spreadsheet, categories, false);
+}
+
+/** Login (A2) da aba Configurações, ou '' se a aba não existir. */
+function getLogin() {
+  var sheet = getConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
+  return sheet ? String(sheet.getRange(CONFIG_LOGIN_CELL).getValue()).trim() : '';
+}
+
+/** Senha (B2) da aba Configurações, ou '' se a aba não existir. */
+function getPassword() {
+  var sheet = getConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
+  return sheet ? String(sheet.getRange(CONFIG_PASSWORD_CELL).getValue()).trim() : '';
+}
+
+/** Grava [value] em [cell] (A2 ou B2) da aba Configurações, como texto. */
+function setConfigCell(cell, value) {
+  var sheet = ensureConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
+  sheet.getRange(cell).setNumberFormat('@').setValue(value);
 }
 
 /**
  * POST { action: 'changePassword', token: <senha atual>, newPassword: <nova senha> }.
- * A senha atual já foi conferida em doPost (isAuthorized); aqui só troca a célula B3.
+ * A senha atual já foi conferida em doPost (isAuthorized); aqui só troca a célula B2.
  */
 function changePassword(newPassword) {
   var password = String(newPassword || '');
   if (!password.trim()) {
     return jsonResponse({ ok: false, error: 'campo newPassword ausente' });
   }
-  setConfigValue(CONFIG_PASSWORD_KEY, password);
+  setConfigCell(CONFIG_PASSWORD_CELL, password);
   return jsonResponse({ ok: true });
 }
 
 /**
  * POST { action: 'setupCredentials', login, password }: configuração inicial feita pelo app.
  * Se a aba Configurações ainda não existe, cria (mesmo modelo de createConfigSheet) e
- * grava login em B2 e senha em B3. Se já existe, não mexe em nada e devolve
+ * grava login em A2 e senha em B2. Se já existe, não mexe em nada e devolve
  * ERROR_CODE_ALREADY_CONFIGURED.
  */
 function setupCredentials(login, password) {
@@ -314,21 +371,21 @@ function setupCredentials(login, password) {
   }
 
   ensureConfigSheet(spreadsheet);
-  setConfigValue(CONFIG_LOGIN_KEY, trimmedLogin);
-  setConfigValue(CONFIG_PASSWORD_KEY, newPassword);
+  setConfigCell(CONFIG_LOGIN_CELL, trimmedLogin);
+  setConfigCell(CONFIG_PASSWORD_CELL, newPassword);
   return jsonResponse({ ok: true });
 }
 
 /**
- * POST { action: 'changeLogin', token: <senha da B3>, newLogin: <novo login> }.
- * A senha já foi conferida em doPost (isAuthorized); aqui só troca a célula B2.
+ * POST { action: 'changeLogin', token: <senha da B2>, newLogin: <novo login> }.
+ * A senha já foi conferida em doPost (isAuthorized); aqui só troca a célula A2.
  */
 function changeLogin(newLogin) {
   var login = String(newLogin || '').trim();
   if (!login) {
     return jsonResponse({ ok: false, error: 'campo newLogin ausente' });
   }
-  setConfigValue(CONFIG_LOGIN_KEY, login);
+  setConfigCell(CONFIG_LOGIN_CELL, login);
   return jsonResponse({ ok: true });
 }
 
@@ -388,16 +445,17 @@ function unauthorizedResponse() {
   return jsonResponse({ ok: false, code: ERROR_CODE_UNAUTHORIZED, error: 'senha inválida' });
 }
 
+/** true se [token] for igual à senha (B2) da aba Configurações. */
 function isAuthorized(token) {
-  var password = getConfigValue(CONFIG_PASSWORD_KEY);
+  var password = getPassword();
   return password !== '' && String(token || '') === password;
 }
 
 /** Resposta do GET ?login=...: a senha, se o login conferir com o da planilha. */
 function passwordForLogin(login) {
   try {
-    var expectedLogin = getConfigValue(CONFIG_LOGIN_KEY);
-    var password = getConfigValue(CONFIG_PASSWORD_KEY);
+    var expectedLogin = getLogin();
+    var password = getPassword();
     if (!expectedLogin || !password) {
       return jsonResponse({ ok: false, error: 'login ou senha não configurados na aba ' + CONFIG_SHEET_NAME });
     }
@@ -408,6 +466,281 @@ function passwordForLogin(login) {
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
   }
+}
+
+// endregion
+
+// region Áreas
+
+/**
+ * Áreas das colunas C/D da aba Configurações, na ordem das linhas:
+ *   [{ name: "Alimentação", background: "#3d85c6", fontColor: "#ffffff" }, ...]
+ * Linhas sem nome são ignoradas, assim como nomes repetidos. Se não houver nenhuma Área
+ * (ex.: colunas apagadas à mão), grava as Áreas iniciais e as devolve.
+ */
+function readCategories() {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = getConfigSheet(spreadsheet);
+  if (!sheet) return defaultCategories();
+
+  var categories = [];
+  var seen = {};
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= CONFIG_FIRST_DATA_ROW) {
+    sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, lastRow - 1, 2).getValues()
+      .forEach(function (row) {
+        var name = String(row[0]).trim();
+        if (!name || seen[name.toLowerCase()]) return;
+        seen[name.toLowerCase()] = true;
+        var background = normalizeHexColor(row[1]) || DEFAULT_CATEGORY_BACKGROUND;
+        categories.push({
+          name: name,
+          background: background,
+          fontColor: contrastingFontColor(background)
+        });
+      });
+  }
+  if (categories.length > 0) return categories;
+
+  categories = defaultCategories();
+  writeCategories(sheet, categories);
+  return categories;
+}
+
+/**
+ * Escreve as Áreas nas colunas C/D da aba Configurações (a partir da linha 2), apagando
+ * as que estavam lá. Cada nome fica pintado com as suas cores, como uma legenda.
+ */
+function writeCategories(sheet, categories) {
+  var lastRow = Math.max(sheet.getLastRow(), CONFIG_FIRST_DATA_ROW);
+  sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, lastRow - 1, 2).clear();
+  if (categories.length === 0) return;
+
+  var names = sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, categories.length, 1);
+  var colors = sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_COLOR_COLUMN, categories.length, 1);
+  names.setValues(categories.map(function (category) { return [category.name]; }));
+  colors.setNumberFormat('@');
+  colors.setValues(categories.map(function (category) { return [category.background]; }));
+  paintCategoryNames(sheet, categories);
+}
+
+/** Pinta cada nome da coluna C com o fundo e a letra da sua Área. */
+function paintCategoryNames(sheet, categories) {
+  if (categories.length === 0) return;
+  sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, categories.length, 1)
+    .setBackgrounds(categories.map(function (category) { return [category.background]; }))
+    .setFontColors(categories.map(function (category) { return [category.fontColor]; }));
+}
+
+/**
+ * POST { action: 'setCategories', token, categories: [{ name, background }] }.
+ *
+ * Substitui a lista inteira de Áreas (adicionar, remover ou mudar a cor é sempre mandar a
+ * lista nova). Recusa nomes vazios ou repetidos e cores fora do formato "#rrggbb". Se
+ * alguma Área removida ainda aparecer em uma aba de mês, devolve
+ * ERROR_CODE_CATEGORY_IN_USE (com a lista em "inUse") e não altera nada.
+ *
+ * Depois de gravar as colunas C/D, atualiza as cores da coluna Área do modelo e de todas
+ * as abas dos meses (a lista suspensa já lê a coluna C e se atualiza sozinha).
+ */
+function setCategories(rawCategories) {
+  var categories = [];
+  var seen = {};
+  var list = rawCategories || [];
+  for (var i = 0; i < list.length; i++) {
+    var name = String(list[i].name || '').trim();
+    var background = normalizeHexColor(list[i].background);
+    if (!name) {
+      return jsonResponse({ ok: false, error: 'Área sem nome' });
+    }
+    if (!background) {
+      return jsonResponse({ ok: false, error: 'cor inválida na Área ' + name + ' (use #rrggbb)' });
+    }
+    if (seen[name.toLowerCase()]) {
+      return jsonResponse({ ok: false, error: 'Área repetida: ' + name });
+    }
+    seen[name.toLowerCase()] = true;
+    categories.push({ name: name, background: background, fontColor: contrastingFontColor(background) });
+  }
+  if (categories.length === 0) {
+    return jsonResponse({ ok: false, error: 'a lista de Áreas não pode ficar vazia' });
+  }
+
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var removed = readCategories()
+    .map(function (category) { return category.name; })
+    .filter(function (name) { return !seen[name.toLowerCase()]; });
+  var inUse = categoriesInUse(spreadsheet, removed);
+  if (inUse.length > 0) {
+    return jsonResponse({
+      ok: false,
+      code: ERROR_CODE_CATEGORY_IN_USE,
+      error: 'Áreas usadas em gastos da planilha: ' + inUse.join(', '),
+      inUse: inUse
+    });
+  }
+
+  writeCategories(ensureConfigSheet(spreadsheet), categories);
+  applyCategoriesToSheets(spreadsheet, categories, false);
+  return jsonResponse({ ok: true, categories: categories });
+}
+
+/**
+ * Gatilho simples do Google Planilhas: roda sozinho a cada edição feita à mão. Quando a
+ * edição é nas Áreas (colunas C/D da aba Configurações), repinta os nomes e refaz as cores
+ * da coluna Área no modelo e nas abas dos meses. A lista suspensa não precisa: ela lê a
+ * coluna C diretamente.
+ */
+function onEdit(e) {
+  if (!e || !e.range) return;
+  var range = e.range;
+  if (range.getSheet().getName() !== CONFIG_SHEET_NAME) return;
+  var touchesCategories = range.getColumn() <= CONFIG_CATEGORY_COLOR_COLUMN &&
+    range.getLastColumn() >= CONFIG_CATEGORY_NAME_COLUMN &&
+    range.getLastRow() >= CONFIG_FIRST_DATA_ROW;
+  if (!touchesCategories) return;
+  applyCategoriesToAllSheets();
+}
+
+/**
+ * Para rodar à mão no editor do Apps Script (o onEdit já faz isso a cada edição): repinta
+ * os nomes das Áreas e aplica a lista suspensa e as cores da coluna Área no modelo e em
+ * todas as abas dos meses.
+ */
+function applyCategoriesToAllSheets() {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  applyCategoriesToSheets(spreadsheet, readCategories(), true);
+}
+
+/** Nomes de [names] que aparecem na coluna Área de alguma aba de mês (sem diferenciar maiúsculas). */
+function categoriesInUse(spreadsheet, names) {
+  if (names.length === 0) return [];
+  var pending = {};
+  names.forEach(function (name) { pending[name.toLowerCase()] = name; });
+
+  var found = [];
+  monthSheets(spreadsheet).forEach(function (sheet) {
+    var lastRow = sheet.getLastRow();
+    if (lastRow <= HEADER_ROWS) return;
+    sheet.getRange(HEADER_ROWS + 1, CATEGORY_COLUMN, lastRow - HEADER_ROWS, 1).getValues()
+      .forEach(function (row) {
+        var key = String(row[0]).trim().toLowerCase();
+        if (pending[key]) {
+          found.push(pending[key]);
+          delete pending[key];
+        }
+      });
+  });
+  return found;
+}
+
+/**
+ * Aplica lista suspensa e cores das Áreas no modelo (se existir) e nas abas dos meses.
+ * Com [paintNames], também repinta os nomes na aba Configurações (quando a lista foi
+ * editada à mão; ao gravar pelo app, writeCategories já pinta).
+ */
+function applyCategoriesToSheets(spreadsheet, categories, paintNames) {
+  if (paintNames) {
+    var configSheet = getConfigSheet(spreadsheet);
+    if (configSheet) paintCategoryNames(configSheet, categories);
+  }
+  var template = spreadsheet.getSheetByName(TEMPLATE_SHEET_NAME);
+  var sheets = monthSheets(spreadsheet);
+  if (template) sheets.push(template);
+  sheets.forEach(function (sheet) {
+    applyCategoryFormatting(sheet, categories);
+  });
+}
+
+/**
+ * Na coluna Área (D3 para baixo) de [sheet]: troca as regras de formatação condicional
+ * pelas cores de [categories] e define a lista suspensa, que lê os nomes da coluna C da
+ * aba Configurações. As regras das outras colunas (ex.: Forma) ficam como estão.
+ */
+function applyCategoryFormatting(sheet, categories) {
+  var otherRules = sheet.getConditionalFormatRules().filter(function (rule) {
+    return !rule.getRanges().some(function (range) {
+      return range.getColumn() === CATEGORY_COLUMN;
+    });
+  });
+  sheet.setConditionalFormatRules(otherRules);
+  applyColorRules(sheet, CATEGORY_RANGE, toColorRules(categories));
+  var rule = categoryValidationRule(sheet.getParent());
+  if (rule) sheet.getRange(CATEGORY_RANGE).setDataValidation(rule);
+}
+
+/**
+ * Lista suspensa da coluna Área: as opções vêm do intervalo C2:C da aba Configurações,
+ * então acompanham na hora qualquer Área adicionada ou removida (inclusive à mão). Outros
+ * valores são recusados. Null se a aba Configurações ainda não existir.
+ */
+function categoryValidationRule(spreadsheet) {
+  var configSheet = spreadsheet.getSheetByName(CONFIG_SHEET_NAME);
+  if (!configSheet) return null;
+  return SpreadsheetApp.newDataValidation()
+    .requireValueInRange(configSheet.getRange(CONFIG_CATEGORIES_RANGE), true)
+    .setAllowInvalid(false)
+    .build();
+}
+
+/** Abas dos meses ("dezembro/2026"), sem o modelo nem a aba Configurações. */
+function monthSheets(spreadsheet) {
+  return spreadsheet.getSheets().filter(function (sheet) {
+    return MONTH_SHEET_NAME_PATTERN.test(sheet.getName().trim());
+  });
+}
+
+/** Áreas iniciais, no mesmo formato de readCategories. */
+function defaultCategories() {
+  return DEFAULT_CATEGORY_COLORS.map(function (color) {
+    return {
+      name: color.text,
+      background: color.background,
+      fontColor: contrastingFontColor(color.background)
+    };
+  });
+}
+
+/** Áreas no formato de applyColorRules ({ text, background, fontColor }). */
+function toColorRules(categories) {
+  return categories.map(function (category) {
+    return { text: category.name, background: category.background, fontColor: category.fontColor };
+  });
+}
+
+/** Formato antigo da B4 ("Nome:#fundo:#letra;...") -> lista de Áreas (só para a conversão). */
+function parseLegacyCategories(text) {
+  var categories = [];
+  var seen = {};
+  String(text || '').split(';').forEach(function (entry) {
+    var parts = entry.split(':');
+    var name = String(parts[0] || '').trim();
+    if (!name || seen[name.toLowerCase()]) return;
+    seen[name.toLowerCase()] = true;
+    var background = normalizeHexColor(parts[1]) || DEFAULT_CATEGORY_BACKGROUND;
+    categories.push({ name: name, background: background, fontColor: contrastingFontColor(background) });
+  });
+  return categories;
+}
+
+/** "#RRGGBB" (com ou sem #, maiúsculas ou não) -> "#rrggbb"; qualquer outra coisa -> null. */
+function normalizeHexColor(value) {
+  var text = String(value || '').trim().replace(/^#/, '');
+  return /^[0-9a-f]{6}$/i.test(text) ? '#' + text.toLowerCase() : null;
+}
+
+/**
+ * Branco ou preto para a letra sobre o fundo [background] ("#rrggbb"), pelo brilho
+ * percebido (fórmula YIQ): fundos claros (brilho >= 150) ficam com letra preta. A mesma
+ * regra é usada no app.
+ */
+function contrastingFontColor(background) {
+  var hex = background.replace('#', '');
+  var r = parseInt(hex.substr(0, 2), 16);
+  var g = parseInt(hex.substr(2, 2), 16);
+  var b = parseInt(hex.substr(4, 2), 16);
+  var brightness = (r * 299 + g * 587 + b * 114) / 1000;
+  return brightness >= 150 ? '#000000' : '#ffffff';
 }
 
 // endregion
@@ -437,12 +770,13 @@ function applyTemplateColumnWidths() {
 /** Aba do mês; se não existir, é criada a partir do modelo. */
 function getOrCreateMonthSheet(spreadsheet, month) {
   var sheet = findSheetByMonth(spreadsheet, month) || createMonthSheet(spreadsheet, month);
-  // Abas antigas, criadas antes do modelo, ganham as cores das colunas Forma e Área.
+  // Abas antigas, criadas antes do modelo, ganham as cores das colunas Forma e Área (e a
+  // lista suspensa das Áreas).
   if (!hasConditionalRulesInColumn(sheet, 3)) {
     applyColorRules(sheet, 'C3:C', PAYMENT_METHOD_COLORS);
   }
-  if (!hasConditionalRulesInColumn(sheet, 4)) {
-    applyColorRules(sheet, 'D3:D', CATEGORY_COLORS);
+  if (!hasConditionalRulesInColumn(sheet, CATEGORY_COLUMN)) {
+    applyCategoryFormatting(sheet, readCategories());
   }
   return sheet;
 }
@@ -458,6 +792,20 @@ function appendFormattedRow(sheet, values) {
   sheet.getRange(lastRow, 1, 1, CENTERED_COLUMN_COUNT).setHorizontalAlignment('center');
   applyThinBorders(sheet.getRange(lastRow, 1, 1, COLUMN_COUNT));
   sheet.getRange(lastRow, 2).setNumberFormat(EURO_FORMAT);
+  // Linhas novas além do fim da aba não herdam a lista suspensa da coluna Área.
+  var rule = cachedCategoryValidationRule();
+  if (rule) sheet.getRange(lastRow, CATEGORY_COLUMN).setDataValidation(rule);
+}
+
+// Regra de validação das Áreas, montada uma vez por execução (cada execução do Web App
+// começa com as variáveis globais zeradas).
+var categoryValidationRuleCache = null;
+
+function cachedCategoryValidationRule() {
+  if (!categoryValidationRuleCache) {
+    categoryValidationRuleCache = categoryValidationRule(SpreadsheetApp.getActiveSpreadsheet());
+  }
+  return categoryValidationRuleCache;
 }
 
 function createMonthSheet(spreadsheet, month) {
@@ -482,7 +830,8 @@ function createMonthSheet(spreadsheet, month) {
  * - coluna Preço (B1 e B3 em diante) no formato "€ 13,56";
  * - linha 2 (A2:G2) com os títulos das colunas, em negrito, fundo preto e texto branco;
  * - da linha 3 para baixo (A3:G), borda preta simples e fina em todas as células;
- * - colunas Forma (C3 para baixo) e Área (D3 para baixo) com cores conforme o valor;
+ * - colunas Forma (C3 para baixo) e Área (D3 para baixo) com cores conforme o valor; a
+ *   coluna Área também tem a lista suspensa com as Áreas da aba Configurações (C2:C);
  * - todas as demais células vazias, fundo branco e texto preto.
  * A aba fica oculta para não aparecer no meio dos meses.
  */
@@ -533,7 +882,7 @@ function createTemplateSheet(spreadsheet) {
   applyThinBorders(sheet.getRange(HEADER_ROWS + 1, 1, INITIAL_ROW_COUNT - HEADER_ROWS, COLUMN_COUNT));
 
   applyColorRules(sheet, 'C3:C', PAYMENT_METHOD_COLORS);
-  applyColorRules(sheet, 'D3:D', CATEGORY_COLORS);
+  applyCategoryFormatting(sheet, readCategories());
 
   applyColumnWidths(sheet);
 
