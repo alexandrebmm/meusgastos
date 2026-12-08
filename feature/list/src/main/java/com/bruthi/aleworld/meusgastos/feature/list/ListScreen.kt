@@ -17,6 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,9 +34,14 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
+import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ListUiStatePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.TotalBarPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.TotalBarPreviewParameterProvider
 import java.time.YearMonth
 
 /** Tela "Listar": gastos do mês escolhido e o total. */
@@ -50,14 +56,22 @@ fun ListScreen(
         uiState = uiState,
         onMonthSelected = viewModel::onMonthSelected,
         onSyncClick = viewModel::onSyncClick,
+        onFilterClick = viewModel::onFilterClick,
+        onFilterPaymentMethodToggle = viewModel::onFilterPaymentMethodToggle,
+        onFilterCategoryToggle = viewModel::onFilterCategoryToggle,
+        onFilterClear = viewModel::onFilterClear,
+        onFilterDismiss = viewModel::onFilterDismiss,
+        onFilterApply = viewModel::onFilterApply,
         modifier = modifier,
     )
 }
 
 /**
  * Conteúdo sem ViewModel. O menu de meses (em cima) e o total (embaixo, à direita) ficam
- * fixos; só a lista de gastos rola. O botão da barra superior força a sincronização do
- * mês exibido; enquanto ela roda, o botão vira um indicador de progresso.
+ * fixos; só a lista de gastos rola. Na barra superior, um botão força a sincronização do
+ * mês exibido (vira um indicador de progresso enquanto ela roda) e o outro abre o filtro
+ * por Forma e/ou Área. Com filtro, embaixo à esquerda aparece a soma do que está sendo
+ * exibido e o quanto ela representa do total do mês.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +79,12 @@ internal fun ListContent(
     uiState: ListUiState,
     onMonthSelected: (YearMonth) -> Unit,
     onSyncClick: () -> Unit,
+    onFilterClick: () -> Unit,
+    onFilterPaymentMethodToggle: (PaymentMethod) -> Unit,
+    onFilterCategoryToggle: (ExpenseCategory) -> Unit,
+    onFilterClear: () -> Unit,
+    onFilterDismiss: () -> Unit,
+    onFilterApply: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var monthMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -75,10 +95,16 @@ internal fun ListContent(
                 title = { Text("Listagem do mês") },
                 actions = {
                     SyncAction(isSyncing = uiState.isSyncing, onClick = onSyncClick)
+                    FilterAction(isActive = uiState.filter.isActive, onClick = onFilterClick)
                 },
             )
         },
-        bottomBar = { TotalBar(total = uiState.total.toEuroLabel()) },
+        bottomBar = {
+            TotalBar(
+                total = uiState.total.toEuroLabel(),
+                filteredSummary = uiState.filteredSummary(),
+            )
+        },
         modifier = modifier,
     ) { paddingValues ->
         Column(
@@ -97,7 +123,7 @@ internal fun ListContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
-            if (uiState.expenses.isEmpty()) {
+            if (uiState.visibleExpenses.isEmpty()) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -105,7 +131,11 @@ internal fun ListContent(
                         .fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Nenhum gasto neste mês.",
+                        text = if (uiState.expenses.isEmpty()) {
+                            "Nenhum gasto neste mês."
+                        } else {
+                            "Nenhum gasto com esse filtro."
+                        },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -118,12 +148,53 @@ internal fun ListContent(
                         .weight(1f)
                         .fillMaxWidth(),
                 ) {
-                    items(uiState.expenses, key = { it.id }) { expense ->
+                    items(uiState.visibleExpenses, key = { it.id }) { expense ->
                         ExpenseRow(expense = expense)
                     }
                 }
             }
         }
+    }
+
+    uiState.filterDialog?.let { draft ->
+        FilterDialog(
+            filter = draft,
+            onPaymentMethodToggle = onFilterPaymentMethodToggle,
+            onCategoryToggle = onFilterCategoryToggle,
+            onClear = onFilterClear,
+            onDismiss = onFilterDismiss,
+            onApply = onFilterApply,
+        )
+    }
+}
+
+/** "€ 123,45 (12,3%)" com filtro ativo; null sem filtro. */
+private fun ListUiState.filteredSummary(): String? {
+    if (!filter.isActive) return null
+    val percentage = filteredPercentage?.let { " (${it.toPercentLabel()})" }.orEmpty()
+    return filteredTotal.toEuroLabel() + percentage
+}
+
+/**
+ * Botão de filtrar da barra superior. Com filtro aplicado, o ícone fica na cor de
+ * destaque do tema.
+ */
+@Composable
+internal fun FilterAction(
+    isActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = ExpenseIcons.FilterList,
+            contentDescription = if (isActive) "Filtrar (filtro aplicado)" else "Filtrar",
+            tint = if (isActive) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                LocalContentColor.current
+            },
+        )
     }
 }
 
@@ -152,18 +223,27 @@ internal fun SyncAction(
     }
 }
 
-/** Barra fixa embaixo com o total do mês, alinhado à direita. */
+/**
+ * Barra fixa embaixo: à direita o total do mês; à esquerda, com filtro, [filteredSummary]
+ * (soma do que está sendo exibido e o percentual do total).
+ */
 @Composable
 internal fun TotalBar(
     total: String,
+    filteredSummary: String?,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
+        Text(
+            text = filteredSummary.orEmpty(),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
         Text(
             text = "Total: $total",
             style = MaterialTheme.typography.titleLarge,
@@ -184,6 +264,12 @@ private fun ListContentPreview(
             uiState = uiState,
             onMonthSelected = {},
             onSyncClick = {},
+            onFilterClick = {},
+            onFilterPaymentMethodToggle = {},
+            onFilterCategoryToggle = {},
+            onFilterClear = {},
+            onFilterDismiss = {},
+            onFilterApply = {},
         )
     }
 }
@@ -200,11 +286,21 @@ private fun SyncActionPreview(
 
 @Preview(showBackground = true)
 @Composable
-private fun TotalBarPreview(
+private fun FilterActionPreview(
     @PreviewParameter(ListUiStatePreviewParameterProvider::class) uiState: ListUiState,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        TotalBar(total = uiState.total.toEuroLabel())
+        FilterAction(isActive = uiState.filter.isActive, onClick = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TotalBarPreview(
+    @PreviewParameter(TotalBarPreviewParameterProvider::class) data: TotalBarPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        TotalBar(total = data.total, filteredSummary = data.filteredSummary)
     }
 }
 

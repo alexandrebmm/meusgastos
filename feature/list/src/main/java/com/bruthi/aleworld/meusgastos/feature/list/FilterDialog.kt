@@ -1,0 +1,156 @@
+package com.bruthi.aleworld.meusgastos.feature.list
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
+import com.bruthi.aleworld.meusgastos.core.ui.color.colors
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColoredFilterChipPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColoredFilterChipPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseFilterPreviewParameterProvider
+
+/**
+ * Popup "Filtrar": todas as Formas e Áreas como opções marcáveis (várias de cada vez).
+ * Nada marcado num campo = sem filtro naquele campo. "Limpar" desmarca tudo, "Cancelar"
+ * descarta as mudanças e "Aplicar" filtra a lista.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FilterDialog(
+    filter: ExpenseFilter,
+    onPaymentMethodToggle: (PaymentMethod) -> Unit,
+    onCategoryToggle: (ExpenseCategory) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+    onApply: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Filtrar") },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Text("Forma", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PaymentMethod.entries.forEach { method ->
+                        ColoredFilterChip(
+                            label = method.label,
+                            colors = method.colors(),
+                            selected = method in filter.paymentMethods,
+                            onClick = { onPaymentMethodToggle(method) },
+                        )
+                    }
+                }
+                Text("Área", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ExpenseCategory.entries.forEach { category ->
+                        ColoredFilterChip(
+                            label = category.label,
+                            colors = category.colors(),
+                            selected = category in filter.categories,
+                            onClick = { onCategoryToggle(category) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onApply) { Text("Aplicar") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onClear, enabled = filter.isActive) { Text("Limpar") }
+                TextButton(onClick = onDismiss) { Text("Cancelar") }
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+/** Opção marcável; quando marcada, usa as cores da Forma/Área na planilha. */
+@Composable
+internal fun ColoredFilterChip(
+    label: String,
+    colors: FieldColors,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+        } else {
+            null
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = colors.container,
+            selectedLabelColor = colors.content,
+            selectedLeadingIconColor = colors.content,
+        ),
+        modifier = modifier,
+    )
+}
+
+// region Preview
+
+@Preview(showBackground = true)
+@Composable
+private fun FilterDialogPreview(
+    @PreviewParameter(ExpenseFilterPreviewParameterProvider::class) filter: ExpenseFilter,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        FilterDialog(
+            filter = filter,
+            onPaymentMethodToggle = {},
+            onCategoryToggle = {},
+            onClear = {},
+            onDismiss = {},
+            onApply = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ColoredFilterChipPreview(
+    @PreviewParameter(ColoredFilterChipPreviewParameterProvider::class) data: ColoredFilterChipPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ColoredFilterChip(
+            label = data.label,
+            colors = data.colors,
+            selected = data.selected,
+            onClick = {},
+        )
+    }
+}
+
+// endregion

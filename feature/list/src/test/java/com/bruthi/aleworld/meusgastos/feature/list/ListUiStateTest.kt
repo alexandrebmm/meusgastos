@@ -58,6 +58,65 @@ class ListUiStateTest {
         assertEquals("Dezembro de 2026", december.toMonthLabel())
     }
 
+    @Test
+    fun `percentual do filtrado sobre o total com uma casa`() {
+        assertEquals(BigDecimal("12.3"), percentageOf(BigDecimal("123.45"), BigDecimal("1000.00")))
+        assertEquals("12,3%", BigDecimal("12.3").toPercentLabel())
+        assertEquals(null, percentageOf(BigDecimal.ZERO, BigDecimal.ZERO))
+    }
+
+    @Test
+    fun `filtro por forma e area`() {
+        val revolutLazer = expense("10.00", PaymentMethod.REVOLUT, ExpenseCategory.LAZER)
+        val activoLazer = expense("20.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LAZER)
+        val revolutOutro = expense("30.00", PaymentMethod.REVOLUT, ExpenseCategory.OUTRO)
+        val ressarcimento = expense(null, null, ExpenseCategory.LAZER)
+        val all = listOf(revolutLazer, activoLazer, revolutOutro, ressarcimento)
+
+        val semFiltro = ExpenseFilter()
+        assertEquals(all, all.filter(semFiltro::matches))
+
+        val soLazer = ExpenseFilter(categories = setOf(ExpenseCategory.LAZER))
+        assertEquals(listOf(revolutLazer, activoLazer, ressarcimento), all.filter(soLazer::matches))
+
+        val revolutELazer = soLazer.toggle(PaymentMethod.REVOLUT)
+        assertEquals(listOf(revolutLazer), all.filter(revolutELazer::matches))
+
+        val revolutOuActivo = ExpenseFilter(
+            paymentMethods = setOf(PaymentMethod.REVOLUT, PaymentMethod.ACTIVOBANK),
+        )
+        assertEquals(listOf(revolutLazer, activoLazer, revolutOutro), all.filter(revolutOuActivo::matches))
+    }
+
+    @Test
+    fun `estado soma o filtrado e o total do mes`() {
+        val state = ListUiState(
+            expenses = listOf(
+                expense("123.45", PaymentMethod.REVOLUT, ExpenseCategory.LAZER),
+                expense("876.55", PaymentMethod.ACTIVOBANK, ExpenseCategory.OUTRO),
+            ),
+            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LAZER)),
+        )
+        assertEquals(BigDecimal("1000.00"), state.total)
+        assertEquals(BigDecimal("123.45"), state.filteredTotal)
+        assertEquals(BigDecimal("12.3"), state.filteredPercentage)
+    }
+
+    private fun expense(
+        amount: String?,
+        paymentMethod: PaymentMethod?,
+        category: ExpenseCategory,
+    ) = Expense(
+        date = LocalDate.of(2026, 12, 1),
+        amount = amount?.let(::BigDecimal),
+        paymentMethod = paymentMethod,
+        category = category,
+        place = "",
+        description = "",
+        requiresReimbursement = false,
+        reimbursementPerson = null,
+    )
+
     private fun expense(amount: String?) = Expense(
         date = LocalDate.of(2026, 12, 1),
         amount = amount?.let(::BigDecimal),

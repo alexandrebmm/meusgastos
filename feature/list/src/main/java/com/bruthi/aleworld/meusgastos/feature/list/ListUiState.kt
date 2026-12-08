@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.list
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.YearMonth
 
 /** Estado da tela "Listar". */
@@ -12,10 +13,34 @@ data class ListUiState(
     val expenses: List<Expense> = emptyList(),
     /** true enquanto a sincronização com a planilha está rodando. */
     val isSyncing: Boolean = false,
+    /** Filtro aplicado à lista. */
+    val filter: ExpenseFilter = ExpenseFilter(),
+    /** Rascunho do popup de filtro; null com o popup fechado. */
+    val filterDialog: ExpenseFilter? = null,
 ) {
-    /** Soma dos preços do mês; linhas sem preço (ex.: ressarcimento) não contam. */
+    /** Gastos exibidos: os do mês que passam pelo [filter]. */
+    val visibleExpenses: List<Expense> get() = expenses.filter { filter.matches(it) }
+
+    /** Soma dos preços do mês inteiro (sem filtro); linhas sem preço não contam. */
     val total: BigDecimal get() = expenses.total()
+
+    /** Soma dos preços dos gastos exibidos. */
+    val filteredTotal: BigDecimal get() = visibleExpenses.total()
+
+    /**
+     * Quanto [filteredTotal] representa de [total], em %, com uma casa decimal. Null se o
+     * total do mês for zero.
+     */
+    val filteredPercentage: BigDecimal? get() = percentageOf(filteredTotal, total)
 }
+
+/** [part] em % de [whole], com uma casa decimal; null se [whole] for zero. */
+fun percentageOf(part: BigDecimal, whole: BigDecimal): BigDecimal? =
+    if (whole.signum() == 0) {
+        null
+    } else {
+        part.multiply(BigDecimal(100)).divide(whole, 1, RoundingMode.HALF_UP)
+    }
 
 /**
  * Mês exibido: o escolhido pelo usuário, se ainda tiver gastos; senão o mais recente com
