@@ -18,6 +18,7 @@ import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
+import com.bruthi.aleworld.meusgastos.core.network.AppsScriptHtmlResponseException
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
@@ -75,6 +76,11 @@ class SheetsSyncWorker @AssistedInject constructor(
                 StepResult.UNAUTHORIZED -> Result.failure()
                 StepResult.ERROR -> retryOrFail()
             }
+        } catch (e: AppsScriptHtmlResponseException) {
+            // Página em vez de dados (implantação sem acesso público, URL errada...): tentar
+            // de novo não resolve, então a sincronização para até o usuário corrigir.
+            Log.e(TAG, "A planilha respondeu com HTML em vez de JSON", e)
+            Result.failure()
         } catch (e: Exception) {
             Log.e("ALEXANDRE", "ERRO: ${e.message}")
             retryOrFail()
@@ -173,6 +179,7 @@ class SheetsSyncWorker @AssistedInject constructor(
         const val WORK_NAME = "sheets_sync"
         const val KEY_MONTH = "month"
         private const val MAX_ATTEMPTS = 5
+        private const val TAG = "SheetsSyncWorker"
 
         /** Nome das abas da planilha: mês por extenso em pt-BR, ex.: "novembro/2026". */
         internal val SHEET_NAME_FORMATTER: DateTimeFormatter =

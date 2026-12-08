@@ -114,10 +114,10 @@ class ExpenseRepositoryImpl @Inject constructor(
             throw e
         } catch (e: IOException) {
             Log.e(TAG, "Falha de rede ao atualizar o ressarcimento", e)
-            return SettleReimbursementResult.Failure("Sem conexão com a planilha. Tente de novo.")
+            return SettleReimbursementResult.Failure(e.toAppsScriptErrorMessage())
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao atualizar o ressarcimento", e)
-            return SettleReimbursementResult.Failure("Não foi possível falar com a planilha.")
+            return SettleReimbursementResult.Failure(e.toAppsScriptErrorMessage())
         }
 
         return when {

@@ -142,7 +142,10 @@ class RoomCredentialsRepository @Inject constructor(
             }
         }
 
-    /** Faz a chamada à planilha tratando URL não configurada e erros de rede. */
+    /**
+     * Faz a chamada à planilha tratando URL não configurada e erros de rede (ver
+     * [toAppsScriptErrorMessage]).
+     */
     private suspend fun callAppsScript(
         call: suspend () -> CredentialsActionResponse,
     ): CallOutcome {
@@ -154,11 +157,12 @@ class RoomCredentialsRepository @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
+            // Inclui a resposta em HTML (AppsScriptHtmlResponseException), com mensagem própria.
             Log.e(TAG, "Falha de rede ao falar com a planilha", e)
-            CallOutcome.Error("Sem conexão com a planilha. Tente de novo.")
+            CallOutcome.Error(e.toAppsScriptErrorMessage())
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao falar com a planilha", e)
-            CallOutcome.Error("Não foi possível falar com a planilha.")
+            CallOutcome.Error(e.toAppsScriptErrorMessage())
         }
     }
 

@@ -96,6 +96,16 @@ em **Executar**):
 - Na aba **Listar**, o botão de sincronizar força a leitura do mês exibido.
 - Se não sincronizar, veja no Logcat os erros do OkHttp/Retrofit (o log de rede fica
   ativo em builds debug) e o campo `error` devolvido pelo script.
+- Se o app disser **"A planilha respondeu com uma página em vez de dados"**, o Google
+  devolveu HTML em vez do JSON do script. Abra a URL numa janela anônima do navegador:
+  - tela de login do Google → a implantação não está com acesso para **Qualquer pessoa**;
+  - "Autorização necessária" → execute uma função qualquer no editor do Apps Script e
+    aceite as permissões;
+  - "Não foi possível abrir o arquivo" / 404 → a URL é de uma implantação que não existe
+    mais; copie a URL atual e cole em **Configurações > URL do Apps Script**.
+
+  Nesse caso a sincronização não fica tentando de novo sozinha (não resolveria); depois
+  de corrigir, salve um gasto ou toque em sincronizar na aba **Listar**.
 
 ## Segurança
 

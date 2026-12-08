@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.core.network.di
 
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
+import com.bruthi.aleworld.meusgastos.core.network.AppsScriptHtmlResponseException
 import com.bruthi.aleworld.meusgastos.core.network.BuildConfig
 import dagger.Module
 import dagger.Provides
@@ -32,6 +33,7 @@ object NetworkModule {
         return OkHttpClient.Builder()
             .followRedirects(true)
             .addInterceptor(execUrlInterceptor(appsScriptConfig))
+            .addInterceptor(htmlResponseInterceptor())
             .addInterceptor(logging)
             .build()
     }
@@ -53,6 +55,27 @@ object NetworkModule {
             }
         }.build()
         chain.proceed(original.newBuilder().url(url).build())
+    }
+
+    /**
+     * Recusa respostas em HTML (tela de login do Google, página de erro, implantação
+     * inexistente) com [AppsScriptHtmlResponseException], para o app mostrar uma mensagem
+     * que explique o problema em vez de um erro de leitura de JSON. Olha o Content-Type e,
+     * por garantia, o começo do corpo ("<"). Como é um interceptor de aplicação, vê a
+     * resposta final, depois dos redirecionamentos do Apps Script.
+     */
+    private fun htmlResponseInterceptor() = Interceptor { chain ->
+        val response = chain.proceed(chain.request())
+        val isHtmlType = response.body?.contentType()?.subtype.equals("html", ignoreCase = true)
+        val startsLikeHtml = response.peekBody(HTML_SNIFF_BYTES).string()
+            .trimStart()
+            .startsWith("<")
+        if (isHtmlType || startsLikeHtml) {
+            val code = response.code
+            response.close()
+            throw AppsScriptHtmlResponseException(httpCode = code)
+        }
+        response
     }
 
     @Provides
@@ -82,6 +105,9 @@ object NetworkModule {
         if (execUrl.isBlank()) return PLACEHOLDER_BASE_URL
         return if (execUrl.endsWith("exec")) execUrl.removeSuffix("exec") else execUrl
     }
+
+    /** Bytes lidos do começo da resposta para reconhecer HTML. */
+    private const val HTML_SNIFF_BYTES = 64L
 
     private const val PLACEHOLDER_BASE_URL = "https://script.google.com/macros/s/not-configured/"
 }
