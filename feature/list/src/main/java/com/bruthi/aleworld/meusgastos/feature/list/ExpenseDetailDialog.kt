@@ -18,6 +18,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -74,6 +76,10 @@ internal fun ExpenseDetailDialog(
         onDismissRequest = { if (!state.isSaving) onDismiss() },
         title = { Text(if (pending) "Ressarcimento" else "Detalhes do gasto") },
         text = {
+            // Lidos aqui dentro de propósito: o popup é outra janela, e o foco/teclado que
+            // valem para o campo são os dela (os de fora são os da tela de listagem).
+            val focusManager = LocalFocusManager.current
+            val keyboardController = LocalSoftwareKeyboardController.current
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -96,6 +102,11 @@ internal fun ExpenseDetailDialog(
                         value = state.amountText,
                         onValueChange = onAmountChange,
                         imeAction = ImeAction.Done,
+                        // "Confirmar" do teclado só fecha o teclado (e tira o foco do campo).
+                        onImeAction = {
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                        },
                         placeholder = state.suggestedAmount?.toAmountLabel(),
                         supportingText = "Ao confirmar, a data passa a ser a de hoje.",
                         trailingIcon = if (showAmountAction) amountAction else null,
