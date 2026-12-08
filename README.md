@@ -31,8 +31,9 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Filtro por Forma e/ou Área (várias opções) e "Ver ressarcimentos".
 - Rodapé com o total do mês e, com filtro, a soma filtrada e o percentual do total.
 - Tocar num gasto abre os detalhes. Num ressarcimento sem valor, dá para informar Valor e
-  Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, e a
-  data passa a ser a de hoje (no celular e na planilha).
+  Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, a
+  Forma só pode ser Revolut, ActivoBank ou Montepio, e a data passa a ser a de hoje (no
+  celular e na planilha).
 
 **Detalhes**: ainda não implementada ("Em breve").
 
@@ -95,6 +96,9 @@ para o guia do primeiro acesso copiá-lo para o usuário.
   sempre em **inglês**, no app e no `Code.gs`. As constantes de enum gravadas no Room
   (`ExpenseCategory`, `PaymentMethod`) só mudam de nome com uma migração que converta os
   valores já gravados (ex.: `MIGRATION_3_4`); os rótulos em pt-BR continuam os mesmos.
+- Forma e Área aparecem sempre como etiquetas coloridas (`PaymentMethodTag` /
+  `CategoryTag`, no `:core:ui`), com o fundo e a cor da letra da planilha, em qualquer
+  tela ou popup; nunca como texto simples.
 - Todo composable tem `@Preview` no fim do arquivo, entre `// region Preview` e
   `// endregion`, recebendo os dados por `@PreviewParameter`. Os
   `PreviewParameterProvider` ficam num pacote `dataprovider` ao lado do composable.

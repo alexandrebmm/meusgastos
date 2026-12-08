@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,12 +23,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.Expense
-import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
-import com.bruthi.aleworld.meusgastos.core.ui.color.colors
+import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
+import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColorTagPreviewData
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColorTagPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpensePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewData
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewParameterProvider
@@ -43,9 +39,9 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewP
  * 📍 Padaria       📄 Pães doces                  € 8,23
  * ```
  *
- * Forma e Área usam as mesmas cores da planilha. Sem forma (ex.: linha de ressarcimento),
- * só a Área aparece; sem descrição, só o local; sem preço, "—". Tocar no cartão chama
- * [onClick] (abre os detalhes).
+ * Forma e Área são etiquetas ([PaymentMethodTag]/[CategoryTag]) com as cores da planilha.
+ * Sem forma (ex.: linha de ressarcimento), só a Área aparece; sem descrição, só o local;
+ * sem preço, "—". Tocar no cartão chama [onClick] (abre os detalhes).
  *
  * Com [hideAmount] ("Ocultar valores"), o preço aparece como "€ -,--".
  *
@@ -79,10 +75,8 @@ internal fun ExpenseRow(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
-                expense.paymentMethod?.let { method ->
-                    ColorTag(label = method.label, colors = method.colors())
-                }
-                ColorTag(label = expense.category.label, colors = expense.category.colors())
+                expense.paymentMethod?.let { method -> PaymentMethodTag(paymentMethod = method) }
+                CategoryTag(category = expense.category)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -110,28 +104,6 @@ internal fun ExpenseRow(
                 )
             }
         }
-    }
-}
-
-/** Etiqueta pequena com as cores de uma Forma ou Área. */
-@Composable
-internal fun ColorTag(
-    label: String,
-    colors: FieldColors,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        color = colors.container,
-        contentColor = colors.content,
-        shape = RoundedCornerShape(4.dp),
-        modifier = modifier,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-        )
     }
 }
 
@@ -174,16 +146,6 @@ private fun ExpenseRowPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         ExpenseRow(expense = expense, hideAmount = false, onClick = {})
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ColorTagPreview(
-    @PreviewParameter(ColorTagPreviewParameterProvider::class) data: ColorTagPreviewData,
-) {
-    MeusGastosTheme(dynamicColor = false) {
-        ColorTag(label = data.label, colors = data.colors)
     }
 }
 

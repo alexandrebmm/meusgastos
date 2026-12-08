@@ -1,14 +1,22 @@
 package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
+import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 
-/** Dados de uma linha do popup de detalhes. */
+/**
+ * Dados de uma linha do popup de detalhes. Com [colors], o valor aparece como etiqueta
+ * colorida (Forma/Área); sem, como texto.
+ */
 data class DetailLinePreviewData(
     val label: String,
     val value: String,
+    val colors: FieldColors? = null,
 )
 
-/** Linha preenchida, texto longo e valor vazio. */
+/** Linha preenchida, texto longo, valor vazio e as etiquetas de Forma e Área. */
 class DetailLinePreviewParameterProvider : PreviewParameterProvider<DetailLinePreviewData> {
     override val values: Sequence<DetailLinePreviewData> = sequenceOf(
         DetailLinePreviewData(label = "Local", value = "Padaria"),
@@ -17,5 +25,15 @@ class DetailLinePreviewParameterProvider : PreviewParameterProvider<DetailLinePr
             value = "Uma descrição bem comprida para ver como o texto quebra em várias linhas",
         ),
         DetailLinePreviewData(label = "Descrição", value = ""),
+        DetailLinePreviewData(
+            label = "Forma",
+            value = PaymentMethod.ACTIVOBANK.label,
+            colors = PaymentMethod.ACTIVOBANK.colors(),
+        ),
+        DetailLinePreviewData(
+            label = "Área",
+            value = ExpenseCategory.GIFT.label,
+            colors = ExpenseCategory.GIFT.colors(),
+        ),
     )
 }

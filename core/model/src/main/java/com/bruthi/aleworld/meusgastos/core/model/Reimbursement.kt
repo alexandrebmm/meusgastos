@@ -9,3 +9,17 @@ const val REIMBURSEMENT_PLACE_PREFIX = "ressarcimento"
  */
 fun isReimbursementPlace(place: String): Boolean =
     place.trim().startsWith(REIMBURSEMENT_PLACE_PREFIX, ignoreCase = true)
+
+/**
+ * Formas aceitas para receber um ressarcimento: só contas bancárias. Dinheiro, Coverflex
+ * e Thiago não podem ser usados.
+ */
+val REIMBURSEMENT_PAYMENT_METHODS: List<PaymentMethod> = listOf(
+    PaymentMethod.REVOLUT,
+    PaymentMethod.ACTIVOBANK,
+    PaymentMethod.MONTEPIO,
+)
+
+/** true se [this] pode ser usada para receber um ressarcimento. */
+val PaymentMethod.acceptsReimbursement: Boolean
+    get() = this in REIMBURSEMENT_PAYMENT_METHODS

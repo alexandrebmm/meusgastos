@@ -42,6 +42,19 @@ class ExpenseDetailStateTest {
     }
 
     @Test
+    fun `only revolut activobank and montepio can receive a reimbursement`() {
+        val filled = ExpenseDetailState(reimbursement, amountText = "44,95")
+        PaymentMethod.entries.forEach { method ->
+            val expected = method in setOf(
+                PaymentMethod.REVOLUT,
+                PaymentMethod.ACTIVOBANK,
+                PaymentMethod.MONTEPIO,
+            )
+            assertEquals(method.name, expected, filled.copy(paymentMethod = method).canSettle)
+        }
+    }
+
+    @Test
     fun `zero amount does not count and saving disables`() {
         val filled = ExpenseDetailState(reimbursement, amountText = "44,95", paymentMethod = PaymentMethod.REVOLUT)
         assertFalse(filled.copy(amountText = "0,00").canSettle)

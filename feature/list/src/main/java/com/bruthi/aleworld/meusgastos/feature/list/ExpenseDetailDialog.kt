@@ -25,10 +25,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.REIMBURSEMENT_PAYMENT_METHODS
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
+import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
+import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTag
+import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTagDefaults
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.component.ImeAwareAlertDialog
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
+import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewData
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewParameterProvider
@@ -39,14 +44,15 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
- * Popup com todas as informações de um gasto.
+ * Popup com todas as informações de um gasto. Forma e Área aparecem como etiquetas com as
+ * cores da planilha ([PaymentMethodTag]/[CategoryTag]), como no resto do app.
  *
  * - Gasto comum: só o botão "Fechar". Com [hideAmounts], o Valor aparece como "€ -,--".
  * - Ressarcimento sem valor: no lugar de Valor e Forma, os mesmos campos da tela de
  *   adicionar (o Valor sugere, em cinza, metade do gasto anterior; o ✓ no fim do campo
  *   aceita a sugestão e, com o Valor preenchido, vira um ✕ que o apaga); "Cancelar" fecha e
- *   "Ressarcido" (ativo só com Valor e Forma preenchidos) grava na planilha e no celular,
- *   com a data de hoje.
+ *   "Ressarcido" (ativo só com Valor e Forma preenchidos; Forma só Revolut, ActivoBank ou
+ *   Montepio) grava na planilha e no celular, com a data de hoje.
  */
 @Composable
 internal fun ExpenseDetailDialog(
@@ -90,9 +96,26 @@ internal fun ExpenseDetailDialog(
                         label = "Valor",
                         value = expense.amount?.toEuroLabel(hidden = hideAmounts).orEmpty(),
                     )
-                    DetailLine(label = "Forma", value = expense.paymentMethod?.label.orEmpty())
+                    DetailLine(label = "Forma") {
+                        val method = expense.paymentMethod
+                        if (method != null) {
+                            PaymentMethodTag(
+                                paymentMethod = method,
+                                textStyle = MaterialTheme.typography.bodyLarge,
+                                contentPadding = ColorTagDefaults.LargePadding,
+                            )
+                        } else {
+                            DetailValueText(value = "")
+                        }
+                    }
                 }
-                DetailLine(label = "Área", value = expense.category.label)
+                DetailLine(label = "Área") {
+                    CategoryTag(
+                        category = expense.category,
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        contentPadding = ColorTagDefaults.LargePadding,
+                    )
+                }
                 DetailLine(label = "Local", value = expense.place)
                 DetailLine(label = "Descrição", value = expense.description)
 
@@ -113,9 +136,10 @@ internal fun ExpenseDetailDialog(
                     )
                     // O grupo assume as cores da forma escolhida (as mesmas da planilha).
                     val paymentMethodColors = state.paymentMethod?.colors()
+                    // Só Revolut, ActivoBank e Montepio podem receber um ressarcimento.
                     LabeledRadioGroup(
                         label = "Forma",
-                        options = PaymentMethod.entries,
+                        options = REIMBURSEMENT_PAYMENT_METHODS,
                         selected = state.paymentMethod,
                         optionLabel = PaymentMethod::label,
                         onSelected = onPaymentMethodChange,
@@ -153,24 +177,50 @@ internal fun ExpenseDetailDialog(
     )
 }
 
-/** Rótulo pequeno em cima e o valor embaixo; valor vazio vira "—". */
+/** Rótulo pequeno em cima e o valor em texto embaixo; valor vazio vira "—". */
 @Composable
 internal fun DetailLine(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    DetailLine(label = label, modifier = modifier) { DetailValueText(value = value) }
+}
+
+/**
+ * Rótulo pequeno em cima e um conteúdo qualquer embaixo (ex.: a etiqueta colorida da Forma
+ * ou da Área, com as mesmas cores usadas no resto do app).
+ */
+@Composable
+internal fun DetailLine(
+    label: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = modifier,
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = value.ifBlank { "—" },
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        content()
     }
+}
+
+/** Valor de uma linha de detalhe em texto; vazio vira "—". */
+@Composable
+internal fun DetailValueText(
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = value.ifBlank { "—" },
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -245,7 +295,29 @@ private fun DetailLinePreview(
     @PreviewParameter(DetailLinePreviewParameterProvider::class) data: DetailLinePreviewData,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        DetailLine(label = data.label, value = data.value)
+        val colors = data.colors
+        if (colors != null) {
+            DetailLine(label = data.label) {
+                ColorTag(
+                    label = data.value,
+                    colors = colors,
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    contentPadding = ColorTagDefaults.LargePadding,
+                )
+            }
+        } else {
+            DetailLine(label = data.label, value = data.value)
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DetailValueTextPreview(
+    @PreviewParameter(DetailLinePreviewParameterProvider::class) data: DetailLinePreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        DetailValueText(value = data.value)
     }
 }
 
