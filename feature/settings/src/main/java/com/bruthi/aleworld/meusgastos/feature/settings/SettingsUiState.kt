@@ -18,8 +18,12 @@ data class SettingsUiState(
 /** Popup "Alterar Login". */
 data class LoginDialogState(
     val login: String = "",
+    /** true enquanto o novo login está sendo enviado para a planilha. */
+    val isSaving: Boolean = false,
+    /** Falha ao alterar na planilha; some ao editar o campo. */
+    val errorMessage: String? = null,
 ) {
-    val canConfirm: Boolean get() = login.isNotBlank()
+    val canConfirm: Boolean get() = login.isNotBlank() && !isSaving
 }
 
 /**

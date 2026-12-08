@@ -109,6 +109,10 @@ function doPost(e) {
       return changePassword(data.newPassword);
     }
 
+    if (data.action === 'changeLogin') {
+      return changeLogin(data.newLogin);
+    }
+
     var month = String(data.month || '').trim().toLowerCase();
     if (!month) {
       return jsonResponse({ ok: false, error: 'campo month ausente (formato MMMM/yyyy, ex.: dezembro/2026)' });
@@ -319,6 +323,19 @@ function setupCredentials(login, password) {
   ensureConfigSheet(spreadsheet);
   setConfigValue(CONFIG_LOGIN_KEY, trimmedLogin);
   setConfigValue(CONFIG_PASSWORD_KEY, newPassword);
+  return jsonResponse({ ok: true });
+}
+
+/**
+ * POST { action: 'changeLogin', token: <senha da B3>, newLogin: <novo login> }.
+ * A senha já foi conferida em doPost (isAuthorized); aqui só troca a célula B2.
+ */
+function changeLogin(newLogin) {
+  var login = String(newLogin || '').trim();
+  if (!login) {
+    return jsonResponse({ ok: false, error: 'campo newLogin ausente' });
+  }
+  setConfigValue(CONFIG_LOGIN_KEY, login);
   return jsonResponse({ ok: true });
 }
 

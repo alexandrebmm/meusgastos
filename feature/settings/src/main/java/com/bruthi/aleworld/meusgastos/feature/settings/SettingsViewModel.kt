@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.core.data.repository.ChangeLoginResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ChangePasswordResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
@@ -56,19 +57,32 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onLoginDialogValueChange(login: String) {
-        loginDialog.update { it?.copy(login = login) }
+        loginDialog.update { it?.copy(login = login, errorMessage = null) }
     }
 
     fun onLoginDialogDismiss() {
         loginDialog.value = null
     }
 
+    /** Altera o login na planilha (B2) e no celular; só fecha o popup se der certo. */
     fun onLoginDialogConfirm() {
         val state = loginDialog.value ?: return
         if (!state.canConfirm) return
+        loginDialog.update { it?.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            credentialsRepository.updateLogin(state.login)
-            loginDialog.value = null
+            when (val result = credentialsRepository.updateLogin(state.login)) {
+                ChangeLoginResult.Success -> loginDialog.value = null
+                ChangeLoginResult.WrongPassword -> loginDialog.update {
+                    it?.copy(
+                        isSaving = false,
+                        errorMessage = "A senha salva no app não confere com a da planilha. " +
+                            "Atualize a senha antes de alterar o login.",
+                    )
+                }
+                is ChangeLoginResult.Failure -> loginDialog.update {
+                    it?.copy(isSaving = false, errorMessage = result.message)
+                }
+            }
         }
     }
 

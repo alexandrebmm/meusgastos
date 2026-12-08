@@ -16,13 +16,20 @@ data class SetupCredentialsRequest(
     val action: String = "setupCredentials",
 )
 
+/** POST que troca o login da célula B2. [token] é a senha da célula B3. */
+data class ChangeLoginRequest(
+    val token: String,
+    val newLogin: String,
+    val action: String = "changeLogin",
+)
+
 /** POST que só confere se [token] é a senha da célula B3. */
 data class VerifyPasswordRequest(
     val token: String,
     val action: String = "verifyPassword",
 )
 
-/** Resposta das ações de credenciais (configurar, conferir e trocar a senha). */
+/** Resposta das ações de credenciais (configurar, conferir, trocar login e senha). */
 data class CredentialsActionResponse(
     val ok: Boolean,
     val error: String? = null,

@@ -1,8 +1,11 @@
 package com.bruthi.aleworld.meusgastos.feature.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -11,10 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.LoginDialogStatePreviewParameterProvider
 
-/** Popup "Alterar Login": "Alterar" só fica ativo com um login preenchido. */
+/**
+ * Popup "Alterar Login": "Alterar" só fica ativo com um login preenchido e vira
+ * "Alterando…" enquanto o login é enviado para a planilha. Falhas aparecem em vermelho
+ * abaixo do campo.
+ */
 @Composable
 internal fun ChangeLoginDialog(
     state: LoginDialogState,
@@ -27,20 +35,29 @@ internal fun ChangeLoginDialog(
         onDismissRequest = onDismiss,
         title = { Text("Alterar Login") },
         text = {
-            OutlinedTextField(
-                value = state.login,
-                onValueChange = onLoginChange,
-                label = { Text("Login") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = { if (state.canConfirm) onConfirm() },
-                ),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = state.login,
+                    onValueChange = onLoginChange,
+                    label = { Text("Login") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (state.canConfirm) onConfirm() },
+                    ),
+                )
+                state.errorMessage?.let { message ->
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text("Alterar")
+                Text(if (state.isSaving) "Alterando…" else "Alterar")
             }
         },
         dismissButton = {

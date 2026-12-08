@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.core.network
 
+import com.bruthi.aleworld.meusgastos.core.network.dto.ChangeLoginRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.FetchExpensesResponse
@@ -38,6 +39,10 @@ interface AppsScriptApiService {
     /** Troca a senha da célula B3. O token enviado é a senha atual. */
     @POST("exec")
     suspend fun changePassword(@Body body: ChangePasswordRequest): CredentialsActionResponse
+
+    /** Troca o login da célula B2. O token enviado é a senha da B3. */
+    @POST("exec")
+    suspend fun changeLogin(@Body body: ChangeLoginRequest): CredentialsActionResponse
 
     /** Cria a aba "Configurações" com login e senha, se ela ainda não existir. */
     @POST("exec")

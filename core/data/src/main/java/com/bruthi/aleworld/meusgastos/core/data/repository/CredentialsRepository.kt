@@ -12,7 +12,11 @@ interface CredentialsRepository {
     /** A senha salva (vazia se ainda não configurada), usada como token nas requisições. */
     suspend fun currentPassword(): String
 
-    suspend fun updateLogin(login: String)
+    /**
+     * Troca o login primeiro na planilha (célula B2 da aba "Configurações") e, só se der
+     * certo, no celular. Sem senha salva no celular, só salva no celular.
+     */
+    suspend fun updateLogin(login: String): ChangeLoginResult
 
     /**
      * Configuração inicial: cria a aba "Configurações" na planilha com [login] e

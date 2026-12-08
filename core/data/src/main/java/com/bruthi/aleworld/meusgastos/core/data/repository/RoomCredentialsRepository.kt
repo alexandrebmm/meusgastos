@@ -7,6 +7,7 @@ import com.bruthi.aleworld.meusgastos.core.database.CredentialsEntity
 import com.bruthi.aleworld.meusgastos.core.model.Credentials
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
+import com.bruthi.aleworld.meusgastos.core.network.dto.ChangeLoginRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_ALREADY_CONFIGURED
@@ -39,9 +40,35 @@ class RoomCredentialsRepository @Inject constructor(
 
     override suspend fun currentPassword(): String = dao.get().toCredentials().password
 
-    override suspend fun updateLogin(login: String) {
+    override suspend fun updateLogin(login: String): ChangeLoginResult = withContext(ioDispatcher) {
+        val newLogin = login.trim()
         val current = dao.get().toCredentials()
-        dao.upsert(CredentialsEntity(login = login.trim(), password = current.password))
+
+        // Sem senha salva não há como se autenticar na planilha: só guarda no celular
+        // (caso de quem está informando à mão as credenciais que já estão na planilha).
+        if (!current.hasPassword) {
+            dao.upsert(CredentialsEntity(login = newLogin, password = current.password))
+            return@withContext ChangeLoginResult.Success
+        }
+
+        val outcome = callAppsScript {
+            appsScriptApiService.changeLogin(
+                ChangeLoginRequest(token = current.password, newLogin = newLogin),
+            )
+        }
+        val response = when (outcome) {
+            is CallOutcome.Error -> return@withContext ChangeLoginResult.Failure(outcome.message)
+            is CallOutcome.Answered -> outcome.response
+        }
+
+        when {
+            response.ok -> {
+                dao.upsert(CredentialsEntity(login = newLogin, password = current.password))
+                ChangeLoginResult.Success
+            }
+            response.code == ERROR_CODE_UNAUTHORIZED -> ChangeLoginResult.WrongPassword
+            else -> ChangeLoginResult.Failure(response.refusalMessage())
+        }
     }
 
     override suspend fun setupCredentials(
