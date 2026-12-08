@@ -49,6 +49,8 @@ private val AmountFontSize = 36.sp
  * e sem foco. Não é um valor: [value] continua "" e, ao tocar no campo, a sugestão some e
  * aparece a máscara "0,00" para digitar.
  *
+ * [trailingIcon] é um conteúdo opcional no fim do campo (ex.: um botão).
+ *
  * [imeAction] define o botão de ação do teclado e [onImeAction] o que acontece ao tocá-lo.
  * O valor (e o símbolo "€") usa fonte grande para ficar em destaque no formulário.
  */
@@ -63,6 +65,7 @@ fun CurrencyTextField(
     imeAction: ImeAction = ImeAction.Default,
     onImeAction: () -> Unit = {},
     placeholder: String? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val showPlaceholder = placeholder != null && value.isEmpty() && !isFocused
@@ -85,6 +88,7 @@ fun CurrencyTextField(
         },
         label = { Text(label) },
         prefix = { Text("€ ", fontSize = AmountFontSize) },
+        trailingIcon = trailingIcon,
         textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize, color = textColor),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),

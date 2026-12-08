@@ -2,9 +2,17 @@ package com.bruthi.aleworld.meusgastos.feature.list
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,16 +28,21 @@ import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.DetailLinePreviewData
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.DetailLinePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseDetailStatePreviewParameterProvider
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * Popup com todas as informações de um gasto.
  *
  * - Gasto comum: só o botão "Fechar".
  * - Ressarcimento sem valor: no lugar de Valor e Forma, os mesmos campos da tela de
- *   adicionar (o Valor sugere, em cinza, metade do gasto anterior); "Cancelar" fecha e
+ *   adicionar (o Valor sugere, em cinza, metade do gasto anterior; o ✓ no fim do campo
+ *   aceita a sugestão e, com o Valor preenchido, vira um ✕ que o apaga); "Cancelar" fecha e
  *   "Ressarcido" (ativo só com Valor e Forma preenchidos) grava na planilha e no celular,
  *   com a data de hoje.
  */
@@ -44,6 +57,16 @@ internal fun ExpenseDetailDialog(
 ) {
     val expense = state.expense
     val pending = state.isPendingReimbursement
+
+    // Botão no fim do campo Valor: ✓ para aceitar a sugestão ou ✕ para apagar o valor.
+    val showAmountAction = state.amountText.isNotEmpty() || state.suggestedAmount != null
+    val amountAction: @Composable () -> Unit = {
+        AmountActionButton(
+            amountText = state.amountText,
+            suggestedAmount = state.suggestedAmount,
+            onAmountChange = onAmountChange,
+        )
+    }
 
     AlertDialog(
         onDismissRequest = { if (!state.isSaving) onDismiss() },
@@ -70,6 +93,7 @@ internal fun ExpenseDetailDialog(
                         imeAction = ImeAction.Done,
                         placeholder = state.suggestedAmount?.toAmountLabel(),
                         supportingText = "Ao confirmar, a data passa a ser a de hoje.",
+                        trailingIcon = if (showAmountAction) amountAction else null,
                     )
                     // O grupo assume as cores da forma escolhida (as mesmas da planilha).
                     val paymentMethodColors = state.paymentMethod?.colors()
@@ -133,6 +157,53 @@ internal fun DetailLine(
     }
 }
 
+/**
+ * Botão no fim do campo Valor:
+ * - campo preenchido: ✕ (tom mais suave) que apaga o Valor;
+ * - campo vazio e com sugestão: ✓ (cor de destaque) que preenche o Valor com a sugestão;
+ * - vazio e sem sugestão: nada.
+ */
+@Composable
+internal fun AmountActionButton(
+    amountText: String,
+    suggestedAmount: BigDecimal?,
+    onAmountChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val buttonModifier = modifier
+        .padding(end = 8.dp)
+        .size(AMOUNT_ACTION_SIZE)
+    when {
+        amountText.isNotEmpty() -> FilledTonalIconButton(
+            onClick = { onAmountChange("") },
+            modifier = buttonModifier,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = "Apagar o valor",
+                modifier = Modifier.size(AMOUNT_ACTION_ICON_SIZE),
+            )
+        }
+        suggestedAmount != null -> FilledIconButton(
+            onClick = { onAmountChange(suggestedAmount.toAmountInput()) },
+            modifier = buttonModifier,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Usar o valor sugerido",
+                modifier = Modifier.size(AMOUNT_ACTION_ICON_SIZE),
+            )
+        }
+    }
+}
+
+private val AMOUNT_ACTION_SIZE = 48.dp
+private val AMOUNT_ACTION_ICON_SIZE = 32.dp
+
+/** Valor no formato do campo: vírgula decimal, sem separador de milhar ("1234,56"). */
+private fun BigDecimal.toAmountInput(): String =
+    setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+
 // region Preview
 
 @Preview(showBackground = true)
@@ -158,6 +229,20 @@ private fun DetailLinePreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         DetailLine(label = data.label, value = data.value)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AmountActionButtonPreview(
+    @PreviewParameter(AmountActionPreviewParameterProvider::class) data: AmountActionPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        AmountActionButton(
+            amountText = data.amountText,
+            suggestedAmount = data.suggestedAmount,
+            onAmountChange = {},
+        )
     }
 }
 
