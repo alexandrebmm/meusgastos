@@ -5,6 +5,8 @@ package com.bruthi.aleworld.meusgastos.feature.settings
  * não deve aparecer (já configurado, ainda carregando ou já respondido nesta abertura).
  */
 data class CredentialsSetupUiState(
+    /** Guia "Configurar planilha", exibido antes de tudo quando não há URL do Apps Script. */
+    val spreadsheetGuide: SpreadsheetGuideState? = null,
     val setupDialog: CredentialsSetupDialogState? = null,
     /** true para exibir o aviso de que a planilha já tinha a aba Configurações. */
     val showAlreadyConfigured: Boolean = false,
@@ -36,3 +38,8 @@ data class CredentialsSetupDialogState(
             confirmationMatches &&
             !isSaving
 }
+
+/** Guia "Configurar planilha". [appsScriptCode] é null enquanto o script é lido. */
+data class SpreadsheetGuideState(
+    val appsScriptCode: String? = null,
+)

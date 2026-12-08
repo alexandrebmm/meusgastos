@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
+import com.bruthi.aleworld.meusgastos.feature.settings.AppsScriptUrlDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.LoginDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.PasswordDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.SettingsUiState
@@ -12,7 +13,13 @@ import com.bruthi.aleworld.meusgastos.feature.settings.SettingsUiState
  */
 class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<SettingsUiState> {
     override val values: Sequence<SettingsUiState> = sequenceOf(
-        SettingsUiState(themeMode = ThemeMode.LIGHT, login = "alexandre", hasPassword = true),
+        SettingsUiState(
+            themeMode = ThemeMode.LIGHT,
+            login = "alexandre",
+            hasPassword = true,
+            appsScriptUrl = "https://script.google.com/macros/s/AKfycbMinhaPlanilha/exec",
+            isCustomAppsScriptUrl = true,
+        ),
         SettingsUiState(themeMode = ThemeMode.SYSTEM, login = "", hasPassword = false),
         SettingsUiState(
             themeMode = ThemeMode.DARK,
@@ -42,6 +49,15 @@ class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<Setting
             login = "alexandre",
             hasPassword = false,
             passwordDialog = PasswordDialogState(requiresCurrentPassword = false),
+        ),
+        SettingsUiState(
+            themeMode = ThemeMode.LIGHT,
+            login = "alexandre",
+            hasPassword = true,
+            appsScriptUrl = "https://script.google.com/macros/s/AKfycbPadrao/exec",
+            urlDialog = AppsScriptUrlDialogState(
+                url = "https://script.google.com/macros/s/AKfycbPadrao/exec",
+            ),
         ),
     )
 }

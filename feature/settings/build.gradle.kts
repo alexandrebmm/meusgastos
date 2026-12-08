@@ -25,6 +25,10 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // A pasta apps-script entra como assets: o app lê o Code.gs para copiá-lo ao usuário no
+    // primeiro acesso (sem duplicar o script dentro do projeto Android).
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("apps-script"))
 }
 
 kotlin {

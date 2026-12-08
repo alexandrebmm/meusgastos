@@ -31,7 +31,7 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.HideAmountsP
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SettingsUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePreviewParameterProvider
 
-/** Tela "Configurações": tema do app, login, senha e "Exibir valores". */
+/** Tela "Configurações": tema do app, login, senha, URL do Apps Script e "Exibir valores". */
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
@@ -43,6 +43,11 @@ fun SettingsScreen(
         uiState = uiState,
         onThemeModeChanged = viewModel::onThemeModeChanged,
         onHideAmountsChanged = viewModel::onHideAmountsChanged,
+        onEditUrlClick = viewModel::onEditUrlClick,
+        onUrlDialogValueChange = viewModel::onUrlDialogValueChange,
+        onUrlDialogDismiss = viewModel::onUrlDialogDismiss,
+        onUrlDialogConfirm = viewModel::onUrlDialogConfirm,
+        onUrlDialogRestoreDefault = viewModel::onUrlDialogRestoreDefault,
         onEditLoginClick = viewModel::onEditLoginClick,
         onLoginDialogValueChange = viewModel::onLoginDialogValueChange,
         onLoginDialogDismiss = viewModel::onLoginDialogDismiss,
@@ -67,6 +72,11 @@ internal fun SettingsContent(
     uiState: SettingsUiState,
     onThemeModeChanged: (ThemeMode) -> Unit,
     onHideAmountsChanged: (Boolean) -> Unit,
+    onEditUrlClick: () -> Unit,
+    onUrlDialogValueChange: (String) -> Unit,
+    onUrlDialogDismiss: () -> Unit,
+    onUrlDialogConfirm: () -> Unit,
+    onUrlDialogRestoreDefault: () -> Unit,
     onEditLoginClick: () -> Unit,
     onLoginDialogValueChange: (String) -> Unit,
     onLoginDialogDismiss: () -> Unit,
@@ -104,6 +114,11 @@ internal fun SettingsContent(
                 value = if (uiState.hasPassword) MASKED_PASSWORD else PASSWORD_NOT_DEFINED,
                 onEditClick = onEditPasswordClick,
             )
+            CredentialSetting(
+                label = "URL do Apps Script",
+                value = uiState.appsScriptUrl.ifBlank { URL_NOT_DEFINED },
+                onEditClick = onEditUrlClick,
+            )
             HorizontalDivider()
             ShowAmountsSetting(
                 showAmounts = !uiState.hideAmounts,
@@ -118,6 +133,16 @@ internal fun SettingsContent(
             onLoginChange = onLoginDialogValueChange,
             onDismiss = onLoginDialogDismiss,
             onConfirm = onLoginDialogConfirm,
+        )
+    }
+
+    uiState.urlDialog?.let { state ->
+        ChangeAppsScriptUrlDialog(
+            state = state,
+            onUrlChange = onUrlDialogValueChange,
+            onDismiss = onUrlDialogDismiss,
+            onConfirm = onUrlDialogConfirm,
+            onRestoreDefault = onUrlDialogRestoreDefault,
         )
     }
 
@@ -213,6 +238,9 @@ private const val LOGIN_NOT_DEFINED = "Não definido"
 /** A senha nunca é exibida; só a máscara. */
 private const val MASKED_PASSWORD = "••••••••"
 
+/** Exibido no lugar da URL enquanto não houver nem nas Configurações nem no local.properties. */
+private const val URL_NOT_DEFINED = "Não definida"
+
 /** Exibido no lugar da senha enquanto nenhuma tiver sido salva. */
 private const val PASSWORD_NOT_DEFINED = "Não definida"
 
@@ -228,6 +256,11 @@ private fun SettingsContentPreview(
             uiState = uiState,
             onThemeModeChanged = {},
             onHideAmountsChanged = {},
+            onEditUrlClick = {},
+            onUrlDialogValueChange = {},
+            onUrlDialogDismiss = {},
+            onUrlDialogConfirm = {},
+            onUrlDialogRestoreDefault = {},
             onEditLoginClick = {},
             onLoginDialogValueChange = {},
             onLoginDialogDismiss = {},

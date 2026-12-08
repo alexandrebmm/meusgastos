@@ -13,6 +13,12 @@ data class SettingsUiState(
     val hasPassword: Boolean = false,
     /** "Ocultar valores": esconde os valores exibidos no app (não os campos de digitação). */
     val hideAmounts: Boolean = false,
+    /** URL do Web App em uso (a das Configurações ou a do `local.properties`). */
+    val appsScriptUrl: String = "",
+    /** true se [appsScriptUrl] foi informada nas Configurações. */
+    val isCustomAppsScriptUrl: Boolean = false,
+    /** Popup "URL do Apps Script"; null com o popup fechado. */
+    val urlDialog: AppsScriptUrlDialogState? = null,
     val loginDialog: LoginDialogState? = null,
     val passwordDialog: PasswordDialogState? = null,
 )
@@ -68,4 +74,20 @@ data class PasswordDialogState(
             confirmationMatches &&
             !isCurrentPasswordWrong &&
             !isSaving
+}
+
+/** Popup "URL do Apps Script". */
+data class AppsScriptUrlDialogState(
+    val url: String = "",
+    /** true se a URL atual veio das Configurações (aí "Restaurar padrão" faz sentido). */
+    val isCustom: Boolean = false,
+    /** Script da planilha, para o botão "Copiar script"; null enquanto é lido. */
+    val appsScriptCode: String? = null,
+) {
+    /** Formato do Web App: começa com "https://" e termina em "/exec". */
+    val isValid: Boolean
+        get() = url.trim().let { it.startsWith("https://") && it.endsWith("/exec") }
+
+    /** Só mostra o erro depois que algo foi digitado. */
+    val showError: Boolean get() = url.isNotBlank() && !isValid
 }

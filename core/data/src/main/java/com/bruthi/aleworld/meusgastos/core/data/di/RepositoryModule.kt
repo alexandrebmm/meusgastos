@@ -6,6 +6,7 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepositoryImpl
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -22,6 +23,12 @@ abstract class RepositoryModule {
     abstract fun bindUserPreferencesRepository(
         impl: DataStoreUserPreferencesRepository,
     ): UserPreferencesRepository
+
+    /** A URL das Configurações fica no mesmo DataStore das preferências. */
+    @Binds
+    abstract fun bindAppsScriptUrlProvider(
+        impl: DataStoreUserPreferencesRepository,
+    ): AppsScriptUrlProvider
 
     @Binds
     abstract fun bindCredentialsRepository(impl: RoomCredentialsRepository): CredentialsRepository

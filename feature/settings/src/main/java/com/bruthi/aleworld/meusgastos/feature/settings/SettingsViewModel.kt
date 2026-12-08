@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.repository.ChangeLoginResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ChangePasswordResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,25 +22,35 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val credentialsRepository: CredentialsRepository,
+    private val expenseRepository: ExpenseRepository,
+    private val settingsRequests: SettingsRequests,
+    private val appsScriptCodeLoader: AppsScriptCodeLoader,
 ) : ViewModel() {
 
     private val loginDialog = MutableStateFlow<LoginDialogState?>(null)
     private val passwordDialog = MutableStateFlow<PasswordDialogState?>(null)
+    private val urlDialog = MutableStateFlow<AppsScriptUrlDialogState?>(null)
+
+    /** Os três popups juntos (o combine aceita no máximo 5 fluxos). */
+    private val dialogs = combine(loginDialog, passwordDialog, urlDialog, ::Triple)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         userPreferencesRepository.themeMode,
         credentialsRepository.credentials,
-        loginDialog,
-        passwordDialog,
         userPreferencesRepository.hideAmounts,
-    ) { themeMode, credentials, loginDialogState, passwordDialogState, hideAmounts ->
+        userPreferencesRepository.appsScriptUrl,
+        dialogs,
+    ) { themeMode, credentials, hideAmounts, appsScriptUrl, (login, password, url) ->
         SettingsUiState(
             themeMode = themeMode,
             login = credentials.login,
             hasPassword = credentials.hasPassword,
             hideAmounts = hideAmounts,
-            loginDialog = loginDialogState,
-            passwordDialog = passwordDialogState,
+            appsScriptUrl = appsScriptUrl.url,
+            isCustomAppsScriptUrl = appsScriptUrl.isCustom,
+            loginDialog = login,
+            passwordDialog = password,
+            urlDialog = url,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -54,6 +65,63 @@ class SettingsViewModel @Inject constructor(
     fun onHideAmountsChanged(hide: Boolean) {
         viewModelScope.launch { userPreferencesRepository.setHideAmounts(hide) }
     }
+
+    init {
+        // O guia do primeiro acesso pode pedir para abrir o popup da URL ao chegar aqui.
+        viewModelScope.launch {
+            settingsRequests.openAppsScriptUrlDialog.collect { requested ->
+                if (requested) {
+                    onEditUrlClick()
+                    settingsRequests.consumeAppsScriptUrlDialog()
+                }
+            }
+        }
+    }
+
+    // region URL do Apps Script
+
+    /** Abre o popup já preenchido com a URL em uso e carrega o script para "Copiar script". */
+    fun onEditUrlClick() {
+        val state = uiState.value
+        urlDialog.value = AppsScriptUrlDialogState(
+            url = state.appsScriptUrl,
+            isCustom = state.isCustomAppsScriptUrl,
+        )
+        viewModelScope.launch {
+            val code = appsScriptCodeLoader.load()
+            urlDialog.update { it?.copy(appsScriptCode = code) }
+        }
+    }
+
+    fun onUrlDialogValueChange(url: String) {
+        urlDialog.update { it?.copy(url = url) }
+    }
+
+    fun onUrlDialogDismiss() {
+        urlDialog.value = null
+    }
+
+    /** Salva a URL nas Configurações e sincroniza com a planilha nova. */
+    fun onUrlDialogConfirm() {
+        val state = urlDialog.value ?: return
+        if (!state.isValid) return
+        viewModelScope.launch {
+            userPreferencesRepository.setAppsScriptUrl(state.url)
+            urlDialog.value = null
+            expenseRepository.requestSync()
+        }
+    }
+
+    /** "Restaurar padrão": apaga a URL das Configurações e volta a usar a do local.properties. */
+    fun onUrlDialogRestoreDefault() {
+        viewModelScope.launch {
+            userPreferencesRepository.setAppsScriptUrl(null)
+            urlDialog.value = null
+            expenseRepository.requestSync()
+        }
+    }
+
+    // endregion
 
     // region Login
 

@@ -7,6 +7,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -19,13 +21,7 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideAppsScriptConfig(): AppsScriptConfig = AppsScriptConfig(
-        execUrl = BuildConfig.APPS_SCRIPT_EXEC_URL,
-    )
-
-    @Provides
-    @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(appsScriptConfig: AppsScriptConfig): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -35,8 +31,28 @@ object NetworkModule {
         }
         return OkHttpClient.Builder()
             .followRedirects(true)
+            .addInterceptor(execUrlInterceptor(appsScriptConfig))
             .addInterceptor(logging)
             .build()
+    }
+
+    /**
+     * Troca o endereço de cada requisição pela URL em uso agora ([AppsScriptConfig.execUrl]),
+     * mantendo os parâmetros (ex.: `?token=...&month=...`). Assim, mudar a URL nas
+     * Configurações vale na hora, sem recriar o Retrofit (cuja base URL é fixa).
+     */
+    private fun execUrlInterceptor(appsScriptConfig: AppsScriptConfig) = Interceptor { chain ->
+        val original = chain.request()
+        val target = appsScriptConfig.execUrl.toHttpUrlOrNull()
+            ?: return@Interceptor chain.proceed(original)
+        val url = target.newBuilder().apply {
+            original.url.queryParameterNames.forEach { name ->
+                original.url.queryParameterValues(name).forEach { value ->
+                    addQueryParameter(name, value)
+                }
+            }
+        }.build()
+        chain.proceed(original.newBuilder().url(url).build())
     }
 
     @Provides
@@ -54,14 +70,12 @@ object NetworkModule {
         retrofit.create(AppsScriptApiService::class.java)
 
     /**
-     * [BuildConfig.APPS_SCRIPT_EXEC_URL] é a URL de implantação completa, terminada em
-     * "exec" (formato exibido pelo próprio Apps Script). O Retrofit exige uma base
-     * terminada em "/" com o path relativo ("exec") declarado no [AppsScriptApiService].
+     * Base do Retrofit: só precisa ser uma URL válida terminada em "/", com o path
+     * relativo ("exec") declarado no [AppsScriptApiService]. O endereço real de cada
+     * requisição é definido pelo interceptor (ver [execUrlInterceptor]).
      *
-     * Se ainda não configurada, cai num placeholder sintaticamente válido: o Retrofit
-     * exige uma base URL válida para ser construído, mas o [AppsScriptApiService] nunca
-     * chega a ser chamado nesse caso - o SheetsSyncWorker (em `:core:data`)
-     * verifica [BuildConfig.APPS_SCRIPT_EXEC_URL] em branco antes de sincronizar.
+     * Sem URL no `local.properties`, cai num placeholder sintaticamente válido; quem chama
+     * a API verifica [AppsScriptConfig.isConfigured] antes.
      */
     private fun appsScriptBaseUrl(): String {
         val execUrl = BuildConfig.APPS_SCRIPT_EXEC_URL

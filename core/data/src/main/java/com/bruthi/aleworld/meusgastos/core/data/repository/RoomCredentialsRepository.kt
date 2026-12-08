@@ -147,7 +147,7 @@ class RoomCredentialsRepository @Inject constructor(
         call: suspend () -> CredentialsActionResponse,
     ): CallOutcome {
         if (!appsScriptConfig.isConfigured) {
-            return CallOutcome.Error("A URL do Apps Script não está configurada no local.properties.")
+            return CallOutcome.Error("Informe a URL do Apps Script nas Configurações.")
         }
         return try {
             CallOutcome.Answered(call())

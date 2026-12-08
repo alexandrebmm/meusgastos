@@ -87,7 +87,7 @@ class ExpenseRepositoryImpl @Inject constructor(
     ): SettleReimbursementResult {
         if (!appsScriptConfig.isConfigured) {
             return SettleReimbursementResult.Failure(
-                "A URL do Apps Script não está configurada no local.properties.",
+                "Informe a URL do Apps Script nas Configurações.",
             )
         }
         val password = credentialsDao.get()?.password.orEmpty()

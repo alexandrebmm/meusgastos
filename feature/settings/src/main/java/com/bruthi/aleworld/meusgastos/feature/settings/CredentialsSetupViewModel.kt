@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SetupCredentialsResult
+import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,9 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class CredentialsSetupViewModel @Inject constructor(
     private val credentialsRepository: CredentialsRepository,
+    userPreferencesRepository: UserPreferencesRepository,
+    private val settingsRequests: SettingsRequests,
+    private val appsScriptCodeLoader: AppsScriptCodeLoader,
 ) : ViewModel() {
 
     private val form = MutableStateFlow(CredentialsSetupDialogState())
@@ -31,14 +35,33 @@ class CredentialsSetupViewModel @Inject constructor(
     private val dismissed = MutableStateFlow(false)
     private val showAlreadyConfigured = MutableStateFlow(false)
 
+    /** true depois de "Depois" ou "Já tenho a URL" no guia: não insiste nesta abertura. */
+    private val guideDismissed = MutableStateFlow(false)
+
+    /** Conteúdo do Code.gs (asset), lido uma vez. */
+    private val appsScriptCode = MutableStateFlow<String?>(null)
+
+    /** Sinalizadores juntos (o combine aceita no máximo 5 fluxos). */
+    private val flags = combine(dismissed, showAlreadyConfigured, guideDismissed, ::Triple)
+
+    /**
+     * Ordem do primeiro acesso:
+     * 1. sem URL do Apps Script (nem nas Configurações nem no local.properties): guia
+     *    "Configurar planilha", que copia o script e leva às Configurações para colar a URL;
+     * 2. com a URL e sem senha: popup "Configurar Credenciais".
+     */
     val uiState: StateFlow<CredentialsSetupUiState> = combine(
         credentialsRepository.credentials,
         form,
-        dismissed,
-        showAlreadyConfigured,
-    ) { credentials, formState, isDismissed, alreadyConfigured ->
+        flags,
+        userPreferencesRepository.appsScriptUrl,
+        appsScriptCode,
+    ) { credentials, formState, (isDismissed, alreadyConfigured, isGuideDismissed), appsScriptUrl, code ->
+        val needsGuide = !appsScriptUrl.isConfigured && !isGuideDismissed
+        val needsSetup = !credentials.hasPassword && !isDismissed && appsScriptUrl.isConfigured
         CredentialsSetupUiState(
-            setupDialog = formState.takeIf { !credentials.hasPassword && !isDismissed },
+            spreadsheetGuide = SpreadsheetGuideState(appsScriptCode = code).takeIf { needsGuide },
+            setupDialog = formState.takeIf { needsSetup },
             showAlreadyConfigured = alreadyConfigured,
         )
     }.stateIn(
@@ -47,6 +70,21 @@ class CredentialsSetupViewModel @Inject constructor(
         // Começa sem popup para não piscar antes de o Room responder.
         initialValue = CredentialsSetupUiState(),
     )
+
+    init {
+        viewModelScope.launch { appsScriptCode.value = appsScriptCodeLoader.load() }
+    }
+
+    /** "Já tenho a URL": fecha o guia e pede às Configurações o popup da URL. */
+    fun onGuideOpenUrlSettings() {
+        guideDismissed.value = true
+        settingsRequests.requestAppsScriptUrlDialog()
+    }
+
+    /** "Depois": fecha o guia nesta abertura do app. */
+    fun onGuideDismiss() {
+        guideDismissed.value = true
+    }
 
     fun onLoginChange(value: String) {
         form.update { it.copy(login = value, errorMessage = null) }

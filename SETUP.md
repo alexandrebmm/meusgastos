@@ -17,9 +17,15 @@ App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  �
 - Toda requisição leva, como `token`, a **senha da célula B3 da aba "Configurações"**. A
   única exceção é a configuração inicial, que cria essa aba.
 - Sem a URL do Web App configurada, o app funciona normalmente offline; só a
-  sincronização fica pendente.
+  sincronização fica pendente (e o popup de configuração inicial não aparece).
 
 ## 1. Planilha e Apps Script
+
+> **Pelo app:** se o app for aberto sem nenhuma URL configurada (nem no `local.properties`
+> nem nas Configurações), ele mostra o guia **"Configurar planilha"**: copia o script
+> inteiro para a área de transferência do celular e lista estes mesmos passos. Ao tocar
+> em **"Já tenho a URL"**, ele abre as Configurações com o popup da URL pronto para colar.
+> O script vem do próprio `apps-script/Code.gs`, empacotado no app como asset.
 
 1. **Crie a planilha** no Google Sheets, se ainda não existir.
 2. **Cole o script**: na planilha, `Extensões > Apps Script`. Apague o conteúdo padrão de
@@ -38,17 +44,23 @@ App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  �
 Não é preciso criar abas à mão: as abas de cada mês (ex.: `dezembro/2026`) são criadas a
 partir de uma aba oculta `modelo`, que o próprio script cria na primeira vez.
 
-## 2. `local.properties`
+## 2. URL do Web App
 
-Na raiz do projeto (o arquivo já é ignorado pelo git):
+O app precisa da URL copiada no passo anterior. Ela pode ser informada de duas formas:
 
-```properties
-sdk.dir=C\:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
-APPS_SCRIPT_EXEC_URL=https://script.google.com/macros/s/SEU_ID_AQUI/exec
-```
+- **No app**: em **Configurações > URL do Apps Script**, toque no lápis e cole a URL. Ela
+  fica guardada no aparelho (DataStore) e passa a valer na hora. "Restaurar padrão"
+  apaga essa URL e volta a usar a do `local.properties`. O mesmo popup tem o botão
+  **"Copiar script"**, para pegar o `Code.gs` de novo a qualquer momento.
+- **No `local.properties`** (padrão usado enquanto nada for informado no app), na raiz do
+  projeto (o arquivo já é ignorado pelo git):
 
-Há um modelo em [local.properties.example](local.properties.example). A antiga chave
-`APPS_SCRIPT_SHARED_SECRET` não é mais usada e pode ser apagada.
+  ```properties
+  sdk.dir=C\:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
+  APPS_SCRIPT_EXEC_URL=https://script.google.com/macros/s/SEU_ID_AQUI/exec
+  ```
+
+  Há um modelo em [local.properties.example](local.properties.example).
 
 ## 3. Login e senha
 

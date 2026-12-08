@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -11,6 +12,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,19 +29,27 @@ import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.core.ui.theme.dataprovider.DarkThemePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.CredentialsSetupDialogStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.CredentialsSetupUiStatePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SpreadsheetGuideStatePreviewParameterProvider
 
 /**
  * Popups do primeiro acesso, exibidos por cima de qualquer tela. Deve ser chamado uma vez,
- * na raiz da UI.
+ * na raiz da UI. [onNavigateToSettings] leva à tela de Configurações, onde o popup da URL
+ * do Apps Script abre sozinho (ver [SettingsRequests]).
  */
 @Composable
 fun CredentialsSetupGate(
+    onNavigateToSettings: () -> Unit,
     viewModel: CredentialsSetupViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     CredentialsSetupContent(
         uiState = uiState,
+        onGuideOpenUrlSettings = {
+            viewModel.onGuideOpenUrlSettings()
+            onNavigateToSettings()
+        },
+        onGuideDismiss = viewModel::onGuideDismiss,
         onLoginChange = viewModel::onLoginChange,
         onPasswordChange = viewModel::onPasswordChange,
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
@@ -48,16 +58,28 @@ fun CredentialsSetupGate(
     )
 }
 
-/** Conteúdo sem ViewModel: o popup de configuração e/ou o aviso de "já configurado". */
+/**
+ * Conteúdo sem ViewModel: o guia "Configurar planilha", o popup de configuração e/ou o
+ * aviso de "já configurado".
+ */
 @Composable
 internal fun CredentialsSetupContent(
     uiState: CredentialsSetupUiState,
+    onGuideOpenUrlSettings: () -> Unit,
+    onGuideDismiss: () -> Unit,
     onLoginChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
     onConfirm: () -> Unit,
     onAlreadyConfiguredDismiss: () -> Unit,
 ) {
+    uiState.spreadsheetGuide?.let { guide ->
+        SpreadsheetGuideDialog(
+            state = guide,
+            onOpenUrlSettings = onGuideOpenUrlSettings,
+            onDismiss = onGuideDismiss,
+        )
+    }
     uiState.setupDialog?.let { state ->
         CredentialsSetupDialog(
             state = state,
@@ -71,6 +93,86 @@ internal fun CredentialsSetupContent(
         AlreadyConfiguredDialog(onDismiss = onAlreadyConfiguredDismiss)
     }
 }
+
+/**
+ * Guia "Configurar planilha", para quando ainda não há URL do Apps Script. Ao abrir, copia
+ * o script inteiro (Code.gs) para a área de transferência e explica como criar a planilha,
+ * colar o script e implantá-lo. "Já tenho a URL" leva às Configurações para colar a URL;
+ * "Depois" fecha o guia nesta abertura do app.
+ */
+@Composable
+internal fun SpreadsheetGuideDialog(
+    state: SpreadsheetGuideState,
+    onOpenUrlSettings: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val copyToClipboard = rememberAppsScriptCopier()
+    var copied by rememberSaveable { mutableStateOf(false) }
+
+    fun copyScript() {
+        val code = state.appsScriptCode ?: return
+        copyToClipboard(code) { copied = true }
+    }
+
+    // Copia assim que o script estiver carregado.
+    LaunchedEffect(state.appsScriptCode) { if (!copied) copyScript() }
+
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text("Configurar planilha") },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = when {
+                        state.appsScriptCode == null -> "Carregando o script…"
+                        copied -> "O script do app foi copiado para a área de transferência."
+                        else -> "Toque em \"Copiar script\" para copiar o script do app."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                SpreadsheetGuideSteps.forEachIndexed { index, step ->
+                    Text(
+                        text = "${index + 1}. $step",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                TextButton(
+                    onClick = ::copyScript,
+                    enabled = state.appsScriptCode != null,
+                ) {
+                    Text("Copiar script novamente")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onOpenUrlSettings) { Text("Já tenho a URL") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDismiss) { Text("Depois") }
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+/** Passos do guia, na ordem em que o usuário faz no Google Drive. */
+private val SpreadsheetGuideSteps = listOf(
+    "No Google Drive, crie uma planilha nova (Novo > Planilhas Google).",
+    "Na planilha, abra Extensões > Apps Script.",
+    "Apague todo o conteúdo do arquivo Code.gs e cole o script copiado.",
+    "Salve e clique em Implantar > Nova implantação. Em tipo, escolha \"App da Web\".",
+    "Em \"Executar como\", escolha \"Eu\"; em \"Quem tem acesso\", \"Qualquer pessoa\". " +
+        "Clique em Implantar e autorize o acesso pedido.",
+    "Copie a URL do App da Web (termina em /exec).",
+    "Volte aqui, toque em \"Já tenho a URL\" e cole a URL nas Configurações.",
+)
 
 /**
  * Popup "Configurar Credenciais": Login, Senha e Confirmar senha, só com o botão
@@ -189,6 +291,8 @@ private fun CredentialsSetupContentPreview(
     MeusGastosTheme(dynamicColor = false) {
         CredentialsSetupContent(
             uiState = uiState,
+            onGuideOpenUrlSettings = {},
+            onGuideDismiss = {},
             onLoginChange = {},
             onPasswordChange = {},
             onConfirmPasswordChange = {},
@@ -210,6 +314,20 @@ private fun CredentialsSetupDialogPreview(
             onPasswordChange = {},
             onConfirmPasswordChange = {},
             onConfirm = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SpreadsheetGuideDialogPreview(
+    @PreviewParameter(SpreadsheetGuideStatePreviewParameterProvider::class) state: SpreadsheetGuideState,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        SpreadsheetGuideDialog(
+            state = state,
+            onOpenUrlSettings = {},
+            onDismiss = {},
         )
     }
 }

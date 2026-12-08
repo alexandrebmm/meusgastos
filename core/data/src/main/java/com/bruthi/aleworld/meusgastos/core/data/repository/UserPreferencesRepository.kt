@@ -15,4 +15,10 @@ interface UserPreferencesRepository {
     val hideAmounts: Flow<Boolean>
 
     suspend fun setHideAmounts(hide: Boolean)
+
+    /** URL do Web App em uso (a das Configurações ou, sem ela, a do `local.properties`). */
+    val appsScriptUrl: Flow<AppsScriptUrl>
+
+    /** Guarda a URL informada nas Configurações; null volta a usar a do `local.properties`. */
+    suspend fun setAppsScriptUrl(url: String?)
 }

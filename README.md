@@ -8,6 +8,13 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 
 ## Funcionalidades
 
+**Primeiro acesso**
+- Sem URL do Apps Script, o guia "Configurar planilha" copia o script para a área de
+  transferência, explica como criar a planilha e implantar o script, e leva às
+  Configurações para colar a URL.
+- Com a URL, o popup "Configurar Credenciais" cria a aba "Configurações" da planilha com
+  login e senha.
+
 **Adicionar**
 - Data (padrão: hoje), Valor em euro com máscara de caixa registradora (até € 9.999,99),
   Forma de pagamento, Área, Local e Descrição.
@@ -32,6 +39,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 **Configurações**
 - Tema do app (claro, escuro ou do sistema).
 - Login e senha (alterados também na planilha).
+- URL do Apps Script: o Web App da planilha usada. Guardada no aparelho; sem ela, vale a
+  do `local.properties`. O popup também tem "Copiar script", para criar a planilha depois.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
 
 ## Como funciona a sincronização
@@ -67,16 +76,17 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) |
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos e credenciais, DAOs e migrações |
-| `:core:network` | Retrofit: API do Apps Script e DTOs; URL vinda do `local.properties` |
-| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore) |
+| `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
+| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script) |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, cores de Forma/Área, ícones) |
 | `:feature:add` | Tela "Adicionar" |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Tela "Detalhes" (em breve) |
 | `:feature:settings` | Tela "Configurações" e popup de configuração inicial |
 
-O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs). Ele não faz parte
-do build: é colado manualmente no editor do Apps Script.
+O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
+manualmente no editor do Apps Script. O `:feature:settings` também o empacota como asset,
+para o guia do primeiro acesso copiá-lo para o usuário.
 
 ## Convenções do código
 
