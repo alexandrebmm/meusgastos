@@ -14,8 +14,8 @@ import java.util.Locale
 
 fun Expense.toEntity(): ExpenseEntity = ExpenseEntity(
     date = date.toEpochDay(),
-    amount = amount.toPlainString(),
-    paymentMethod = paymentMethod.name,
+    amount = amount?.toPlainString(),
+    paymentMethod = paymentMethod?.name,
     category = category.name,
     place = place,
     description = description,
@@ -24,11 +24,14 @@ fun Expense.toEntity(): ExpenseEntity = ExpenseEntity(
 fun ExpenseEntity.toDomain(): Expense = Expense(
     id = id,
     date = LocalDate.ofEpochDay(date),
-    amount = BigDecimal(amount),
-    paymentMethod = PaymentMethod.valueOf(paymentMethod),
+    // Linhas sem preço (ex.: ressarcimento) têm amount null ou vazio.
+    amount = amount?.takeIf { it.isNotEmpty() }?.let(::BigDecimal),
+    paymentMethod = paymentMethod?.let { PaymentMethod.valueOf(it) },
     category = ExpenseCategory.valueOf(category),
     place = place,
     description = description,
+    requiresReimbursement = false,
+    reimbursementPerson = null,
 )
 
 /**
@@ -39,8 +42,8 @@ fun ExpenseEntity.toDomain(): Expense = Expense(
  */
 fun ExpenseEntity.toSheetRow(): List<String> = listOf(
     LocalDate.ofEpochDay(date).format(DateTimeFormatter.ofPattern("dd/MMM/yyyy", Locale("pt", "BR"))),
-    amount.replace('.', ','),
-    PaymentMethod.valueOf(paymentMethod).label,
+    amount.orEmpty().replace('.', ','),
+    paymentMethod?.let { PaymentMethod.valueOf(it).label }.orEmpty(),
     ExpenseCategory.valueOf(category).label,
     place,
     description,
@@ -48,8 +51,10 @@ fun ExpenseEntity.toSheetRow(): List<String> = listOf(
 
 /**
  * Converte uma linha lida da planilha numa entidade já marcada como sincronizada.
- * Devolve null (linha ignorada) se a data for inválida ou se a forma de pagamento não
- * for uma das opções do app. Uma área desconhecida vira [ExpenseCategory.OUTRO].
+ * Devolve null (linha ignorada) se a data for inválida ou se a forma de pagamento estiver
+ * preenchida com algo que não seja uma das opções do app. Forma e preço vazios são
+ * aceitos (ex.: linha de ressarcimento) e ficam null. Uma área desconhecida vira
+ * [ExpenseCategory.OUTRO].
  */
 fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
     val parsedDate = try {
@@ -58,9 +63,14 @@ fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
         null
     } ?: return null
 
-    val parsedPaymentMethod = PaymentMethod.entries
-        .firstOrNull { it.label.equals(paymentMethod?.trim(), ignoreCase = true) }
-        ?: return null
+    val paymentMethodLabel = paymentMethod?.trim().orEmpty()
+    val parsedPaymentMethod = if (paymentMethodLabel.isEmpty()) {
+        null
+    } else {
+        PaymentMethod.entries
+            .firstOrNull { it.label.equals(paymentMethodLabel, ignoreCase = true) }
+            ?: return null
+    }
 
     val parsedCategory = ExpenseCategory.entries
         .firstOrNull { it.label.equals(category?.trim(), ignoreCase = true) }
@@ -68,8 +78,10 @@ fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
 
     return ExpenseEntity(
         date = parsedDate.toEpochDay(),
-        amount = BigDecimal.valueOf(amount ?: 0.0).setScale(2, RoundingMode.HALF_UP).toPlainString(),
-        paymentMethod = parsedPaymentMethod.name,
+        amount = amount?.let {
+            BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).toPlainString()
+        },
+        paymentMethod = parsedPaymentMethod?.name,
         category = parsedCategory.name,
         place = place.orEmpty(),
         description = description.orEmpty(),

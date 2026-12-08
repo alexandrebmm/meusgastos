@@ -13,8 +13,8 @@ import androidx.room.PrimaryKey
 data class ExpenseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val date: Long,
-    val amount: String,
-    val paymentMethod: String,
+    val amount: String?,
+    val paymentMethod: String?,
     val category: String,
     val place: String,
     val description: String,

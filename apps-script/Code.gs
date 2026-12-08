@@ -121,8 +121,10 @@ function doPost(e) {
     rows.forEach(function (row) {
       // O app envia o preço como texto ("13,56"); gravamos como número para o formato
       // em euro e a soma do total funcionarem.
+      // Preço vazio (ex.: linha de ressarcimento) fica com a célula vazia, e não € 0,00.
       var values = row.slice();
-      values[1] = parseAmount(values[1]);
+      var amount = parseAmount(values[1]);
+      values[1] = amount === null ? '' : amount;
       sheet.appendRow(values);
       // Formata a linha gravada: vale para linhas novas criadas quando a aba "cresce" e
       // para abas antigas, criadas antes do modelo.
@@ -495,10 +497,12 @@ function parseDate(value) {
 /** Aceita número ou texto como "12,34", "1.234,56" ou "€ 12,34". */
 function parseAmount(value) {
   if (typeof value === 'number') return value;
+  // Vazio vira null: no doPost a célula fica vazia e no doGet o app recebe amount = null.
+  if (value === null || value === undefined || String(value).trim() === '') return null;
   var text = String(value).replace(/[^\d,.-]/g, '');
   if (text.indexOf(',') >= 0) text = text.replace(/\./g, '').replace(',', '.');
   var number = parseFloat(text);
-  return isNaN(number) ? 0 : number;
+  return isNaN(number) ? null : number;
 }
 
 function jsonResponse(obj) {

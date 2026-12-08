@@ -5,6 +5,7 @@ import androidx.work.WorkManager
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import java.math.BigDecimal
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,6 +18,19 @@ class ExpenseRepositoryImpl @Inject constructor(
 
     override suspend fun addExpense(expense: Expense) {
         dao.insert(expense.toEntity())
+        if (expense.requiresReimbursement) {
+            val reimbursementExpense = Expense(
+                date = expense.date,
+                amount = null,
+                paymentMethod = null,
+                category = expense.category,
+                place = "ressarcimento ${expense.reimbursementPerson}",
+                description = expense.place,
+                requiresReimbursement = false,
+                reimbursementPerson = null
+            )
+            dao.insert(reimbursementExpense.toEntity())
+        }
         requestSync(YearMonth.from(expense.date))
     }
 

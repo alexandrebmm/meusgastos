@@ -102,6 +102,8 @@ class AddExpenseViewModel @Inject constructor(
             category = state.category!!,
             place = state.place.trim(),
             description = state.description.trim(),
+            requiresReimbursement = state.requiresReimbursement,
+            reimbursementPerson = state.reimbursementPerson,
         )
 
         viewModelScope.launch {
