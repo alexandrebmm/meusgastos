@@ -34,6 +34,8 @@ class AddExpenseViewModelTest {
 
         override fun observeExpenses(month: YearMonth): Flow<List<Expense>> = flowOf(emptyList())
 
+        override val isSyncing: Flow<Boolean> = flowOf(false)
+
         override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> = flowOf(emptyList())
     }
 

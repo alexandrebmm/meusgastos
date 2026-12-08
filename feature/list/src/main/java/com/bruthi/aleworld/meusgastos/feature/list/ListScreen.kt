@@ -8,9 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,25 +49,35 @@ fun ListScreen(
     ListContent(
         uiState = uiState,
         onMonthSelected = viewModel::onMonthSelected,
+        onSyncClick = viewModel::onSyncClick,
         modifier = modifier,
     )
 }
 
 /**
  * Conteúdo sem ViewModel. O menu de meses (em cima) e o total (embaixo, à direita) ficam
- * fixos; só a lista de gastos rola.
+ * fixos; só a lista de gastos rola. O botão da barra superior força a sincronização do
+ * mês exibido; enquanto ela roda, o botão vira um indicador de progresso.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ListContent(
     uiState: ListUiState,
     onMonthSelected: (YearMonth) -> Unit,
+    onSyncClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var monthMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Listagem do mês") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Listagem do mês") },
+                actions = {
+                    SyncAction(isSyncing = uiState.isSyncing, onClick = onSyncClick)
+                },
+            )
+        },
         bottomBar = { TotalBar(total = uiState.total.toEuroLabel()) },
         modifier = modifier,
     ) { paddingValues ->
@@ -111,6 +127,31 @@ internal fun ListContent(
     }
 }
 
+/**
+ * Botão de sincronizar da barra superior. Enquanto a sincronização roda, mostra um
+ * indicador de progresso no lugar do ícone (e o botão fica desativado).
+ */
+@Composable
+internal fun SyncAction(
+    isSyncing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, enabled = !isSyncing, modifier = modifier) {
+        if (isSyncing) {
+            CircularProgressIndicator(
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(20.dp),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Filled.Refresh,
+                contentDescription = "Sincronizar com a planilha",
+            )
+        }
+    }
+}
+
 /** Barra fixa embaixo com o total do mês, alinhado à direita. */
 @Composable
 internal fun TotalBar(
@@ -142,7 +183,18 @@ private fun ListContentPreview(
         ListContent(
             uiState = uiState,
             onMonthSelected = {},
+            onSyncClick = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SyncActionPreview(
+    @PreviewParameter(ListUiStatePreviewParameterProvider::class) uiState: ListUiState,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        SyncAction(isSyncing = uiState.isSyncing, onClick = {})
     }
 }
 

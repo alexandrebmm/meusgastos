@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
@@ -35,6 +36,10 @@ class ExpenseRepositoryImpl @Inject constructor(
         }
         requestSync(YearMonth.from(expense.date))
     }
+
+    override val isSyncing: Flow<Boolean> =
+        workManager.getWorkInfosForUniqueWorkFlow(SheetsSyncWorker.WORK_NAME)
+            .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
 
     override fun observeExpenses(month: YearMonth): Flow<List<Expense>> =
         dao.observeBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay())

@@ -15,6 +15,12 @@ interface ExpenseRepository {
     /** Gastos de [month] guardados no celular, por data. Atualiza sozinho a cada mudança. */
     fun observeExpenses(month: YearMonth): Flow<List<Expense>>
 
+    /**
+     * true enquanto a sincronização com a planilha estiver rodando de fato (não conta
+     * quando está só agendada, esperando internet).
+     */
+    val isSyncing: Flow<Boolean>
+
     /** Meses com pelo menos um gasto no celular, do mais recente para o mais antigo. */
     fun observeMonthsWithExpenses(): Flow<List<YearMonth>>
 

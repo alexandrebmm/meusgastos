@@ -10,6 +10,8 @@ data class ListUiState(
     /** Só os meses com gastos no celular, do mais recente para o mais antigo. */
     val months: List<YearMonth> = emptyList(),
     val expenses: List<Expense> = emptyList(),
+    /** true enquanto a sincronização com a planilha está rodando. */
+    val isSyncing: Boolean = false,
 ) {
     /** Soma dos preços do mês; linhas sem preço (ex.: ressarcimento) não contam. */
     val total: BigDecimal get() = expenses.total()

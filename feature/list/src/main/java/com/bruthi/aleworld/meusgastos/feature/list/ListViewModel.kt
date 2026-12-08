@@ -40,11 +40,13 @@ class ListViewModel @Inject constructor(
         selectedMonth,
         monthsWithExpenses,
         selectedMonth.flatMapLatest { expenseRepository.observeExpenses(it) },
-    ) { month, months, expenses ->
+        expenseRepository.isSyncing,
+    ) { month, months, expenses, syncing ->
         ListUiState(
             selectedMonth = month,
             months = months,
             expenses = expenses,
+            isSyncing = syncing,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -54,6 +56,11 @@ class ListViewModel @Inject constructor(
 
     init {
         expenseRepository.requestSync(YearMonth.now())
+    }
+
+    /** Botão de sincronizar da barra superior: atualiza o mês exibido. */
+    fun onSyncClick() {
+        expenseRepository.requestSync(uiState.value.selectedMonth)
     }
 
     fun onMonthSelected(month: YearMonth) {
