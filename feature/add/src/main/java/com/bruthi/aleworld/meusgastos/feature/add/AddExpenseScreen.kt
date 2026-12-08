@@ -43,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.component.DatePickerField
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown

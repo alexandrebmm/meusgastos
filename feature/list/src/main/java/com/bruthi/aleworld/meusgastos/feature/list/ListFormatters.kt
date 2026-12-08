@@ -11,14 +11,14 @@ import java.util.Locale
 private val PtBr = Locale("pt", "BR")
 
 private val MonthFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", PtBr)
-private val DateFormatter = DateTimeFormatter.ofPattern("dd/MMM/yyyy", PtBr)
+private val DayFormatter = DateTimeFormatter.ofPattern("dd, EEEE", PtBr)
 
 /** "Dezembro de 2026". */
 fun YearMonth.toMonthLabel(): String =
     format(MonthFormatter).replaceFirstChar { it.titlecase(PtBr) }
 
-/** "08/dez/2026" (sem o ponto que algumas versões do Android põem na abreviação). */
-fun LocalDate.toDateLabel(): String = format(DateFormatter).replace(".", "")
+/** "08, terça-feira": só o dia do mês e o dia da semana (o mês já está no menu). */
+fun LocalDate.toDayLabel(): String = format(DayFormatter)
 
 /** "€ 1.234,56", no mesmo formato da planilha. */
 fun BigDecimal.toEuroLabel(): String {

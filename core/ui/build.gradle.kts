@@ -31,6 +31,9 @@ kotlin {
 }
 
 dependencies {
+    // Cores de Forma e Área (ver o pacote core.ui.color) dependem dos enums do modelo.
+    api(project(":core:model"))
+
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.ui.graphics)

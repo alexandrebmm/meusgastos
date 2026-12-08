@@ -49,6 +49,11 @@ class ListUiStateTest {
     }
 
     @Test
+    fun `dia do mes seguido do dia da semana`() {
+        assertEquals("08, terça-feira", LocalDate.of(2026, 12, 8).toDayLabel())
+    }
+
+    @Test
     fun `nome do mes em pt-BR com inicial maiuscula`() {
         assertEquals("Dezembro de 2026", december.toMonthLabel())
     }

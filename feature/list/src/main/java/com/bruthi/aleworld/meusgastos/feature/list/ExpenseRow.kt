@@ -5,34 +5,45 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
+import com.bruthi.aleworld.meusgastos.core.ui.color.colors
+import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColorTagPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColorTagPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpensePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewParameterProvider
 
 /**
- * Um gasto da lista:
+ * Um gasto da lista, em duas linhas:
  *
  * ```
- * 08/dez/2026                 € 12,50
- * Forma: Revolut   Área: Alimentação
- * Local: Pingo Doce
- * Descrição: compras da semana
+ * 08, terça-feira                    [ActivoBank] [Lazer]
+ * 📍 Padaria       📄 Pães doces                  € 8,23
  * ```
  *
- * Campos vazios (ex.: preço e forma da linha de ressarcimento) aparecem como "—".
+ * Forma e Área usam as mesmas cores da planilha. Sem forma (ex.: linha de ressarcimento),
+ * só a Área aparece; sem descrição, só o local; sem preço, "—".
  */
 @Composable
 internal fun ExpenseRow(
@@ -41,52 +52,101 @@ internal fun ExpenseRow(
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = expense.date.toDateLabel(),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = expense.amount?.toEuroLabel() ?: EMPTY_VALUE,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
             Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = labeled("Forma", expense.paymentMethod?.label),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = expense.date.toDayLabel(),
+                    style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    text = labeled("Área", expense.category.label),
-                    style = MaterialTheme.typography.bodyMedium,
+                expense.paymentMethod?.let { method ->
+                    ColorTag(label = method.label, colors = method.colors())
+                }
+                ColorTag(label = expense.category.label, colors = expense.category.colors())
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                IconText(
+                    icon = Icons.Filled.LocationOn,
+                    contentDescription = "Local",
+                    text = expense.place,
                     modifier = Modifier.weight(1f),
+                )
+                if (expense.description.isNotBlank()) {
+                    IconText(
+                        icon = ExpenseIcons.Description,
+                        contentDescription = "Descrição",
+                        text = expense.description,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(
+                    text = expense.amount?.toEuroLabel() ?: EMPTY_VALUE,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
                 )
             }
-            Text(
-                text = labeled("Local", expense.place),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = labeled("Descrição", expense.description),
-                style = MaterialTheme.typography.bodyMedium,
-            )
         }
     }
 }
 
-/** "Rótulo: valor", com o rótulo em negrito; valor vazio vira [EMPTY_VALUE]. */
-private fun labeled(label: String, value: String?): AnnotatedString = buildAnnotatedString {
-    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$label: ") }
-    append(value?.takeIf { it.isNotBlank() } ?: EMPTY_VALUE)
+/** Etiqueta pequena com as cores de uma Forma ou Área. */
+@Composable
+internal fun ColorTag(
+    label: String,
+    colors: FieldColors,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = colors.container,
+        contentColor = colors.content,
+        shape = RoundedCornerShape(4.dp),
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+        )
+    }
+}
+
+/** Ícone pequeno seguido do texto em uma linha (cortado com "…" se não couber). */
+@Composable
+internal fun IconText(
+    icon: ImageVector,
+    contentDescription: String,
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = text.ifBlank { EMPTY_VALUE },
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 private const val EMPTY_VALUE = "—"
@@ -100,6 +160,30 @@ private fun ExpenseRowPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         ExpenseRow(expense = expense)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ColorTagPreview(
+    @PreviewParameter(ColorTagPreviewParameterProvider::class) data: ColorTagPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ColorTag(label = data.label, colors = data.colors)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun IconTextPreview(
+    @PreviewParameter(IconTextPreviewParameterProvider::class) data: IconTextPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        IconText(
+            icon = data.icon,
+            contentDescription = data.contentDescription,
+            text = data.text,
+        )
     }
 }
 
