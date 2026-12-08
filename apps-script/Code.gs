@@ -39,6 +39,13 @@ var INITIAL_ROW_COUNT = 10;
 // Colunas centralizadas horizontalmente: A-D (Data, Preço, Forma, Área).
 var CENTERED_COLUMN_COUNT = 4;
 
+// Larguras (em pixels) das colunas Local (E) e Descrição (F) no modelo: a largura padrão
+// do Google Sheets (100 px) com 50% e 75% a mais. As demais colunas ficam no padrão.
+var LOCAL_COLUMN = 5;
+var DESCRIPTION_COLUMN = 6;
+var LOCAL_COLUMN_WIDTH = 150;
+var DESCRIPTION_COLUMN_WIDTH = 175;
+
 // Formatação condicional da coluna Forma (C), da linha 3 para baixo. As cores são as da
 // paleta padrão do Google Planilhas.
 var PAYMENT_METHOD_COLORS = [
@@ -354,6 +361,17 @@ function findSheetByMonth(spreadsheet, month) {
  * Cria a aba do mês copiando a aba modelo (formatação, células mescladas e fórmula
  * incluídas) e a coloca como primeira aba da planilha.
  */
+/**
+ * Para rodar uma vez, à mão, no editor do Apps Script: aplica as larguras de Local e
+ * Descrição na aba "modelo" que já existe (abas criadas antes dessa mudança). Só afeta os
+ * próximos meses; as abas de meses já criadas ficam como estão. Pode ser rodada de novo
+ * sem problema: as larguras são fixas, não acumulam.
+ */
+function ajustarLargurasDoModelo() {
+  var template = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TEMPLATE_SHEET_NAME);
+  if (template) applyColumnWidths(template);
+}
+
 function createMonthSheet(spreadsheet, month) {
   var template = spreadsheet.getSheetByName(TEMPLATE_SHEET_NAME) || createTemplateSheet(spreadsheet);
 
@@ -429,8 +447,16 @@ function createTemplateSheet(spreadsheet) {
   applyColorRules(sheet, 'C3:C', PAYMENT_METHOD_COLORS);
   applyColorRules(sheet, 'D3:D', CATEGORY_COLORS);
 
+  applyColumnWidths(sheet);
+
   sheet.hideSheet();
   return sheet;
+}
+
+/** Local (E) 50% e Descrição (F) 75% mais largas que o padrão. */
+function applyColumnWidths(sheet) {
+  sheet.setColumnWidth(LOCAL_COLUMN, LOCAL_COLUMN_WIDTH);
+  sheet.setColumnWidth(DESCRIPTION_COLUMN, DESCRIPTION_COLUMN_WIDTH);
 }
 
 /** Estilo padrão das células: Arial, fundo branco, texto preto, centralizado verticalmente. */
