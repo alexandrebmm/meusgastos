@@ -1,9 +1,12 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -90,7 +93,7 @@ fun AddExpenseScreen(
  * Conteúdo da tela, sem ViewModel: recebe o estado e devolve as ações por callbacks.
  * Separado da [AddExpenseScreen] para poder ser exibido nos previews.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun AddExpenseContent(
     uiState: AddExpenseUiState,
@@ -135,11 +138,18 @@ internal fun AddExpenseContent(
         // LazyColumn: cada campo é um item, e a tela rola quando o conteúdo não cabe
         // (ex.: teclado aberto ou telas pequenas). O estado dos campos fica no ViewModel,
         // então nada se perde quando um item sai da área visível.
+        //
+        // Com o app desenhando de ponta a ponta (edge-to-edge), o teclado não encolhe a
+        // janela: o imePadding encolhe a lista para acima do teclado, e assim dá para rolar
+        // até o fim (botão Salvar). O consumeWindowInsets evita somar de novo o espaço que
+        // a barra superior e a barra de navegação do app já ocupam.
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

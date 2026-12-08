@@ -1,12 +1,16 @@
 package com.bruthi.aleworld.meusgastos
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +29,8 @@ class MainActivity : ComponentActivity() {
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // O app desenha atrás das barras do sistema; cada tela cuida dos próprios espaços.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             // O tema escolhido em Configurações é aplicado assim que muda.
@@ -34,6 +40,23 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+
+            // Ícones da barra de status e de navegação (relógio, bateria...) sempre legíveis:
+            // claros no tema escuro e escuros no tema claro, de acordo com o tema do APP
+            // (que pode ser diferente do tema do sistema).
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        lightScrim = Color.TRANSPARENT,
+                        darkScrim = Color.TRANSPARENT,
+                    ) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        lightScrim = LightNavigationScrim,
+                        darkScrim = DarkNavigationScrim,
+                    ) { darkTheme },
+                )
+                onDispose {}
             }
 
             MeusGastosTheme(darkTheme = darkTheme) {
@@ -47,3 +70,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** Véu da barra de navegação por botões (o mesmo padrão do androidx.activity). */
+private val LightNavigationScrim = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DarkNavigationScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
