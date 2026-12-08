@@ -9,17 +9,20 @@
 // Aba Configurações. A linha 1 tem os títulos (fundo preto, letra branca, negrito):
 //   A1 "Login"    | A2 login do usuário
 //   B1 "Password" | B2 senha usada para autorizar o app (pode ser alterada à mão)
-//   C1 "Áreas"    | C2, C3, ... uma Área por linha
-//   D1 "Cor"      | D2, D3, ... cor de fundo da Área da mesma linha, em hexadecimal (#rrggbb)
-// A cor da letra de cada Área não é guardada: é branco ou preto, o que contrastar mais
-// com o fundo. Sem cor em D (ou com uma cor inválida), vale DEFAULT_CATEGORY_BACKGROUND.
+//   C1 "Áreas"        | C2, C3, ... uma Área por linha
+//   D1 "Cor"          | D2, D3, ... cor de fundo da Área da mesma linha (#rrggbb)
+//   E1 "Cor da letra" | E2, E3, ... cor da letra da Área da mesma linha (#ffffff ou #000000)
+// Sem cor em D (ou com uma cor inválida), vale DEFAULT_CATEGORY_BACKGROUND. Sem cor em E,
+// a letra é branca ou preta, o que contrastar mais com o fundo.
 var CONFIG_SHEET_NAME = 'Configurações';
-var CONFIG_HEADERS = ['Login', 'Password', 'Áreas', 'Cor'];
+var CONFIG_HEADERS = ['Login', 'Password', 'Áreas', 'Cor', 'Cor da letra'];
 var CONFIG_LOGIN_CELL = 'A2';
 var CONFIG_PASSWORD_CELL = 'B2';
 var CONFIG_FIRST_DATA_ROW = 2;
 var CONFIG_CATEGORY_NAME_COLUMN = 3;   // C
 var CONFIG_CATEGORY_COLOR_COLUMN = 4;  // D
+var CONFIG_CATEGORY_FONT_COLOR_COLUMN = 5;  // E
+var CONFIG_CATEGORY_COLUMN_COUNT = 3;  // C, D e E
 var CONFIG_CATEGORIES_RANGE = 'C2:C';  // usado pela lista suspensa da coluna Área
 var DEFAULT_CATEGORY_BACKGROUND = '#b7b7b7';
 
@@ -81,26 +84,26 @@ var PAYMENT_METHOD_COLORS = [
   { text: 'Revolut', background: '#b7b7b7' }                        // cinza-escuro 1
 ];
 
-// Áreas iniciais, gravadas nas colunas C/D da aba Configurações quando ainda não há
+// Áreas iniciais, gravadas nas colunas C/D/E da aba Configurações quando ainda não há
 // nenhuma. Daí em diante, a lista (e as cores da formatação condicional da coluna Área)
-// vem sempre de lá. Só o fundo é guardado; a letra é calculada (contrastingFontColor).
+// vem sempre de lá. Cores vivas e letra branca, salvo quando indicado.
 var DEFAULT_CATEGORY_COLORS = [
-  { text: 'Alimentação', background: '#3d85c6' }, // azul-escuro 1
-  { text: 'Comunicação', background: '#660000' }, // vermelho-escuro 3
-  { text: 'Documentos', background: '#783f04' },  // laranja-escuro 3
-  { text: 'Educação', background: '#38761d' },    // verde-escuro 2
-  { text: 'Escritório', background: '#134f5c' },  // ciano-escuro 2
-  { text: 'Lanche', background: '#cc0000' },      // vermelho-escuro 1
-  { text: 'Lazer', background: '#00be00' },
-  { text: 'Moradia', background: '#7f6000' },     // amarelo-escuro 3
-  { text: 'Objetos', background: '#6f7e1f' },
-  { text: 'Outro', background: '#ff9900' },       // laranja
-  { text: 'Presente', background: '#00ffff' },    // ciano
-  { text: 'Previdência', background: '#674ea7' }, // roxo-escuro 1
-  { text: 'Saúde', background: '#cc4125' },       // vermelho-cereja-claro 1
-  { text: 'Transporte', background: '#073763' },  // azul-escuro 3
-  { text: 'Vestuário', background: '#666666' },   // cinza-escuro 3
-  { text: 'Viagem', background: '#ff00ff' }       // magenta
+  { text: 'Alimentação', background: '#3d85c6', fontColor: '#ffffff' }, // azul-escuro 1
+  { text: 'Comunicação', background: '#660000', fontColor: '#ffffff' }, // vermelho-escuro 3
+  { text: 'Documentos', background: '#783f04', fontColor: '#ffffff' },  // laranja-escuro 3
+  { text: 'Educação', background: '#38761d', fontColor: '#ffffff' },    // verde-escuro 2
+  { text: 'Escritório', background: '#134f5c', fontColor: '#ffffff' },  // ciano, letra preta-escuro 2
+  { text: 'Lanche', background: '#cc0000', fontColor: '#ffffff' },      // vermelho-escuro 1
+  { text: 'Lazer', background: '#00be00', fontColor: '#ffffff' },
+  { text: 'Moradia', background: '#7f6000', fontColor: '#ffffff' },     // amarelo-escuro 3
+  { text: 'Objetos', background: '#6f7e1f', fontColor: '#ffffff' },
+  { text: 'Outro', background: '#ff9900', fontColor: '#ffffff' },       // laranja
+  { text: 'Presente', background: '#00ffff', fontColor: '#000000' },    // ciano, letra preta
+  { text: 'Previdência', background: '#674ea7', fontColor: '#ffffff' }, // roxo-escuro 1
+  { text: 'Saúde', background: '#cc4125', fontColor: '#ffffff' },       // vermelho-cereja-claro 1
+  { text: 'Transporte', background: '#073763', fontColor: '#ffffff' },  // azul-escuro 3
+  { text: 'Vestuário', background: '#666666', fontColor: '#ffffff' },   // cinza-escuro 3
+  { text: 'Viagem', background: '#ff00ff', fontColor: '#ffffff' }       // magenta
 ];
 
 /**
@@ -259,14 +262,40 @@ function createConfigSheet() {
  */
 function getConfigSheet(spreadsheet) {
   var sheet = spreadsheet.getSheetByName(CONFIG_SHEET_NAME);
-  if (sheet) migrateLegacyConfigSheet(spreadsheet, sheet);
+  if (sheet) {
+    migrateLegacyConfigSheet(spreadsheet, sheet);
+    ensureConfigHeaders(sheet);
+  }
   return sheet;
+}
+
+/**
+ * Garante os títulos da linha 1 (fundo preto, letra branca, negrito). Uma aba criada antes
+ * da coluna "Cor da letra" ganha o título em E1; as Áreas dela ficam com a letra calculada
+ * até serem gravadas de novo.
+ */
+function ensureConfigHeaders(sheet) {
+  var headers = sheet.getRange(1, 1, 1, CONFIG_HEADERS.length);
+  var current = headers.getValues()[0];
+  var complete = CONFIG_HEADERS.every(function (title, index) {
+    return String(current[index]).trim() === title;
+  });
+  if (complete) return;
+  styleConfigHeaders(headers.setValues([CONFIG_HEADERS]));
+}
+
+/** Títulos da aba Configurações: fundo preto, letra branca, negrito. */
+function styleConfigHeaders(range) {
+  range
+    .setBackground('#000000')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold');
 }
 
 /**
  * Garante a aba Configurações no formato atual. Se ainda não existir, cria com os
  * títulos na linha 1, A2/B2 vazios (em formato de texto, para que uma senha só com
- * números não vire número) e as Áreas iniciais em C/D.
+ * números não vire número) e as Áreas iniciais em C/D/E.
  */
 function ensureConfigSheet(spreadsheet) {
   var sheet = getConfigSheet(spreadsheet);
@@ -279,15 +308,11 @@ function ensureConfigSheet(spreadsheet) {
 
 /**
  * Escreve a aba inteira: títulos (fundo preto, letra branca, negrito), login em A2,
- * senha em B2 e as Áreas em C/D a partir da linha 2.
+ * senha em B2 e as Áreas em C/D/E a partir da linha 2.
  */
 function writeConfigSheet(sheet, login, password, categories) {
   sheet.clear();
-  sheet.getRange(1, 1, 1, CONFIG_HEADERS.length)
-    .setValues([CONFIG_HEADERS])
-    .setBackground('#000000')
-    .setFontColor('#ffffff')
-    .setFontWeight('bold');
+  styleConfigHeaders(sheet.getRange(1, 1, 1, CONFIG_HEADERS.length).setValues([CONFIG_HEADERS]));
   sheet.setFrozenRows(1);
   sheet.getRange(CONFIG_LOGIN_CELL).setNumberFormat('@').setValue(login);
   sheet.getRange(CONFIG_PASSWORD_CELL).setNumberFormat('@').setValue(password);
@@ -473,7 +498,7 @@ function passwordForLogin(login) {
 // region Áreas
 
 /**
- * Áreas das colunas C/D da aba Configurações, na ordem das linhas:
+ * Áreas das colunas C/D/E da aba Configurações, na ordem das linhas:
  *   [{ name: "Alimentação", background: "#3d85c6", fontColor: "#ffffff" }, ...]
  * Linhas sem nome são ignoradas, assim como nomes repetidos. Se não houver nenhuma Área
  * (ex.: colunas apagadas à mão), grava as Áreas iniciais e as devolve.
@@ -487,18 +512,19 @@ function readCategories() {
   var seen = {};
   var lastRow = sheet.getLastRow();
   if (lastRow >= CONFIG_FIRST_DATA_ROW) {
-    sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, lastRow - 1, 2).getValues()
-      .forEach(function (row) {
-        var name = String(row[0]).trim();
-        if (!name || seen[name.toLowerCase()]) return;
-        seen[name.toLowerCase()] = true;
-        var background = normalizeHexColor(row[1]) || DEFAULT_CATEGORY_BACKGROUND;
-        categories.push({
-          name: name,
-          background: background,
-          fontColor: contrastingFontColor(background)
-        });
+    sheet.getRange(
+      CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, lastRow - 1, CONFIG_CATEGORY_COLUMN_COUNT
+    ).getValues().forEach(function (row) {
+      var name = String(row[0]).trim();
+      if (!name || seen[name.toLowerCase()]) return;
+      seen[name.toLowerCase()] = true;
+      var background = normalizeHexColor(row[1]) || DEFAULT_CATEGORY_BACKGROUND;
+      categories.push({
+        name: name,
+        background: background,
+        fontColor: normalizeHexColor(row[2]) || contrastingFontColor(background)
       });
+    });
   }
   if (categories.length > 0) return categories;
 
@@ -508,19 +534,23 @@ function readCategories() {
 }
 
 /**
- * Escreve as Áreas nas colunas C/D da aba Configurações (a partir da linha 2), apagando
+ * Escreve as Áreas nas colunas C/D/E da aba Configurações (a partir da linha 2), apagando
  * as que estavam lá. Cada nome fica pintado com as suas cores, como uma legenda.
  */
 function writeCategories(sheet, categories) {
   var lastRow = Math.max(sheet.getLastRow(), CONFIG_FIRST_DATA_ROW);
-  sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, lastRow - 1, 2).clear();
+  sheet.getRange(
+    CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, lastRow - 1, CONFIG_CATEGORY_COLUMN_COUNT
+  ).clear();
   if (categories.length === 0) return;
 
-  var names = sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, categories.length, 1);
-  var colors = sheet.getRange(CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_COLOR_COLUMN, categories.length, 1);
-  names.setValues(categories.map(function (category) { return [category.name]; }));
-  colors.setNumberFormat('@');
-  colors.setValues(categories.map(function (category) { return [category.background]; }));
+  var range = sheet.getRange(
+    CONFIG_FIRST_DATA_ROW, CONFIG_CATEGORY_NAME_COLUMN, categories.length, CONFIG_CATEGORY_COLUMN_COUNT
+  );
+  range.setNumberFormat('@');
+  range.setValues(categories.map(function (category) {
+    return [category.name, category.background, category.fontColor];
+  }));
   paintCategoryNames(sheet, categories);
 }
 
@@ -533,14 +563,15 @@ function paintCategoryNames(sheet, categories) {
 }
 
 /**
- * POST { action: 'setCategories', token, categories: [{ name, background }] }.
+ * POST { action: 'setCategories', token, categories: [{ name, background, fontColor }] }.
  *
  * Substitui a lista inteira de Áreas (adicionar, remover ou mudar a cor é sempre mandar a
- * lista nova). Recusa nomes vazios ou repetidos e cores fora do formato "#rrggbb". Se
+ * lista nova). Recusa nomes vazios ou repetidos e fundos fora do formato "#rrggbb" (sem
+ * cor da letra válida, ela é calculada). Se
  * alguma Área removida ainda aparecer em uma aba de mês, devolve
  * ERROR_CODE_CATEGORY_IN_USE (com a lista em "inUse") e não altera nada.
  *
- * Depois de gravar as colunas C/D, atualiza as cores da coluna Área do modelo e de todas
+ * Depois de gravar as colunas C/D/E, atualiza as cores da coluna Área do modelo e de todas
  * as abas dos meses (a lista suspensa já lê a coluna C e se atualiza sozinha).
  */
 function setCategories(rawCategories) {
@@ -560,7 +591,8 @@ function setCategories(rawCategories) {
       return jsonResponse({ ok: false, error: 'Área repetida: ' + name });
     }
     seen[name.toLowerCase()] = true;
-    categories.push({ name: name, background: background, fontColor: contrastingFontColor(background) });
+    var fontColor = normalizeHexColor(list[i].fontColor) || contrastingFontColor(background);
+    categories.push({ name: name, background: background, fontColor: fontColor });
   }
   if (categories.length === 0) {
     return jsonResponse({ ok: false, error: 'a lista de Áreas não pode ficar vazia' });
@@ -587,7 +619,7 @@ function setCategories(rawCategories) {
 
 /**
  * Gatilho simples do Google Planilhas: roda sozinho a cada edição feita à mão. Quando a
- * edição é nas Áreas (colunas C/D da aba Configurações), repinta os nomes e refaz as cores
+ * edição é nas Áreas (colunas C/D/E da aba Configurações), repinta os nomes e refaz as cores
  * da coluna Área no modelo e nas abas dos meses. A lista suspensa não precisa: ela lê a
  * coluna C diretamente.
  */
@@ -595,7 +627,7 @@ function onEdit(e) {
   if (!e || !e.range) return;
   var range = e.range;
   if (range.getSheet().getName() !== CONFIG_SHEET_NAME) return;
-  var touchesCategories = range.getColumn() <= CONFIG_CATEGORY_COLOR_COLUMN &&
+  var touchesCategories = range.getColumn() <= CONFIG_CATEGORY_FONT_COLOR_COLUMN &&
     range.getLastColumn() >= CONFIG_CATEGORY_NAME_COLUMN &&
     range.getLastRow() >= CONFIG_FIRST_DATA_ROW;
   if (!touchesCategories) return;
@@ -696,7 +728,7 @@ function defaultCategories() {
     return {
       name: color.text,
       background: color.background,
-      fontColor: contrastingFontColor(color.background)
+      fontColor: color.fontColor || contrastingFontColor(color.background)
     };
   });
 }
@@ -718,7 +750,8 @@ function parseLegacyCategories(text) {
     if (!name || seen[name.toLowerCase()]) return;
     seen[name.toLowerCase()] = true;
     var background = normalizeHexColor(parts[1]) || DEFAULT_CATEGORY_BACKGROUND;
-    categories.push({ name: name, background: background, fontColor: contrastingFontColor(background) });
+    var fontColor = normalizeHexColor(parts[2]) || contrastingFontColor(background);
+    categories.push({ name: name, background: background, fontColor: fontColor });
   });
   return categories;
 }
@@ -731,8 +764,8 @@ function normalizeHexColor(value) {
 
 /**
  * Branco ou preto para a letra sobre o fundo [background] ("#rrggbb"), pelo brilho
- * percebido (fórmula YIQ): fundos claros (brilho >= 150) ficam com letra preta. A mesma
- * regra é usada no app.
+ * percebido (fórmula YIQ): fundos claros (brilho >= 150) ficam com letra preta. Usado
+ * quando a coluna E está vazia; a mesma regra é a sugestão inicial no app.
  */
 function contrastingFontColor(background) {
   var hex = background.replace('#', '');

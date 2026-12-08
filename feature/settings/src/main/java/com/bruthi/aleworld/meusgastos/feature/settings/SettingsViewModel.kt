@@ -11,7 +11,8 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
-import com.bruthi.aleworld.meusgastos.core.model.contrastingContentColor
+import com.bruthi.aleworld.meusgastos.core.model.parseHexColor
+import com.bruthi.aleworld.meusgastos.core.model.toHexColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -310,8 +311,24 @@ class SettingsViewModel @Inject constructor(
         addCategoryDialog.update { it?.copy(name = name, errorMessage = null) }
     }
 
+    /** Cor tocada na paleta: vira o fundo e preenche o "Código do fundo". */
     fun onAddCategoryColorSelect(color: Long) {
-        addCategoryDialog.update { it?.copy(backgroundColor = color, errorMessage = null) }
+        addCategoryDialog.update {
+            it?.copy(backgroundColor = color, hexText = color.toHexColor(), errorMessage = null)
+        }
+    }
+
+    /** Código digitado: o fundo só muda quando o código é válido ("#rrggbb"). */
+    fun onAddCategoryHexChange(text: String) {
+        val trimmed = text.trim().take(MAX_HEX_LENGTH)
+        addCategoryDialog.update {
+            it?.copy(hexText = trimmed, backgroundColor = parseHexColor(trimmed), errorMessage = null)
+        }
+    }
+
+    /** Cor da letra escolhida (branca ou preta); passa a valer no lugar da automática. */
+    fun onAddCategoryContentColorSelect(color: Long) {
+        addCategoryDialog.update { it?.copy(contentColor = color, errorMessage = null) }
     }
 
     /** Não fecha enquanto a Área está sendo gravada. */
@@ -324,13 +341,14 @@ class SettingsViewModel @Inject constructor(
     fun onAddCategoryConfirm() {
         val state = addCategoryDialog.value ?: return
         val background = state.backgroundColor ?: return
+        val content = state.effectiveContentColor ?: return
         if (!state.canConfirm) return
         addCategoryDialog.update { it?.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
             val result = categoryRepository.addCategory(
                 name = state.name.trim(),
                 backgroundColor = background,
-                contentColor = contrastingContentColor(background),
+                contentColor = content,
             )
             when (result) {
                 CategoryChangeResult.Success -> addCategoryDialog.value = null
@@ -353,3 +371,6 @@ class SettingsViewModel @Inject constructor(
 
     // endregion
 }
+
+/** Tamanho máximo do código do fundo: "#" e seis dígitos. */
+private const val MAX_HEX_LENGTH = 7

@@ -157,7 +157,7 @@ private val DEFAULT_CATEGORIES_4_5 = listOf(
     Triple("Lazer", 0xFF00BE00, 0xFFFFFFFF),
     Triple("Moradia", 0xFF7F6000, 0xFFFFFFFF),
     Triple("Objetos", 0xFF6F7E1F, 0xFFFFFFFF),
-    Triple("Outro", 0xFFFF9900, 0xFF000000),
+    Triple("Outro", 0xFFFF9900, 0xFFFFFFFF),
     Triple("Presente", 0xFF00FFFF, 0xFF000000),
     Triple("Previdência", 0xFF674EA7, 0xFFFFFFFF),
     Triple("Saúde", 0xFFCC4125, 0xFFFFFFFF),

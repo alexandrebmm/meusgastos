@@ -6,9 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -17,9 +17,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,37 +39,50 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.contrastingContentColor
 import com.bruthi.aleworld.meusgastos.core.model.toHexColor
+import com.bruthi.aleworld.meusgastos.core.ui.color.CATEGORY_PALETTE_COLUMNS
 import com.bruthi.aleworld.meusgastos.core.ui.color.CategoryPalette
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTagDefaults
 import com.bruthi.aleworld.meusgastos.core.ui.component.ImeAwareAlertDialog
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.AddCategoryDialogStatePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ColorPalettePreviewData
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ColorPalettePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ColorSwatchPreviewData
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ColorSwatchPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ContentColorSelectorPreviewData
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ContentColorSelectorPreviewParameterProvider
 
 /**
- * Popup "Nova Área": nome, cor de fundo (paleta [CategoryPalette]) e uma prévia da
- * etiqueta. A cor da letra é calculada (branco ou preto). "Adicionar" só fica ativo com
- * nome válido e cor escolhida, e vira "Salvando…" enquanto a Área é gravada na planilha.
+ * Popup "Nova Área", de cima para baixo:
+ * - Nome;
+ * - Cor de fundo: a paleta do Google Planilhas ([CategoryPalette], 80 cores) ou o código
+ *   hexadecimal digitado em "Código do fundo" (os dois ficam sincronizados);
+ * - Cor da letra: branca ou preta (de início, a que mais contrasta com o fundo);
+ * - Prévia da etiqueta, com o nome e as cores escolhidas.
+ *
+ * "Adicionar" só fica ativo com nome e fundo válidos, e vira "Salvando…" enquanto a Área é
+ * gravada na planilha.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddCategoryDialog(
     state: AddCategoryDialogState,
     onNameChange: (String) -> Unit,
     onColorSelect: (Long) -> Unit,
+    onHexChange: (String) -> Unit,
+    onContentColorSelect: (Long) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Popup que fica acima do teclado (o campo Nome abre o teclado).
+    // Popup que fica acima do teclado (os campos Nome e Código abrem o teclado).
     ImeAwareAlertDialog(
         onDismissRequest = { if (!state.isSaving) onDismiss() },
         title = { Text("Nova Área") },
@@ -73,6 +90,12 @@ internal fun AddCategoryDialog(
             // Lidos aqui dentro: o popup é outra janela, com foco e teclado próprios.
             val focusManager = LocalFocusManager.current
             val keyboardController = LocalSoftwareKeyboardController.current
+            val hideKeyboard = KeyboardActions(
+                onDone = {
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                },
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -88,29 +111,41 @@ internal fun AddCategoryDialog(
                         capitalization = KeyboardCapitalization.Sentences,
                         imeAction = ImeAction.Done,
                     ),
-                    // "Confirmar" do teclado só fecha o teclado: falta escolher a cor.
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            keyboardController?.hide()
-                            focusManager.clearFocus()
-                        },
-                    ),
+                    // "Confirmar" do teclado só fecha o teclado: falta escolher as cores.
+                    keyboardActions = hideKeyboard,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                Text(text = "Cor", style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CategoryPalette.forEach { color ->
-                        ColorSwatch(
-                            color = color,
-                            selected = color == state.backgroundColor,
-                            onClick = { onColorSelect(color) },
-                        )
-                    }
-                }
+
+                Text(text = "Cor de fundo", style = MaterialTheme.typography.labelLarge)
+                ColorPalette(
+                    selected = state.backgroundColor,
+                    onColorSelect = onColorSelect,
+                )
+                OutlinedTextField(
+                    value = state.hexText,
+                    onValueChange = onHexChange,
+                    label = { Text("Código do fundo") },
+                    placeholder = { Text("#3d85c6") },
+                    singleLine = true,
+                    isError = state.hexError != null,
+                    supportingText = state.hexError?.let { { Text(it) } },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        keyboardType = KeyboardType.Ascii,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = hideKeyboard,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Text(text = "Cor da letra", style = MaterialTheme.typography.labelLarge)
+                ContentColorSelector(
+                    selected = state.effectiveContentColor,
+                    onSelect = onContentColorSelect,
+                )
+
                 val background = state.backgroundColor
-                val content = state.contentColor
+                val content = state.effectiveContentColor
                 if (background != null && content != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -150,8 +185,39 @@ internal fun AddCategoryDialog(
 }
 
 /**
- * Bolinha de cor da paleta. A escolhida ganha borda e um ✓ na cor de letra que contrasta
- * com o fundo.
+ * Grade da paleta, em linhas de [CATEGORY_PALETTE_COLUMNS] cores como no Google Planilhas.
+ * As bolinhas dividem a largura disponível, então a grade cabe em qualquer tela.
+ */
+@Composable
+internal fun ColorPalette(
+    selected: Long?,
+    onColorSelect: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(SWATCH_SPACING),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        CategoryPalette.chunked(CATEGORY_PALETTE_COLUMNS).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(SWATCH_SPACING)) {
+                row.forEach { color ->
+                    ColorSwatch(
+                        color = color,
+                        selected = color == selected,
+                        onClick = { onColorSelect(color) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bolinha de cor da paleta. Todas têm um contorno fino (para o branco e os tons claros
+ * aparecerem); a escolhida ganha contorno grosso e um ✓ na cor que contrasta com o fundo.
  */
 @Composable
 internal fun ColorSwatch(
@@ -160,14 +226,17 @@ internal fun ColorSwatch(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val borderColor = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(SWATCH_SIZE)
             .clip(CircleShape)
             .background(Color(color))
-            .border(width = 3.dp, color = borderColor, shape = CircleShape)
+            .border(width = if (selected) 2.dp else 1.dp, color = borderColor, shape = CircleShape)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
                 this.selected = selected
@@ -179,13 +248,38 @@ internal fun ColorSwatch(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
                 tint = Color(contrastingContentColor(color)),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }
 }
 
-private val SWATCH_SIZE = 36.dp
+/** Escolha da cor da letra: "Branca" ou "Preta"; nada marcado enquanto não há fundo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ContentColorSelector(
+    selected: Long?,
+    onSelect: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val options = listOf(
+        CATEGORY_WHITE_CONTENT to "Branca",
+        CATEGORY_BLACK_CONTENT to "Preta",
+    )
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (color, label) ->
+            SegmentedButton(
+                selected = color == selected,
+                onClick = { onSelect(color) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+            ) {
+                Text(label)
+            }
+        }
+    }
+}
+
+private val SWATCH_SPACING = 4.dp
 
 /** Texto da prévia enquanto o nome está vazio. */
 private const val PREVIEW_PLACEHOLDER_NAME = "Nova Área"
@@ -202,9 +296,21 @@ private fun AddCategoryDialogPreview(
             state = state,
             onNameChange = {},
             onColorSelect = {},
+            onHexChange = {},
+            onContentColorSelect = {},
             onConfirm = {},
             onDismiss = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ColorPalettePreview(
+    @PreviewParameter(ColorPalettePreviewParameterProvider::class) data: ColorPalettePreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ColorPalette(selected = data.selected, onColorSelect = {})
     }
 }
 
@@ -214,7 +320,23 @@ private fun ColorSwatchPreview(
     @PreviewParameter(ColorSwatchPreviewParameterProvider::class) data: ColorSwatchPreviewData,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        ColorSwatch(color = data.color, selected = data.selected, onClick = {})
+        ColorSwatch(
+            color = data.color,
+            selected = data.selected,
+            onClick = {},
+            modifier = Modifier.size(36.dp),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ContentColorSelectorPreview(
+    @PreviewParameter(ContentColorSelectorPreviewParameterProvider::class)
+    data: ContentColorSelectorPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ContentColorSelector(selected = data.selected, onSelect = {})
     }
 }
 

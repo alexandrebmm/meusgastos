@@ -44,10 +44,12 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Login e senha (alterados também na planilha).
 - URL do Apps Script: o Web App da planilha usada. Guardada no aparelho; sem ela, vale a
   do `local.properties`. O popup também tem "Copiar script", para criar a planilha depois.
-- Áreas: lista das Áreas, com a cor de cada uma. "Nova Área" pede nome e cor (a cor da
-  letra é calculada); a lixeira remove uma Área, desde que nenhum gasto a use. As Áreas
-  ficam na aba "Configurações" da planilha (colunas C e D), que manda na lista: adicionar e
-  remover precisam de internet, e a sincronização traz o que for editado à mão.
+- Áreas: lista das Áreas, com a cor de cada uma. "Nova Área" pede o nome, a cor de fundo
+  (paleta de 80 cores do Google Planilhas ou código hexadecimal) e a cor da letra (branca
+  ou preta), com prévia da etiqueta; a lixeira remove uma Área, desde que nenhum gasto a
+  use. As Áreas ficam na aba "Configurações" da planilha (colunas C, D e E), que manda na
+  lista: adicionar e remover precisam de internet, e a sincronização traz o que for
+  editado à mão.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
 
 ## Como funciona a sincronização
@@ -56,7 +58,7 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 2. O `SheetsSyncWorker` (WorkManager) envia os pendentes num único POST; o script grava
    cada um no fim da aba do mês (`dezembro/2026`), criando a aba a partir do modelo se
    preciso.
-3. Depois, lê as Áreas das colunas C/D da aba "Configurações" e substitui a tabela de Áreas
+3. Depois, lê as Áreas das colunas C/D/E da aba "Configurações" e substitui a tabela de Áreas
    do Room.
 4. Por fim, lê a aba do mês e substitui, no Room, os gastos já sincronizados daquele mês.
    Os pendentes nunca são apagados.

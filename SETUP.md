@@ -73,6 +73,7 @@ letra branca, negrito):
 | B | `Password` | B2: a senha usada para autorizar o app |
 | C | `Áreas` | uma Área por linha (C2, C3, ...) |
 | D | `Cor` | a cor de fundo da Área da mesma linha, em hexadecimal (`#3d85c6`) |
+| E | `Cor da letra` | a cor da letra da Área da mesma linha (`#ffffff` ou `#000000`) |
 
 - **Planilha nova (sem a aba):** ao abrir o app pela primeira vez, aparece o popup
   "Configurar Credenciais". Ao confirmar, o script cria a aba com o login e a senha
@@ -86,22 +87,25 @@ letra branca, negrito):
   Áreas em B4) são convertidas sozinhas para este formato na primeira chamada do app,
   mantendo login, senha e Áreas.
 
-### Áreas (colunas C e D)
+### Áreas (colunas C, D e E)
 
 - A planilha manda na lista: o app adiciona e remove Áreas por **Configurações > Áreas**
-  (gravando nas colunas C/D) e, a cada sincronização, troca a lista do celular pela da
+  (gravando nas colunas C/D/E) e, a cada sincronização, troca a lista do celular pela da
   planilha.
-- Só a cor de fundo é guardada. A cor da letra é calculada (branco ou preto, pelo brilho
-  do fundo), igual no script e no app. Sem cor em D (ou com uma cor inválida), o fundo é
-  cinza.
+- No app, "Nova Área" oferece a paleta do Google Planilhas (80 cores) ou o código
+  hexadecimal do fundo, e a cor da letra (branca ou preta, com a de maior contraste
+  sugerida).
+- Sem cor em D (ou com uma cor inválida), o fundo é cinza. Sem cor em E, a letra é branca
+  ou preta, a que contrastar mais com o fundo (mesma regra no script e no app). Uma aba
+  criada antes da coluna E ganha o título `Cor da letra` sozinha.
 - Cada nome da coluna C fica pintado com as suas cores, como uma legenda.
 - A coluna Área do `modelo` e das abas dos meses tem uma **lista suspensa** que lê
   `Configurações!C2:C`: uma Área acrescentada à mão aparece no menu na hora.
 - As **cores** da coluna Área vêm da formatação condicional (uma regra por Área), que o
   script refaz ao mudar as Áreas pelo app e, via o gatilho simples `onEdit`, sempre que
-  as colunas C/D forem editadas à mão. As cores das "fichas" do menu suspenso não podem
+  as colunas C/D/E forem editadas à mão. As cores das "fichas" do menu suspenso não podem
   ser definidas por script.
-- Se as colunas C/D ficarem vazias, o script grava as Áreas iniciais na próxima leitura.
+- Se as colunas C/D/E ficarem vazias, o script grava as Áreas iniciais na próxima leitura.
 - Uma Área usada em algum gasto (no celular ou em qualquer aba de mês) não pode ser
   removida pelo app.
 

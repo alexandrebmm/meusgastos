@@ -4,8 +4,9 @@ package com.bruthi.aleworld.meusgastos.core.network.dto
 const val ERROR_CODE_CATEGORY_IN_USE = "CATEGORY_IN_USE"
 
 /**
- * Uma Área da aba Configurações: nome (coluna C) e cor de fundo (coluna D), em "#rrggbb".
- * [fontColor] é calculada pelo script a partir do fundo; ao enviar, é ignorada.
+ * Uma Área da aba Configurações: nome (coluna C), cor de fundo (coluna D) e cor da letra
+ * (coluna E), em "#rrggbb". Sem cor da letra na planilha, o script calcula a de maior
+ * contraste com o fundo.
  */
 data class RemoteCategory(
     val name: String?,
@@ -20,7 +21,7 @@ data class GetCategoriesRequest(
 )
 
 /**
- * POST que substitui a lista inteira de Áreas nas colunas C/D (adicionar ou remover é
+ * POST que substitui a lista inteira de Áreas nas colunas C/D/E (adicionar ou remover é
  * sempre mandar a lista nova). [token] é a senha da célula B2.
  */
 data class SetCategoriesRequest(

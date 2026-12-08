@@ -7,8 +7,8 @@ package com.bruthi.aleworld.meusgastos.core.model
  *
  * [name] é o texto exibido no app e gravado na coluna Área da planilha; também é o que o
  * banco local guarda em cada gasto. As cores são ARGB (0xFFRRGGBB): [backgroundColor] é o
- * fundo (coluna D da aba Configurações) e [contentColor] a cor da letra, calculada a
- * partir do fundo ([contrastingContentColor]), as mesmas da formatação da planilha.
+ * fundo (coluna D da aba Configurações) e [contentColor] a cor da letra (coluna E, branca
+ * ou preta), as mesmas da formatação da planilha.
  */
 data class ExpenseCategory(
     val name: String,
@@ -47,8 +47,9 @@ fun Long.toHexColor(): String = "#" + (this and 0xFFFFFF).toString(16).padStart(
 
 /**
  * Branco ou preto para a letra sobre [background], pelo brilho percebido (fórmula YIQ):
- * fundos claros (brilho >= [LIGHT_BACKGROUND_BRIGHTNESS]) ficam com letra preta. É a mesma
- * regra do Apps Script (`contrastingFontColor`), já que a planilha só guarda o fundo.
+ * fundos claros (brilho >= [LIGHT_BACKGROUND_BRIGHTNESS]) ficam com letra preta. É a
+ * sugestão inicial ao criar uma Área e a mesma regra do Apps Script (`contrastingFontColor`)
+ * para Áreas sem cor da letra na planilha.
  */
 fun contrastingContentColor(background: Long): Long {
     val red = (background shr 16) and 0xFF

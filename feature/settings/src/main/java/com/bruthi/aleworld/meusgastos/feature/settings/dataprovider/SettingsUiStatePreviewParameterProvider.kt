@@ -76,7 +76,11 @@ class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<Setting
             hasPassword = true,
             categories = DefaultCategories.all,
             categoriesDialog = CategoriesDialogState(),
-            addCategoryDialog = AddCategoryDialogState(name = "Pets", backgroundColor = 0xFF8E7CC3),
+            addCategoryDialog = AddCategoryDialogState(
+                name = "Pets",
+                backgroundColor = 0xFF8E7CC3,
+                hexText = "#8e7cc3",
+            ),
         ),
     )
 }
