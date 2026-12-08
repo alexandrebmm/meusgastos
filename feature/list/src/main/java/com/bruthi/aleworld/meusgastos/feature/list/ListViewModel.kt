@@ -106,6 +106,7 @@ class ListViewModel @Inject constructor(
     /** "Limpar": desmarca tudo no popup (ainda precisa de "Aplicar"). */
     fun onFilterClear() {
         filterDialog.update { it?.let { ExpenseFilter() } }
+        onFilterApply()
     }
 
     fun onFilterDismiss() {
