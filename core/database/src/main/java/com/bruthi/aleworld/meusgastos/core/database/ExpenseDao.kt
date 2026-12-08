@@ -19,19 +19,27 @@ abstract class ExpenseDao {
     abstract fun observeAll(): Flow<List<ExpenseEntity>>
 
     /**
-     * Gastos com data (epoch-day) entre [fromDay] e [toDay], na ordem em que aparecem na
-     * planilha: por data e, no mesmo dia, por ordem de inclusão.
+     * Gastos do período entre [fromDay] e [toDay] (epoch-day), por data e, no mesmo dia,
+     * por ordem de inclusão. Um ressarcimento ligado a um gasto ([ExpenseEntity.reimbursementOfId])
+     * conta como do mês do gasto original e vem sempre logo abaixo dele, qualquer que seja
+     * a sua própria data.
      */
-    @Query("SELECT * FROM expenses WHERE date BETWEEN :fromDay AND :toDay ORDER BY date ASC, id ASC")
+    @Query(
+        "SELECT e.* FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id " +
+            "WHERE COALESCE(p.date, e.date) BETWEEN :fromDay AND :toDay " +
+            "ORDER BY COALESCE(p.date, e.date) ASC, COALESCE(p.id, e.id) ASC, e.id ASC",
+    )
     abstract fun observeBetween(fromDay: Long, toDay: Long): Flow<List<ExpenseEntity>>
 
     /**
-     * Meses ("yyyy-MM") que têm pelo menos um gasto, do mais recente para o mais antigo.
-     * [ExpenseEntity.date] é epoch-day, por isso a conversão para segundos (* 86400).
+     * Meses ("yyyy-MM") que têm pelo menos um gasto, do mais recente para o mais antigo. O
+     * ressarcimento ligado conta no mês do gasto original. [ExpenseEntity.date] é
+     * epoch-day, por isso a conversão para segundos (* 86400).
      */
     @Query(
-        "SELECT DISTINCT strftime('%Y-%m', date * 86400, 'unixepoch') AS month " +
-            "FROM expenses ORDER BY month DESC",
+        "SELECT DISTINCT strftime('%Y-%m', COALESCE(p.date, e.date) * 86400, 'unixepoch') AS month " +
+            "FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id " +
+            "ORDER BY month DESC",
     )
     abstract fun observeMonthsWithExpenses(): Flow<List<String>>
 
@@ -51,18 +59,42 @@ abstract class ExpenseDao {
     @Query("UPDATE expenses SET synced = 1 WHERE id = :id")
     abstract suspend fun markAsSynced(id: Long)
 
-    /** Apaga os gastos já sincronizados com data (epoch-day) entre [fromDay] e [toDay]. */
-    @Query("DELETE FROM expenses WHERE synced = 1 AND date BETWEEN :fromDay AND :toDay")
+    /**
+     * Apaga os ressarcimentos já sincronizados ligados a gastos sincronizados do período
+     * (mesmo que a data do ressarcimento seja de outro mês).
+     */
+    @Query(
+        "DELETE FROM expenses WHERE synced = 1 AND reimbursementOfId IN (" +
+            "SELECT id FROM expenses WHERE synced = 1 AND date BETWEEN :fromDay AND :toDay)",
+    )
+    abstract suspend fun deleteSyncedReimbursementsOfPeriod(fromDay: Long, toDay: Long)
+
+    /** Apaga os gastos já sincronizados, não ligados, com data entre [fromDay] e [toDay]. */
+    @Query(
+        "DELETE FROM expenses WHERE synced = 1 AND reimbursementOfId IS NULL " +
+            "AND date BETWEEN :fromDay AND :toDay",
+    )
     abstract suspend fun deleteSyncedBetween(fromDay: Long, toDay: Long)
 
     /**
      * Substitui os gastos já sincronizados de um período (um mês) pelo conteúdo atual da
      * aba correspondente da planilha, numa única transação. Gastos ainda não enviados
      * (`synced = 0`) e gastos de outros meses nunca são apagados aqui.
+     *
+     * [fromSheet] vem na ordem da aba: cada linha de ressarcimento é ligada ao último gasto
+     * comum inserido antes dela (o imediatamente acima na planilha).
      */
     @Transaction
-    open suspend fun replaceSyncedBetween(fromDay: Long, toDay: Long, fromSheet: List<ExpenseEntity>) {
+    open suspend fun replaceSyncedBetween(fromDay: Long, toDay: Long, fromSheet: List<SyncedRow>) {
+        deleteSyncedReimbursementsOfPeriod(fromDay, toDay)
         deleteSyncedBetween(fromDay, toDay)
-        insertAll(fromSheet)
+        var lastOriginalId: Long? = null
+        fromSheet.forEach { row ->
+            if (row.isReimbursement) {
+                insert(row.entity.copy(reimbursementOfId = lastOriginalId))
+            } else {
+                lastOriginalId = insert(row.entity)
+            }
+        }
     }
 }

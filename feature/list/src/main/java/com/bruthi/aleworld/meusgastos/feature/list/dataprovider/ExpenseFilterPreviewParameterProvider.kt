@@ -5,7 +5,7 @@ import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
 
-/** Nada marcado, só Áreas marcadas e Formas e Áreas marcadas. */
+/** Nada marcado, só Áreas marcadas, Formas e Áreas marcadas e "Ver ressarcimentos". */
 class ExpenseFilterPreviewParameterProvider : PreviewParameterProvider<ExpenseFilter> {
     override val values: Sequence<ExpenseFilter> = sequenceOf(
         ExpenseFilter(),
@@ -14,5 +14,6 @@ class ExpenseFilterPreviewParameterProvider : PreviewParameterProvider<ExpenseFi
             paymentMethods = setOf(PaymentMethod.ACTIVOBANK, PaymentMethod.REVOLUT),
             categories = setOf(ExpenseCategory.ALIMENTACAO),
         ),
+        ExpenseFilter(showReimbursements = true),
     )
 }

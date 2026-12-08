@@ -3,19 +3,30 @@ package com.bruthi.aleworld.meusgastos.feature.list
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 
 /**
- * Filtro da lista por Forma e/ou Área. Conjunto vazio = sem filtro naquele campo. Com os
- * dois preenchidos, o gasto precisa atender aos dois (ex.: Revolut E Lazer); dentro de
- * um mesmo campo, basta ser um dos escolhidos (ex.: Revolut OU ActivoBank).
+ * Filtro da lista por Forma e/ou Área, e a opção "Ver ressarcimentos".
+ *
+ * - Forma/Área: conjunto vazio = sem filtro naquele campo. Com os dois preenchidos, o
+ *   gasto precisa atender aos dois (ex.: Revolut E Lazer); dentro de um mesmo campo, basta
+ *   ser um dos escolhidos (ex.: Revolut OU ActivoBank).
+ * - [showReimbursements]: só as linhas de ressarcimento, cada uma com o gasto
+ *   imediatamente acima dela (o gasto original). Com Forma/Área marcadas, ficam os pares
+ *   cujo gasto original atende ao filtro.
  */
 data class ExpenseFilter(
     val paymentMethods: Set<PaymentMethod> = emptySet(),
     val categories: Set<ExpenseCategory> = emptySet(),
+    val showReimbursements: Boolean = false,
 ) {
-    val isActive: Boolean get() = paymentMethods.isNotEmpty() || categories.isNotEmpty()
+    val isActive: Boolean
+        get() = paymentMethods.isNotEmpty() || categories.isNotEmpty() || showReimbursements
 
-    /** Gastos sem forma (ex.: ressarcimento) ficam de fora quando há filtro de Forma. */
+    /**
+     * Só Forma e Área. Gastos sem forma (ex.: ressarcimento pendente) ficam de fora quando
+     * há filtro de Forma.
+     */
     fun matches(expense: Expense): Boolean =
         (paymentMethods.isEmpty() || expense.paymentMethod in paymentMethods) &&
             (categories.isEmpty() || expense.category in categories)
@@ -26,5 +37,33 @@ data class ExpenseFilter(
     fun toggle(category: ExpenseCategory): ExpenseFilter =
         copy(categories = categories.toggle(category))
 
+    fun toggleShowReimbursements(): ExpenseFilter = copy(showReimbursements = !showReimbursements)
+
     private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
+}
+
+/**
+ * Linha de ressarcimento: o Local começa com "ressarcimento" (ex.: "ressarcimento Thiago"),
+ * já ressarcida ou não. Na lista ela vem sempre logo abaixo do gasto original (ver o
+ * ExpenseDao), por isso o "imediatamente acima" é o gasto que a originou.
+ */
+val Expense.isReimbursement: Boolean
+    get() = isReimbursementPlace(place)
+
+/** Aplica [expenseFilter] à lista do mês (na ordem da tela), mantendo essa ordem. */
+fun List<Expense>.applyFilter(expenseFilter: ExpenseFilter): List<Expense> {
+    if (!expenseFilter.showReimbursements) return filter { expenseFilter.matches(it) }
+
+    val keptIndexes = sortedSetOf<Int>()
+    forEachIndexed { index, expense ->
+        if (!expense.isReimbursement) return@forEachIndexed
+        // O gasto original é o imediatamente acima; se não houver, vale o próprio ressarcimento.
+        val originalIndex = (index - 1).takeIf { it >= 0 && !this[it].isReimbursement }
+        val anchor = originalIndex?.let { this[it] } ?: expense
+        if (expenseFilter.matches(anchor)) {
+            originalIndex?.let(keptIndexes::add)
+            keptIndexes.add(index)
+        }
+    }
+    return keptIndexes.map { this[it] }
 }

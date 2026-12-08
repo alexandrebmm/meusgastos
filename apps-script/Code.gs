@@ -334,24 +334,23 @@ function changeLogin(newLogin) {
 
 /**
  * POST { action: 'settleReimbursement', token, month, date (yyyy-MM-dd), category, place,
- * description, amount ("12,34"), paymentMethod, newDate ("08/dez/2026"), newMonth }.
+ * description, amount ("12,34"), paymentMethod, newDate ("08/dez/2026") }.
  *
  * Procura, na aba de month, a primeira linha de ressarcimento (Preço e Forma vazios) com
  * a mesma Data, Área, Local e Descrição, e preenche Data (a de hoje, newDate), Preço (em
- * euro) e Forma. Se newMonth for outro mês, a linha sai da aba antiga e vai para o fim da
- * aba de newMonth (criada se preciso). Se não achar a linha, devolve
- * ERROR_CODE_NOT_FOUND e não altera nada.
+ * euro) e Forma. A linha fica onde está (logo abaixo do gasto original), mesmo que a
+ * nova data seja de outro mês: é a posição que liga o ressarcimento ao gasto. Se não
+ * achar a linha, devolve ERROR_CODE_NOT_FOUND e não altera nada.
  */
 function settleReimbursement(data) {
   var month = String(data.month || '').trim().toLowerCase();
-  var newMonth = String(data.newMonth || '').trim().toLowerCase();
   var newDate = String(data.newDate || '').trim();
   var amount = parseAmount(data.amount);
   var paymentMethod = String(data.paymentMethod || '').trim();
-  if (!month || !newMonth || !newDate || amount === null || !paymentMethod) {
+  if (!month || !newDate || amount === null || !paymentMethod) {
     return jsonResponse({
       ok: false,
-      error: 'campos month, newMonth, newDate, amount e paymentMethod são obrigatórios'
+      error: 'campos month, newDate, amount e paymentMethod são obrigatórios'
     });
   }
 
@@ -376,17 +375,9 @@ function settleReimbursement(data) {
       if (String(row[5]).trim() !== String(data.description || '').trim()) continue;
 
       var rowNumber = HEADER_ROWS + 1 + i;
-      if (newMonth === month) {
-        // Mesmo mês: atualiza a linha onde ela está (Data, Preço e Forma são A, B e C).
-        sheet.getRange(rowNumber, 1, 1, 3).setValues([[newDate, amount, paymentMethod]]);
-        sheet.getRange(rowNumber, 2).setNumberFormat(EURO_FORMAT);
-      } else {
-        // Outro mês: a linha muda de aba, mantendo Área, Local, Descrição e Companhia.
-        var fullRow = sheet.getRange(rowNumber, 1, 1, COLUMN_COUNT).getValues()[0];
-        var movedRow = [newDate, amount, paymentMethod].concat(fullRow.slice(3));
-        appendFormattedRow(getOrCreateMonthSheet(spreadsheet, newMonth), movedRow);
-        sheet.deleteRow(rowNumber);
-      }
+      // Atualiza a linha onde ela está (Data, Preço e Forma são A, B e C).
+      sheet.getRange(rowNumber, 1, 1, 3).setValues([[newDate, amount, paymentMethod]]);
+      sheet.getRange(rowNumber, 2).setNumberFormat(EURO_FORMAT);
       return jsonResponse({ ok: true });
     }
   }

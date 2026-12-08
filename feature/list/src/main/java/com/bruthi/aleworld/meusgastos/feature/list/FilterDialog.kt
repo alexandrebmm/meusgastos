@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -18,7 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -32,9 +37,9 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColoredFilterChi
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseFilterPreviewParameterProvider
 
 /**
- * Popup "Filtrar": todas as Formas e Áreas como opções marcáveis (várias de cada vez).
- * Nada marcado num campo = sem filtro naquele campo. "Limpar" desmarca tudo, "Cancelar"
- * descarta as mudanças e "Aplicar" filtra a lista.
+ * Popup "Filtrar": "Ver ressarcimentos" e todas as Formas e Áreas como opções marcáveis
+ * (várias de cada vez). Nada marcado num campo = sem filtro naquele campo. "Limpar"
+ * desmarca tudo, "Cancelar" descarta as mudanças e "Aplicar" filtra a lista.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,6 +47,7 @@ internal fun FilterDialog(
     filter: ExpenseFilter,
     onPaymentMethodToggle: (PaymentMethod) -> Unit,
     onCategoryToggle: (ExpenseCategory) -> Unit,
+    onShowReimbursementsToggle: () -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
     onApply: () -> Unit,
@@ -55,6 +61,20 @@ internal fun FilterDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
+                // A linha inteira é clicável, não só a caixinha.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = filter.showReimbursements,
+                            role = Role.Checkbox,
+                            onValueChange = { onShowReimbursementsToggle() },
+                        ),
+                ) {
+                    Checkbox(checked = filter.showReimbursements, onCheckedChange = null)
+                    Text("Ver ressarcimentos", style = MaterialTheme.typography.bodyLarge)
+                }
                 Text("Forma", style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PaymentMethod.entries.forEach { method ->
@@ -131,6 +151,7 @@ private fun FilterDialogPreview(
             filter = filter,
             onPaymentMethodToggle = {},
             onCategoryToggle = {},
+            onShowReimbursementsToggle = {},
             onClear = {},
             onDismiss = {},
             onApply = {},

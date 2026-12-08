@@ -99,6 +99,10 @@ class ListViewModel @Inject constructor(
         filterDialog.update { it?.toggle(category) }
     }
 
+    fun onFilterShowReimbursementsToggle() {
+        filterDialog.update { it?.toggleShowReimbursements() }
+    }
+
     /** "Limpar": desmarca tudo no popup (ainda precisa de "Aplicar"). */
     fun onFilterClear() {
         filterDialog.update { it?.let { ExpenseFilter() } }

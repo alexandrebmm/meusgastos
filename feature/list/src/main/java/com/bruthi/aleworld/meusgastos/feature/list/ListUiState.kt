@@ -21,7 +21,7 @@ data class ListUiState(
     val detail: ExpenseDetailState? = null,
 ) {
     /** Gastos exibidos: os do mês que passam pelo [filter]. */
-    val visibleExpenses: List<Expense> get() = expenses.filter { filter.matches(it) }
+    val visibleExpenses: List<Expense> get() = expenses.applyFilter(filter)
 
     /** Soma dos preços do mês inteiro (sem filtro); linhas sem preço não contam. */
     val total: BigDecimal get() = expenses.total()

@@ -89,6 +89,28 @@ class ListUiStateTest {
     }
 
     @Test
+    fun `ver ressarcimentos mostra cada ressarcimento com o gasto acima`() {
+        val padaria = expense("5.00", PaymentMethod.REVOLUT, ExpenseCategory.ALIMENTACAO)
+        val uber = expense("3.00", PaymentMethod.COVERFLEX, ExpenseCategory.TRANSPORTE)
+        val ressarcimentoUber = reimbursement(ExpenseCategory.TRANSPORTE, "ressarcimento Thiago")
+        val cinema = expense("12.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LAZER)
+        val ressarcimentoCinema = reimbursement(ExpenseCategory.LAZER, "Ressarcimento Thiago")
+        val all = listOf(padaria, uber, ressarcimentoUber, cinema, ressarcimentoCinema)
+
+        val filter = ExpenseFilter(showReimbursements = true)
+        assertEquals(
+            listOf(uber, ressarcimentoUber, cinema, ressarcimentoCinema),
+            all.applyFilter(filter),
+        )
+
+        // Com Área marcada, ficam os pares cujo gasto original é daquela Área.
+        assertEquals(
+            listOf(cinema, ressarcimentoCinema),
+            all.applyFilter(filter.toggle(ExpenseCategory.LAZER)),
+        )
+    }
+
+    @Test
     fun `estado soma o filtrado e o total do mes`() {
         val state = ListUiState(
             expenses = listOf(
@@ -101,6 +123,17 @@ class ListUiStateTest {
         assertEquals(BigDecimal("123.45"), state.filteredTotal)
         assertEquals(BigDecimal("12.3"), state.filteredPercentage)
     }
+
+    private fun reimbursement(category: ExpenseCategory, place: String) = Expense(
+        date = LocalDate.of(2026, 12, 1),
+        amount = null,
+        paymentMethod = null,
+        category = category,
+        place = place,
+        description = "",
+        requiresReimbursement = false,
+        reimbursementPerson = null,
+    )
 
     private fun expense(
         amount: String?,

@@ -25,8 +25,6 @@ data class SettleReimbursementRequest(
     val paymentMethod: String,
     /** Nova data (hoje), no formato da planilha: "08/dez/2026". */
     val newDate: String,
-    /** Aba da nova data, ex.: "dezembro/2026"; se for outra, a linha muda de aba. */
-    val newMonth: String,
     val action: String = "settleReimbursement",
 )
 

@@ -14,6 +14,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
+import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
+import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
@@ -119,11 +121,9 @@ class SheetsSyncWorker @AssistedInject constructor(
         if (ignored > 0) {
             Log.w("ALEXANDRE", "$ignored linha(s) da planilha ignoradas (data ou forma inválida)")
         }
-        // Só entra o que for mesmo daquele mês, mesmo que alguém tenha digitado uma data
-        // de outro mês na aba.
         val fromDay = month.atDay(1).toEpochDay()
         val toDay = month.atEndOfMonth().toEpochDay()
-        dao.replaceSyncedBetween(fromDay, toDay, entities.filter { it.date in fromDay..toDay })
+        dao.replaceSyncedBetween(fromDay, toDay, entities.toSyncedRows(fromDay..toDay))
         return StepResult.OK
     }
 
@@ -133,6 +133,29 @@ class SheetsSyncWorker @AssistedInject constructor(
     /** Senha recusada pela planilha vira [StepResult.UNAUTHORIZED]; o resto, [StepResult.ERROR]. */
     private fun String?.toFailure(): StepResult =
         if (this == ERROR_CODE_UNAUTHORIZED) StepResult.UNAUTHORIZED else StepResult.ERROR
+
+    /**
+     * Prepara as linhas da aba (na ordem da planilha) para gravar no Room:
+     * - gastos comuns só entram se a data for do mês, mesmo que alguém tenha digitado uma
+     *   data de outro mês na aba;
+     * - ressarcimentos entram se vierem logo abaixo de um gasto do mês (a data deles pode
+     *   ser outra: ao ressarcir, ela passa a ser a do dia) ou se a data for do mês.
+     */
+    private fun List<ExpenseEntity>.toSyncedRows(monthDays: LongRange): List<SyncedRow> {
+        val rows = mutableListOf<SyncedRow>()
+        var followsOriginalOfMonth = false
+        forEach { entity ->
+            if (isReimbursementPlace(entity.place)) {
+                if (followsOriginalOfMonth || entity.date in monthDays) {
+                    rows += SyncedRow(entity, isReimbursement = true)
+                }
+            } else {
+                followsOriginalOfMonth = entity.date in monthDays
+                if (followsOriginalOfMonth) rows += SyncedRow(entity, isReimbursement = false)
+            }
+        }
+        return rows
+    }
 
     private fun retryOrFail(): Result =
         if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()

@@ -18,3 +18,21 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/**
+ * Versão 2 → 3: coluna `reimbursementOfId` em `expenses`, chave estrangeira para o gasto
+ * original de uma linha de ressarcimento. Começa vazia: a ligação das linhas já
+ * sincronizadas é refeita na próxima leitura da planilha.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `expenses` ADD COLUMN `reimbursementOfId` INTEGER " +
+                "REFERENCES `expenses`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_expenses_reimbursementOfId` " +
+                "ON `expenses` (`reimbursementOfId`)",
+        )
+    }
+}

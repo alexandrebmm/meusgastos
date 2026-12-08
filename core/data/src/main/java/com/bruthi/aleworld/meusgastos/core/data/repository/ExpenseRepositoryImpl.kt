@@ -41,7 +41,7 @@ class ExpenseRepositoryImpl @Inject constructor(
 ) : ExpenseRepository {
 
     override suspend fun addExpense(expense: Expense) {
-        dao.insert(expense.toEntity())
+        val originalId = dao.insert(expense.toEntity())
         if (expense.requiresReimbursement) {
             val reimbursementExpense = Expense(
                 date = expense.date,
@@ -53,7 +53,8 @@ class ExpenseRepositoryImpl @Inject constructor(
                 requiresReimbursement = false,
                 reimbursementPerson = null
             )
-            dao.insert(reimbursementExpense.toEntity())
+            // Ligado ao gasto original: fica sempre logo abaixo dele na lista.
+            dao.insert(reimbursementExpense.toEntity().copy(reimbursementOfId = originalId))
         }
         requestSync(YearMonth.from(expense.date))
     }
@@ -107,7 +108,6 @@ class ExpenseRepositoryImpl @Inject constructor(
                     amount = amountText.replace('.', ','),
                     paymentMethod = paymentMethod.label,
                     newDate = newDate.toSheetDate(),
-                    newMonth = newDate.format(SheetsSyncWorker.SHEET_NAME_FORMATTER),
                 ),
             )
         } catch (e: CancellationException) {
