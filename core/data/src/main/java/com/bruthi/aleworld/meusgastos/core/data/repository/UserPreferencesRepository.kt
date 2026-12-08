@@ -10,4 +10,9 @@ interface UserPreferencesRepository {
     val themeMode: Flow<ThemeMode>
 
     suspend fun setThemeMode(themeMode: ThemeMode)
+
+    /** true para esconder os valores exibidos (como a senha); false por padrão. */
+    val hideAmounts: Flow<Boolean>
+
+    suspend fun setHideAmounts(hide: Boolean)
 }

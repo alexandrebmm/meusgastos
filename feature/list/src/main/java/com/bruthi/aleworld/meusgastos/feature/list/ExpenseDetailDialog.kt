@@ -39,7 +39,7 @@ import java.math.RoundingMode
 /**
  * Popup com todas as informações de um gasto.
  *
- * - Gasto comum: só o botão "Fechar".
+ * - Gasto comum: só o botão "Fechar". Com [hideAmounts], o Valor aparece como "€ ••••".
  * - Ressarcimento sem valor: no lugar de Valor e Forma, os mesmos campos da tela de
  *   adicionar (o Valor sugere, em cinza, metade do gasto anterior; o ✓ no fim do campo
  *   aceita a sugestão e, com o Valor preenchido, vira um ✕ que o apaga); "Cancelar" fecha e
@@ -49,6 +49,7 @@ import java.math.RoundingMode
 @Composable
 internal fun ExpenseDetailDialog(
     state: ExpenseDetailState,
+    hideAmounts: Boolean,
     onAmountChange: (String) -> Unit,
     onPaymentMethodChange: (PaymentMethod) -> Unit,
     onDismiss: () -> Unit,
@@ -78,7 +79,10 @@ internal fun ExpenseDetailDialog(
             ) {
                 DetailLine(label = "Data", value = expense.date.toFullDateLabel())
                 if (!pending) {
-                    DetailLine(label = "Valor", value = expense.amount?.toEuroLabel().orEmpty())
+                    DetailLine(
+                        label = "Valor",
+                        value = expense.amount?.toEuroLabel(hidden = hideAmounts).orEmpty(),
+                    )
                     DetailLine(label = "Forma", value = expense.paymentMethod?.label.orEmpty())
                 }
                 DetailLine(label = "Área", value = expense.category.label)
@@ -214,6 +218,7 @@ private fun ExpenseDetailDialogPreview(
     MeusGastosTheme(dynamicColor = false) {
         ExpenseDetailDialog(
             state = state,
+            hideAmounts = false,
             onAmountChange = {},
             onPaymentMethodChange = {},
             onDismiss = {},

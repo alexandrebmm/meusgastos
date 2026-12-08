@@ -31,11 +31,13 @@ class SettingsViewModel @Inject constructor(
         credentialsRepository.credentials,
         loginDialog,
         passwordDialog,
-    ) { themeMode, credentials, loginDialogState, passwordDialogState ->
+        userPreferencesRepository.hideAmounts,
+    ) { themeMode, credentials, loginDialogState, passwordDialogState, hideAmounts ->
         SettingsUiState(
             themeMode = themeMode,
             login = credentials.login,
             hasPassword = credentials.hasPassword,
+            hideAmounts = hideAmounts,
             loginDialog = loginDialogState,
             passwordDialog = passwordDialogState,
         )
@@ -47,6 +49,10 @@ class SettingsViewModel @Inject constructor(
 
     fun onThemeModeChanged(themeMode: ThemeMode) {
         viewModelScope.launch { userPreferencesRepository.setThemeMode(themeMode) }
+    }
+
+    fun onHideAmountsChanged(hide: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHideAmounts(hide) }
     }
 
     // region Login

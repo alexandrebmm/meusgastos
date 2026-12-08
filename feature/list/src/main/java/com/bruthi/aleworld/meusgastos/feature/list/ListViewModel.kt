@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
+import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ListViewModel @Inject constructor(
     private val expenseRepository: ExpenseRepository,
+    userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     /** Mês escolhido no menu; null até o usuário escolher. */
@@ -49,6 +51,12 @@ class ListViewModel @Inject constructor(
 
     private val dialogState = combine(filter, filterDialog, detail, ::Triple)
 
+    /** Filtro, popups e "Ocultar valores" juntos (o combine aceita no máximo 5 fluxos). */
+    private val screenState = combine(
+        dialogState,
+        userPreferencesRepository.hideAmounts,
+    ) { dialogs, hideAmounts -> dialogs to hideAmounts }
+
     private val selectedMonth = combine(userSelection, monthsWithExpenses) { selection, months ->
         resolveSelectedMonth(selection, months)
     }.distinctUntilChanged()
@@ -58,8 +66,9 @@ class ListViewModel @Inject constructor(
         monthsWithExpenses,
         selectedMonth.flatMapLatest { expenseRepository.observeExpenses(it) },
         expenseRepository.isSyncing,
-        dialogState,
-    ) { month, months, expenses, syncing, (appliedFilter, dialog, detailState) ->
+        screenState,
+    ) { month, months, expenses, syncing, (dialogs, hideAmounts) ->
+        val (appliedFilter, dialog, detailState) = dialogs
         ListUiState(
             selectedMonth = month,
             months = months,
@@ -68,6 +77,7 @@ class ListViewModel @Inject constructor(
             filter = appliedFilter,
             filterDialog = dialog,
             detail = detailState,
+            hideAmounts = hideAmounts,
         )
     }.stateIn(
         scope = viewModelScope,

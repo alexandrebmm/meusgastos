@@ -47,12 +47,15 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewP
  * só a Área aparece; sem descrição, só o local; sem preço, "—". Tocar no cartão chama
  * [onClick] (abre os detalhes).
  *
+ * Com [hideAmount] ("Ocultar valores"), o preço aparece como "€ ••••".
+ *
  * Linhas de ressarcimento têm um fundo levemente diferente (cor secundária suave do tema),
  * para se distinguirem dos gastos comuns.
  */
 @Composable
 internal fun ExpenseRow(
     expense: Expense,
+    hideAmount: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,7 +104,7 @@ internal fun ExpenseRow(
                     )
                 }
                 Text(
-                    text = expense.amount?.toEuroLabel() ?: EMPTY_VALUE,
+                    text = expense.amount?.toEuroLabel(hidden = hideAmount) ?: EMPTY_VALUE,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -170,7 +173,7 @@ private fun ExpenseRowPreview(
     @PreviewParameter(ExpensePreviewParameterProvider::class) expense: Expense,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        ExpenseRow(expense = expense, onClick = {})
+        ExpenseRow(expense = expense, hideAmount = false, onClick = {})
     }
 }
 

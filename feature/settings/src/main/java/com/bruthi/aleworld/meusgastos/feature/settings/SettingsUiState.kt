@@ -11,6 +11,8 @@ data class SettingsUiState(
     val login: String = "",
     /** false enquanto não houver senha salva no celular. */
     val hasPassword: Boolean = false,
+    /** "Ocultar valores": esconde os valores exibidos no app (não os campos de digitação). */
+    val hideAmounts: Boolean = false,
     val loginDialog: LoginDialogState? = null,
     val passwordDialog: PasswordDialogState? = null,
 )

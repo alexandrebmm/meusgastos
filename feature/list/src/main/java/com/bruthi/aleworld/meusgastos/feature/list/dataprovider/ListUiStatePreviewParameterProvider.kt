@@ -9,7 +9,8 @@ import java.time.YearMonth
 
 /**
  * Mês com gastos, sincronizando, com filtro aplicado, com o popup de filtro aberto,
- * filtro sem resultados, "Ver ressarcimentos" e nenhum gasto no celular (menu vazio).
+ * filtro sem resultados, "Ver ressarcimentos", valores ocultos e nenhum gasto no celular
+ * (menu vazio).
  */
 class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState> {
     override val values: Sequence<ListUiState> = sequenceOf(
@@ -50,6 +51,13 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
             filter = ExpenseFilter(showReimbursements = true),
+        ),
+        ListUiState(
+            selectedMonth = YearMonth.of(2026, 12),
+            months = listOf(YearMonth.of(2026, 12)),
+            expenses = SampleExpenses.all,
+            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LAZER)),
+            hideAmounts = true,
         ),
         ListUiState(
             selectedMonth = YearMonth.of(2026, 12),

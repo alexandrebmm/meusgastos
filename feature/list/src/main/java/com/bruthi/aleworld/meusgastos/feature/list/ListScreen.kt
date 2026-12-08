@@ -115,7 +115,7 @@ internal fun ListContent(
         },
         bottomBar = {
             TotalBar(
-                total = uiState.total.toEuroLabel(),
+                total = uiState.total.toEuroLabel(hidden = uiState.hideAmounts),
                 filteredSummary = uiState.filteredSummary(),
             )
         },
@@ -163,7 +163,11 @@ internal fun ListContent(
                         .fillMaxWidth(),
                 ) {
                     items(uiState.visibleExpenses, key = { it.id }) { expense ->
-                        ExpenseRow(expense = expense, onClick = { onExpenseClick(expense) })
+                        ExpenseRow(
+                            expense = expense,
+                            hideAmount = uiState.hideAmounts,
+                            onClick = { onExpenseClick(expense) },
+                        )
                     }
                 }
             }
@@ -185,6 +189,7 @@ internal fun ListContent(
     uiState.detail?.let { detailState ->
         ExpenseDetailDialog(
             state = detailState,
+            hideAmounts = uiState.hideAmounts,
             onAmountChange = onDetailAmountChange,
             onPaymentMethodChange = onDetailPaymentMethodChange,
             onDismiss = onDetailDismiss,
@@ -193,11 +198,14 @@ internal fun ListContent(
     }
 }
 
-/** "€ 123,45 (12,3%)" com filtro ativo; null sem filtro. */
+/**
+ * "€ 123,45 (12,3%)" com filtro ativo; null sem filtro. Com "Ocultar valores", o valor
+ * vira "€ ••••" e fica só o percentual.
+ */
 private fun ListUiState.filteredSummary(): String? {
     if (!filter.isActive) return null
     val percentage = filteredPercentage?.let { " (${it.toPercentLabel()})" }.orEmpty()
-    return filteredTotal.toEuroLabel() + percentage
+    return filteredTotal.toEuroLabel(hidden = hideAmounts) + percentage
 }
 
 /**

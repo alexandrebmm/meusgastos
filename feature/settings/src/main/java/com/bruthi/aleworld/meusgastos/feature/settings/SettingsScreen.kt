@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -25,10 +27,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.HideAmountsPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SettingsUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePreviewParameterProvider
 
-/** Tela "Configurações": tema do app, login e senha. */
+/** Tela "Configurações": tema do app, login, senha e "Ocultar valores". */
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
@@ -39,6 +42,7 @@ fun SettingsScreen(
     SettingsContent(
         uiState = uiState,
         onThemeModeChanged = viewModel::onThemeModeChanged,
+        onHideAmountsChanged = viewModel::onHideAmountsChanged,
         onEditLoginClick = viewModel::onEditLoginClick,
         onLoginDialogValueChange = viewModel::onLoginDialogValueChange,
         onLoginDialogDismiss = viewModel::onLoginDialogDismiss,
@@ -62,6 +66,7 @@ fun SettingsScreen(
 internal fun SettingsContent(
     uiState: SettingsUiState,
     onThemeModeChanged: (ThemeMode) -> Unit,
+    onHideAmountsChanged: (Boolean) -> Unit,
     onEditLoginClick: () -> Unit,
     onLoginDialogValueChange: (String) -> Unit,
     onLoginDialogDismiss: () -> Unit,
@@ -98,6 +103,11 @@ internal fun SettingsContent(
                 label = "Senha",
                 value = if (uiState.hasPassword) MASKED_PASSWORD else PASSWORD_NOT_DEFINED,
                 onEditClick = onEditPasswordClick,
+            )
+            HorizontalDivider()
+            HideAmountsSetting(
+                checked = uiState.hideAmounts,
+                onCheckedChange = onHideAmountsChanged,
             )
         }
     }
@@ -159,6 +169,36 @@ internal fun ThemeModeSetting(
     }
 }
 
+/**
+ * Linha "Ocultar valores   [switch]": mesma proporção das demais (metade para o título).
+ * Ligado, os valores exibidos no app (lista, totais, detalhes) aparecem como "€ ••••";
+ * os campos de digitação de valor continuam normais.
+ */
+@Composable
+internal fun HideAmountsSetting(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier,
+    ) {
+        Text(
+            text = "Ocultar valores",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(.5f),
+        )
+        Row(
+            horizontalArrangement = Arrangement.End,
+            modifier = Modifier.weight(.5f),
+        ) {
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+    }
+}
+
 /** Opções na ordem em que aparecem no menu. */
 private val ThemeModeOptions = linkedMapOf(
     ThemeMode.DARK to "Dark",
@@ -186,6 +226,7 @@ private fun SettingsContentPreview(
         SettingsContent(
             uiState = uiState,
             onThemeModeChanged = {},
+            onHideAmountsChanged = {},
             onEditLoginClick = {},
             onLoginDialogValueChange = {},
             onLoginDialogDismiss = {},
@@ -210,6 +251,16 @@ private fun ThemeModeSettingPreview(
             selected = themeMode,
             onSelected = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HideAmountsSettingPreview(
+    @PreviewParameter(HideAmountsPreviewParameterProvider::class) checked: Boolean,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        HideAmountsSetting(checked = checked, onCheckedChange = {})
     }
 }
 

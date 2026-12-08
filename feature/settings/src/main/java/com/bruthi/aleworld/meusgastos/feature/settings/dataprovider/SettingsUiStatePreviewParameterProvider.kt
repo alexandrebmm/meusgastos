@@ -6,12 +6,20 @@ import com.bruthi.aleworld.meusgastos.feature.settings.LoginDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.PasswordDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.SettingsUiState
 
-/** Tela configurada, sem login nem senha, tema escuro, e com cada um dos popups aberto. */
+/**
+ * Tela configurada, sem login nem senha, tema escuro com valores ocultos, e com cada um
+ * dos popups aberto.
+ */
 class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<SettingsUiState> {
     override val values: Sequence<SettingsUiState> = sequenceOf(
         SettingsUiState(themeMode = ThemeMode.LIGHT, login = "alexandre", hasPassword = true),
         SettingsUiState(themeMode = ThemeMode.SYSTEM, login = "", hasPassword = false),
-        SettingsUiState(themeMode = ThemeMode.DARK, login = "alexandre", hasPassword = true),
+        SettingsUiState(
+            themeMode = ThemeMode.DARK,
+            login = "alexandre",
+            hasPassword = true,
+            hideAmounts = true,
+        ),
         SettingsUiState(
             themeMode = ThemeMode.LIGHT,
             login = "alexandre",
