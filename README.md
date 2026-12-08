@@ -78,7 +78,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:database` | Room: gastos e credenciais, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script) |
-| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, cores de Forma/Área, ícones) |
+| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, ícones) |
 | `:feature:add` | Tela "Adicionar" |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Tela "Detalhes" (em breve) |

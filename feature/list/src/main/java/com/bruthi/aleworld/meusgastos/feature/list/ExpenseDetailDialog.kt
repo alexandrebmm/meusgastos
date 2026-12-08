@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
+import com.bruthi.aleworld.meusgastos.core.ui.component.ImeAwareAlertDialog
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewData
@@ -69,7 +69,8 @@ internal fun ExpenseDetailDialog(
         )
     }
 
-    AlertDialog(
+    // Popup que fica acima do teclado (o AlertDialog padrão ficava escondido atrás dele).
+    ImeAwareAlertDialog(
         onDismissRequest = { if (!state.isSaving) onDismiss() },
         title = { Text(if (pending) "Ressarcimento" else "Detalhes do gasto") },
         text = {
