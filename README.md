@@ -28,7 +28,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   (dia, Forma, Área, Local, Descrição e Valor).
 - Ressarcimentos ficam sempre logo abaixo do gasto original, com fundo diferente.
 - Barra superior: sincronizar, mostrar/ocultar valores (olho) e filtrar.
-- Filtro por Forma e/ou Área (várias opções) e "Ver ressarcimentos".
+- Filtro por Forma e/ou Área (várias opções) e "Ver ressarcimentos pendentes" (só os
+  ressarcimentos ainda sem Valor ou sem Forma, cada um com o gasto logo acima).
 - Rodapé com o total do mês e, com filtro, a soma filtrada e o percentual do total.
 - Tocar num gasto abre os detalhes. Num ressarcimento sem valor, dá para informar Valor e
   Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, a

@@ -11,9 +11,10 @@ import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
  * - Forma/Área: conjunto vazio = sem filtro naquele campo. Com os dois preenchidos, o
  *   gasto precisa atender aos dois (ex.: Revolut E Lazer); dentro de um mesmo campo, basta
  *   ser um dos escolhidos (ex.: Revolut OU ActivoBank).
- * - [showReimbursements]: só as linhas de ressarcimento, cada uma com o gasto
- *   imediatamente acima dela (o gasto original). Com Forma/Área marcadas, ficam os pares
- *   cujo gasto original atende ao filtro.
+ * - [showReimbursements]: só os ressarcimentos ainda não efetuados (sem Valor ou sem Forma,
+ *   ver [isPendingReimbursement]), cada um com o gasto imediatamente acima dele (o gasto
+ *   original). Ressarcimentos já efetuados ficam de fora, junto com o gasto deles. Com
+ *   Forma/Área marcadas, ficam os pares cujo gasto original atende ao filtro.
  */
 data class ExpenseFilter(
     val paymentMethods: Set<PaymentMethod> = emptySet(),
@@ -50,13 +51,18 @@ data class ExpenseFilter(
 val Expense.isReimbursement: Boolean
     get() = isReimbursementPlace(place)
 
+/** Ressarcimento ainda não efetuado: falta o Valor ou a Forma. */
+val Expense.isPendingReimbursement: Boolean
+    get() = isReimbursement && (amount == null || paymentMethod == null)
+
 /** Aplica [expenseFilter] à lista do mês (na ordem da tela), mantendo essa ordem. */
 fun List<Expense>.applyFilter(expenseFilter: ExpenseFilter): List<Expense> {
     if (!expenseFilter.showReimbursements) return filter { expenseFilter.matches(it) }
 
     val keptIndexes = sortedSetOf<Int>()
     forEachIndexed { index, expense ->
-        if (!expense.isReimbursement) return@forEachIndexed
+        // Só os ressarcimentos pendentes; os já efetuados (com Valor e Forma) não entram.
+        if (!expense.isPendingReimbursement) return@forEachIndexed
         // O gasto original é o imediatamente acima; se não houver, vale o próprio ressarcimento.
         val originalIndex = (index - 1).takeIf { it >= 0 && !this[it].isReimbursement }
         val anchor = originalIndex?.let { this[it] } ?: expense

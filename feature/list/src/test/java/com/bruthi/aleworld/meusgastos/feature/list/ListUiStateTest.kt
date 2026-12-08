@@ -7,6 +7,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ListUiStateTest {
@@ -89,13 +91,19 @@ class ListUiStateTest {
     }
 
     @Test
-    fun `show reimbursements shows each reimbursement with the expense above`() {
+    fun `show reimbursements shows each pending reimbursement with the expense above`() {
         val bakery = expense("5.00", PaymentMethod.REVOLUT, ExpenseCategory.FOOD)
         val uber = expense("3.00", PaymentMethod.COVERFLEX, ExpenseCategory.TRANSPORT)
         val uberReimbursement = reimbursement(ExpenseCategory.TRANSPORT, "ressarcimento Thiago")
         val cinema = expense("12.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LEISURE)
         val cinemaReimbursement = reimbursement(ExpenseCategory.LEISURE, "Ressarcimento Thiago")
-        val all = listOf(bakery, uber, uberReimbursement, cinema, cinemaReimbursement)
+        // Ressarcimento já efetuado (com Valor e Forma): não aparece, nem o gasto acima dele.
+        val dinner = expense("40.00", PaymentMethod.REVOLUT, ExpenseCategory.FOOD)
+        val dinnerReimbursement = reimbursement(ExpenseCategory.FOOD, "ressarcimento Thiago")
+            .copy(amount = BigDecimal("20.00"), paymentMethod = PaymentMethod.REVOLUT)
+        val all = listOf(
+            bakery, uber, uberReimbursement, cinema, cinemaReimbursement, dinner, dinnerReimbursement,
+        )
 
         val filter = ExpenseFilter(showReimbursements = true)
         assertEquals(
@@ -108,6 +116,19 @@ class ListUiStateTest {
             listOf(cinema, cinemaReimbursement),
             all.applyFilter(filter.toggle(ExpenseCategory.LEISURE)),
         )
+    }
+
+    @Test
+    fun `reimbursement missing amount or payment method is still pending`() {
+        val row = reimbursement(ExpenseCategory.FOOD, "ressarcimento Thiago")
+        assertTrue(row.isPendingReimbursement)
+        assertTrue(row.copy(amount = BigDecimal("1.00")).isPendingReimbursement)
+        assertTrue(row.copy(paymentMethod = PaymentMethod.REVOLUT).isPendingReimbursement)
+        assertFalse(
+            row.copy(amount = BigDecimal("1.00"), paymentMethod = PaymentMethod.REVOLUT)
+                .isPendingReimbursement,
+        )
+        assertFalse(expense(null, null, ExpenseCategory.FOOD).isPendingReimbursement)
     }
 
     @Test

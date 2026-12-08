@@ -37,8 +37,8 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColoredFilterChi
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseFilterPreviewParameterProvider
 
 /**
- * Popup "Filtrar": "Ver ressarcimentos" e todas as Formas e Áreas como opções marcáveis
- * (várias de cada vez). Nada marcado num campo = sem filtro naquele campo. "Limpar"
+ * Popup "Filtrar": "Ver ressarcimentos pendentes" e todas as Formas e Áreas como opções
+ * marcáveis (várias de cada vez). Nada marcado num campo = sem filtro naquele campo. "Limpar"
  * desmarca tudo, "Cancelar" descarta as mudanças e "Aplicar" filtra a lista.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -73,7 +73,7 @@ internal fun FilterDialog(
                         ),
                 ) {
                     Checkbox(checked = filter.showReimbursements, onCheckedChange = null)
-                    Text("Ver ressarcimentos", style = MaterialTheme.typography.bodyLarge)
+                    Text("Ver ressarcimentos pendentes", style = MaterialTheme.typography.bodyLarge)
                 }
                 Text("Forma", style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
