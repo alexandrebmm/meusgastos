@@ -12,6 +12,7 @@ private val PtBr = Locale("pt", "BR")
 
 private val MonthFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", PtBr)
 private val DayFormatter = DateTimeFormatter.ofPattern("dd, EEEE", PtBr)
+private val FullDateFormatter = DateTimeFormatter.ofPattern("EEEE, dd 'de' MMMM 'de' yyyy", PtBr)
 
 /** "Dezembro de 2026". */
 fun YearMonth.toMonthLabel(): String =
@@ -19,6 +20,10 @@ fun YearMonth.toMonthLabel(): String =
 
 /** "08, terça-feira": só o dia do mês e o dia da semana (o mês já está no menu). */
 fun LocalDate.toDayLabel(): String = format(DayFormatter)
+
+/** "Terça-feira, 08 de dezembro de 2026". */
+fun LocalDate.toFullDateLabel(): String =
+    format(FullDateFormatter).replaceFirstChar { it.titlecase(PtBr) }
 
 /** "12,3%". */
 fun BigDecimal.toPercentLabel(): String {

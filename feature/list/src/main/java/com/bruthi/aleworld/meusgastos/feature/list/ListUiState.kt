@@ -17,6 +17,8 @@ data class ListUiState(
     val filter: ExpenseFilter = ExpenseFilter(),
     /** Rascunho do popup de filtro; null com o popup fechado. */
     val filterDialog: ExpenseFilter? = null,
+    /** Popup de detalhes do gasto tocado; null com o popup fechado. */
+    val detail: ExpenseDetailState? = null,
 ) {
     /** Gastos exibidos: os do mês que passam pelo [filter]. */
     val visibleExpenses: List<Expense> get() = expenses.filter { filter.matches(it) }

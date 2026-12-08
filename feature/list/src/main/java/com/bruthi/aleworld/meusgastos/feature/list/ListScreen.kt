@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
@@ -62,6 +63,11 @@ fun ListScreen(
         onFilterClear = viewModel::onFilterClear,
         onFilterDismiss = viewModel::onFilterDismiss,
         onFilterApply = viewModel::onFilterApply,
+        onExpenseClick = viewModel::onExpenseClick,
+        onDetailAmountChange = viewModel::onDetailAmountChange,
+        onDetailPaymentMethodChange = viewModel::onDetailPaymentMethodChange,
+        onDetailDismiss = viewModel::onDetailDismiss,
+        onSettleReimbursement = viewModel::onSettleReimbursement,
         modifier = modifier,
     )
 }
@@ -71,7 +77,8 @@ fun ListScreen(
  * fixos; só a lista de gastos rola. Na barra superior, um botão força a sincronização do
  * mês exibido (vira um indicador de progresso enquanto ela roda) e o outro abre o filtro
  * por Forma e/ou Área. Com filtro, embaixo à esquerda aparece a soma do que está sendo
- * exibido e o quanto ela representa do total do mês.
+ * exibido e o quanto ela representa do total do mês. Tocar num gasto abre os detalhes
+ * (e, se for um ressarcimento sem valor, permite marcá-lo como ressarcido).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +92,11 @@ internal fun ListContent(
     onFilterClear: () -> Unit,
     onFilterDismiss: () -> Unit,
     onFilterApply: () -> Unit,
+    onExpenseClick: (Expense) -> Unit,
+    onDetailAmountChange: (String) -> Unit,
+    onDetailPaymentMethodChange: (PaymentMethod) -> Unit,
+    onDetailDismiss: () -> Unit,
+    onSettleReimbursement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var monthMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -149,7 +161,7 @@ internal fun ListContent(
                         .fillMaxWidth(),
                 ) {
                     items(uiState.visibleExpenses, key = { it.id }) { expense ->
-                        ExpenseRow(expense = expense)
+                        ExpenseRow(expense = expense, onClick = { onExpenseClick(expense) })
                     }
                 }
             }
@@ -164,6 +176,16 @@ internal fun ListContent(
             onClear = onFilterClear,
             onDismiss = onFilterDismiss,
             onApply = onFilterApply,
+        )
+    }
+
+    uiState.detail?.let { detailState ->
+        ExpenseDetailDialog(
+            state = detailState,
+            onAmountChange = onDetailAmountChange,
+            onPaymentMethodChange = onDetailPaymentMethodChange,
+            onDismiss = onDetailDismiss,
+            onSettle = onSettleReimbursement,
         )
     }
 }
@@ -270,6 +292,11 @@ private fun ListContentPreview(
             onFilterClear = {},
             onFilterDismiss = {},
             onFilterApply = {},
+            onExpenseClick = {},
+            onDetailAmountChange = {},
+            onDetailPaymentMethodChange = {},
+            onDetailDismiss = {},
+            onSettleReimbursement = {},
         )
     }
 }

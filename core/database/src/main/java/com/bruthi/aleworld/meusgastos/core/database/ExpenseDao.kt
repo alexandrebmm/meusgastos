@@ -35,6 +35,13 @@ abstract class ExpenseDao {
     )
     abstract fun observeMonthsWithExpenses(): Flow<List<String>>
 
+    @Query("SELECT * FROM expenses WHERE id = :id")
+    abstract suspend fun getById(id: Long): ExpenseEntity?
+
+    /** Preenche preço e forma (ex.: ao marcar um ressarcimento como ressarcido). */
+    @Query("UPDATE expenses SET amount = :amount, paymentMethod = :paymentMethod WHERE id = :id")
+    abstract suspend fun updateAmountAndPaymentMethod(id: Long, amount: String, paymentMethod: String)
+
     @Query("SELECT * FROM expenses WHERE synced = 0 ORDER BY id ASC")
     abstract suspend fun getPendingSync(): List<ExpenseEntity>
 

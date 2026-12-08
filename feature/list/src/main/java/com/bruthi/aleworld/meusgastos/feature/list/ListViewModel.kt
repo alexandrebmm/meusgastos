@@ -3,6 +3,8 @@ package com.bruthi.aleworld.meusgastos.feature.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
+import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Mostra os gastos do mês escolhido a partir do Room (offline-first). O menu só lista os
@@ -41,7 +44,10 @@ class ListViewModel @Inject constructor(
     /** Rascunho do popup de filtro: só vira [filter] ao tocar em "Aplicar". */
     private val filterDialog = MutableStateFlow<ExpenseFilter?>(null)
 
-    private val filterState = combine(filter, filterDialog, ::Pair)
+    /** Popup de detalhes do gasto tocado. */
+    private val detail = MutableStateFlow<ExpenseDetailState?>(null)
+
+    private val dialogState = combine(filter, filterDialog, detail, ::Triple)
 
     private val selectedMonth = combine(userSelection, monthsWithExpenses) { selection, months ->
         resolveSelectedMonth(selection, months)
@@ -52,8 +58,8 @@ class ListViewModel @Inject constructor(
         monthsWithExpenses,
         selectedMonth.flatMapLatest { expenseRepository.observeExpenses(it) },
         expenseRepository.isSyncing,
-        filterState,
-    ) { month, months, expenses, syncing, (appliedFilter, dialog) ->
+        dialogState,
+    ) { month, months, expenses, syncing, (appliedFilter, dialog, detailState) ->
         ListUiState(
             selectedMonth = month,
             months = months,
@@ -61,6 +67,7 @@ class ListViewModel @Inject constructor(
             isSyncing = syncing,
             filter = appliedFilter,
             filterDialog = dialog,
+            detail = detailState,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -104,6 +111,55 @@ class ListViewModel @Inject constructor(
     fun onFilterApply() {
         filterDialog.value?.let { filter.value = it }
         filterDialog.value = null
+    }
+
+    // endregion
+
+    // region Detalhes e ressarcimento
+
+    fun onExpenseClick(expense: Expense) {
+        detail.value = ExpenseDetailState(expense)
+    }
+
+    fun onDetailAmountChange(text: String) {
+        detail.update { it?.copy(amountText = text, errorMessage = null) }
+    }
+
+    fun onDetailPaymentMethodChange(paymentMethod: PaymentMethod) {
+        detail.update { it?.copy(paymentMethod = paymentMethod, errorMessage = null) }
+    }
+
+    /** "Fechar" ou "Cancelar": só fecha o popup. */
+    fun onDetailDismiss() {
+        detail.value = null
+    }
+
+    /**
+     * "Ressarcido": grava Valor e Forma na planilha e no celular. Só fecha o popup se der
+     * certo; senão, mostra o motivo.
+     */
+    fun onSettleReimbursement() {
+        val state = detail.value ?: return
+        val amount = state.amount ?: return
+        val paymentMethod = state.paymentMethod ?: return
+        if (!state.canSettle) return
+        detail.update { it?.copy(isSaving = true, errorMessage = null) }
+        viewModelScope.launch {
+            val result = expenseRepository.settleReimbursement(state.expense.id, amount, paymentMethod)
+            when (result) {
+                SettleReimbursementResult.Success -> detail.value = null
+                SettleReimbursementResult.NotFoundInSheet -> detail.update {
+                    it?.copy(
+                        isSaving = false,
+                        errorMessage = "Essa linha não foi encontrada na aba do mês da planilha. " +
+                            "Ela pode ter sido alterada ou apagada; sincronize e tente de novo.",
+                    )
+                }
+                is SettleReimbursementResult.Failure -> detail.update {
+                    it?.copy(isSaving = false, errorMessage = result.message)
+                }
+            }
+        }
     }
 
     // endregion

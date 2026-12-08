@@ -5,6 +5,8 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.FetchExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.SetupCredentialsRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.VerifyPasswordRequest
@@ -39,6 +41,10 @@ interface AppsScriptApiService {
     /** Troca a senha da célula B3. O token enviado é a senha atual. */
     @POST("exec")
     suspend fun changePassword(@Body body: ChangePasswordRequest): CredentialsActionResponse
+
+    /** Preenche Preço e Forma de uma linha de ressarcimento já enviada à planilha. */
+    @POST("exec")
+    suspend fun settleReimbursement(@Body body: SettleReimbursementRequest): SettleReimbursementResponse
 
     /** Troca o login da célula B2. O token enviado é a senha da B3. */
     @POST("exec")

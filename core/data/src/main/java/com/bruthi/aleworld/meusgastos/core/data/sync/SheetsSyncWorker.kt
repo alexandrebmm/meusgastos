@@ -152,7 +152,7 @@ class SheetsSyncWorker @AssistedInject constructor(
         private const val MAX_ATTEMPTS = 5
 
         /** Nome das abas da planilha: mês por extenso em pt-BR, ex.: "novembro/2026". */
-        private val SHEET_NAME_FORMATTER: DateTimeFormatter =
+        internal val SHEET_NAME_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("MMMM/yyyy", Locale("pt", "BR"))
 
         fun oneTimeRequest(month: YearMonth): OneTimeWorkRequest =

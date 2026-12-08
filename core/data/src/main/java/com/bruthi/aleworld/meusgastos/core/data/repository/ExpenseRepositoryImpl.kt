@@ -1,22 +1,43 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
+import android.util.Log
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
+import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
+import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
+import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_NOT_FOUND
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
+import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementRequest
+import java.io.IOException
+import java.math.RoundingMode
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 @Singleton
 class ExpenseRepositoryImpl @Inject constructor(
     private val dao: ExpenseDao,
     private val workManager: WorkManager,
+    private val credentialsDao: CredentialsDao,
+    private val appsScriptApiService: AppsScriptApiService,
+    private val appsScriptConfig: AppsScriptConfig,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ExpenseRepository {
 
     override suspend fun addExpense(expense: Expense) {
@@ -37,6 +58,76 @@ class ExpenseRepositoryImpl @Inject constructor(
         requestSync(YearMonth.from(expense.date))
     }
 
+    override suspend fun settleReimbursement(
+        expenseId: Long,
+        amount: BigDecimal,
+        paymentMethod: PaymentMethod,
+    ): SettleReimbursementResult = withContext(ioDispatcher) {
+        val entity = dao.getById(expenseId)
+            ?: return@withContext SettleReimbursementResult.Failure("Gasto não encontrado no celular.")
+        val amountText = amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
+
+        if (entity.synced) {
+            val sheetResult = settleInSheet(entity, amountText, paymentMethod)
+            if (sheetResult != SettleReimbursementResult.Success) return@withContext sheetResult
+        }
+
+        dao.updateAmountAndPaymentMethod(expenseId, amountText, paymentMethod.name)
+        SettleReimbursementResult.Success
+    }
+
+    /** Preenche Preço e Forma da linha na aba do mês. */
+    private suspend fun settleInSheet(
+        entity: ExpenseEntity,
+        amountText: String,
+        paymentMethod: PaymentMethod,
+    ): SettleReimbursementResult {
+        if (!appsScriptConfig.isConfigured) {
+            return SettleReimbursementResult.Failure(
+                "A URL do Apps Script não está configurada no local.properties.",
+            )
+        }
+        val password = credentialsDao.get()?.password.orEmpty()
+        if (password.isEmpty()) {
+            return SettleReimbursementResult.Failure("Configure a senha da planilha nas Configurações.")
+        }
+
+        val date = LocalDate.ofEpochDay(entity.date)
+        val response = try {
+            appsScriptApiService.settleReimbursement(
+                SettleReimbursementRequest(
+                    token = password,
+                    month = date.format(SheetsSyncWorker.SHEET_NAME_FORMATTER),
+                    date = date.toString(),
+                    category = ExpenseCategory.valueOf(entity.category).label,
+                    place = entity.place,
+                    description = entity.description,
+                    amount = amountText.replace('.', ','),
+                    paymentMethod = paymentMethod.label,
+                ),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.e(TAG, "Falha de rede ao atualizar o ressarcimento", e)
+            return SettleReimbursementResult.Failure("Sem conexão com a planilha. Tente de novo.")
+        } catch (e: Exception) {
+            Log.e(TAG, "Erro ao atualizar o ressarcimento", e)
+            return SettleReimbursementResult.Failure("Não foi possível falar com a planilha.")
+        }
+
+        return when {
+            response.ok -> SettleReimbursementResult.Success
+            response.code == ERROR_CODE_NOT_FOUND -> SettleReimbursementResult.NotFoundInSheet
+            response.code == ERROR_CODE_UNAUTHORIZED -> SettleReimbursementResult.Failure(
+                "A senha salva no app não confere com a da planilha.",
+            )
+            else -> SettleReimbursementResult.Failure(
+                "A planilha recusou a operação: ${response.error ?: "erro desconhecido"}",
+            )
+        }
+    }
+
     override val isSyncing: Flow<Boolean> =
         workManager.getWorkInfosForUniqueWorkFlow(SheetsSyncWorker.WORK_NAME)
             .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
@@ -54,5 +145,9 @@ class ExpenseRepositoryImpl @Inject constructor(
             ExistingWorkPolicy.APPEND_OR_REPLACE,
             SheetsSyncWorker.oneTimeRequest(month),
         )
+    }
+
+    private companion object {
+        const val TAG = "ExpenseRepository"
     }
 }

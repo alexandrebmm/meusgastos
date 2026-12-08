@@ -1,0 +1,161 @@
+package com.bruthi.aleworld.meusgastos.feature.list
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.color.colors
+import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
+import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.DetailLinePreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.DetailLinePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseDetailStatePreviewParameterProvider
+
+/**
+ * Popup com todas as informações de um gasto.
+ *
+ * - Gasto comum: só o botão "Fechar".
+ * - Ressarcimento sem valor: no lugar de Valor e Forma, os mesmos campos da tela de
+ *   adicionar; "Cancelar" fecha e "Ressarcido" (ativo só com Valor e Forma preenchidos)
+ *   grava na planilha e no celular.
+ */
+@Composable
+internal fun ExpenseDetailDialog(
+    state: ExpenseDetailState,
+    onAmountChange: (String) -> Unit,
+    onPaymentMethodChange: (PaymentMethod) -> Unit,
+    onDismiss: () -> Unit,
+    onSettle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val expense = state.expense
+    val pending = state.isPendingReimbursement
+
+    AlertDialog(
+        onDismissRequest = { if (!state.isSaving) onDismiss() },
+        title = { Text(if (pending) "Ressarcimento" else "Detalhes do gasto") },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                DetailLine(label = "Data", value = expense.date.toFullDateLabel())
+                if (!pending) {
+                    DetailLine(label = "Valor", value = expense.amount?.toEuroLabel().orEmpty())
+                    DetailLine(label = "Forma", value = expense.paymentMethod?.label.orEmpty())
+                }
+                DetailLine(label = "Área", value = expense.category.label)
+                DetailLine(label = "Local", value = expense.place)
+                DetailLine(label = "Descrição", value = expense.description)
+
+                if (pending) {
+                    CurrencyTextField(
+                        label = "Valor",
+                        value = state.amountText,
+                        onValueChange = onAmountChange,
+                        imeAction = ImeAction.Done,
+                    )
+                    // O grupo assume as cores da forma escolhida (as mesmas da planilha).
+                    val paymentMethodColors = state.paymentMethod?.colors()
+                    LabeledRadioGroup(
+                        label = "Forma",
+                        options = PaymentMethod.entries,
+                        selected = state.paymentMethod,
+                        optionLabel = PaymentMethod::label,
+                        onSelected = onPaymentMethodChange,
+                        containerColor = paymentMethodColors?.container ?: Color.Unspecified,
+                        contentColor = paymentMethodColors?.content ?: Color.Unspecified,
+                    )
+                }
+
+                state.errorMessage?.let { message ->
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (pending) {
+                TextButton(onClick = onSettle, enabled = state.canSettle) {
+                    Text(if (state.isSaving) "Salvando…" else "Ressarcido")
+                }
+            } else {
+                TextButton(onClick = onDismiss) { Text("Fechar") }
+            }
+        },
+        dismissButton = if (pending) {
+            {
+                TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text("Cancelar") }
+            }
+        } else {
+            null
+        },
+        modifier = modifier,
+    )
+}
+
+/** Rótulo pequeno em cima e o valor embaixo; valor vazio vira "—". */
+@Composable
+internal fun DetailLine(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value.ifBlank { "—" },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+// region Preview
+
+@Preview(showBackground = true)
+@Composable
+private fun ExpenseDetailDialogPreview(
+    @PreviewParameter(ExpenseDetailStatePreviewParameterProvider::class) state: ExpenseDetailState,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ExpenseDetailDialog(
+            state = state,
+            onAmountChange = {},
+            onPaymentMethodChange = {},
+            onDismiss = {},
+            onSettle = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DetailLinePreview(
+    @PreviewParameter(DetailLinePreviewParameterProvider::class) data: DetailLinePreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        DetailLine(label = data.label, value = data.value)
+    }
+}
+
+// endregion

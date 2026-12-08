@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import com.bruthi.aleworld.meusgastos.core.model.Expense
@@ -35,6 +36,12 @@ class AddExpenseViewModelTest {
         override fun observeExpenses(month: YearMonth): Flow<List<Expense>> = flowOf(emptyList())
 
         override val isSyncing: Flow<Boolean> = flowOf(false)
+
+        override suspend fun settleReimbursement(
+            expenseId: Long,
+            amount: BigDecimal,
+            paymentMethod: PaymentMethod,
+        ): SettleReimbursementResult = SettleReimbursementResult.Success
 
         override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> = flowOf(emptyList())
     }

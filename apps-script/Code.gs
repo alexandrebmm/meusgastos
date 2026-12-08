@@ -19,6 +19,9 @@ var ERROR_CODE_UNAUTHORIZED = 'UNAUTHORIZED';
 // Código devolvido pela configuração inicial quando a aba Configurações já existe.
 var ERROR_CODE_ALREADY_CONFIGURED = 'ALREADY_CONFIGURED';
 
+// Código devolvido quando a linha de ressarcimento a atualizar não é encontrada na aba.
+var ERROR_CODE_NOT_FOUND = 'NOT_FOUND';
+
 // Aba usada como modelo para criar as abas de cada mês. Se não existir, é criada
 // automaticamente (oculta) na primeira vez. Para mudar o visual das próximas abas, basta
 // reexibir e editar esta aba na planilha.
@@ -111,6 +114,10 @@ function doPost(e) {
 
     if (data.action === 'changeLogin') {
       return changeLogin(data.newLogin);
+    }
+
+    if (data.action === 'settleReimbursement') {
+      return settleReimbursement(data);
     }
 
     var month = String(data.month || '').trim().toLowerCase();
@@ -337,6 +344,51 @@ function changeLogin(newLogin) {
   }
   setConfigValue(CONFIG_LOGIN_KEY, login);
   return jsonResponse({ ok: true });
+}
+
+/**
+ * POST { action: 'settleReimbursement', token, month, date (yyyy-MM-dd), category, place,
+ * description, amount ("12,34"), paymentMethod }.
+ *
+ * Procura, na aba do mês, a primeira linha de ressarcimento (Preço e Forma vazios) com a
+ * mesma Data, Área, Local e Descrição, e preenche o Preço (em euro) e a Forma. Se não
+ * achar, devolve ERROR_CODE_NOT_FOUND e não altera nada.
+ */
+function settleReimbursement(data) {
+  var month = String(data.month || '').trim().toLowerCase();
+  var amount = parseAmount(data.amount);
+  var paymentMethod = String(data.paymentMethod || '').trim();
+  if (!month || amount === null || !paymentMethod) {
+    return jsonResponse({ ok: false, error: 'campos month, amount e paymentMethod são obrigatórios' });
+  }
+
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = findSheetByMonth(spreadsheet, month);
+  if (!sheet) {
+    return jsonResponse({ ok: false, code: ERROR_CODE_NOT_FOUND, error: 'aba ' + month + ' não encontrada' });
+  }
+
+  var timeZone = spreadsheet.getSpreadsheetTimeZone();
+  var lastRow = sheet.getLastRow();
+  if (lastRow > HEADER_ROWS) {
+    // Colunas A-F: Data, Preço, Forma, Área, Local, Descrição.
+    var values = sheet.getRange(HEADER_ROWS + 1, 1, lastRow - HEADER_ROWS, 6).getValues();
+    for (var i = 0; i < values.length; i++) {
+      var row = values[i];
+      var date = parseDate(row[0]);
+      if (!date || Utilities.formatDate(date, timeZone, 'yyyy-MM-dd') !== String(data.date)) continue;
+      if (String(row[1]).trim() !== '' || String(row[2]).trim() !== '') continue;
+      if (String(row[3]).trim() !== String(data.category || '').trim()) continue;
+      if (String(row[4]).trim() !== String(data.place || '').trim()) continue;
+      if (String(row[5]).trim() !== String(data.description || '').trim()) continue;
+
+      var rowNumber = HEADER_ROWS + 1 + i;
+      sheet.getRange(rowNumber, 2, 1, 2).setValues([[amount, paymentMethod]]);
+      sheet.getRange(rowNumber, 2).setNumberFormat(EURO_FORMAT);
+      return jsonResponse({ ok: true });
+    }
+  }
+  return jsonResponse({ ok: false, code: ERROR_CODE_NOT_FOUND, error: 'linha de ressarcimento não encontrada' });
 }
 
 function unauthorizedResponse() {

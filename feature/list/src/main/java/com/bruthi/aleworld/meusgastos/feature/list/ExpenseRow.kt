@@ -43,14 +43,16 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewP
  * ```
  *
  * Forma e Área usam as mesmas cores da planilha. Sem forma (ex.: linha de ressarcimento),
- * só a Área aparece; sem descrição, só o local; sem preço, "—".
+ * só a Área aparece; sem descrição, só o local; sem preço, "—". Tocar no cartão chama
+ * [onClick] (abre os detalhes).
  */
 @Composable
 internal fun ExpenseRow(
     expense: Expense,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -159,7 +161,7 @@ private fun ExpenseRowPreview(
     @PreviewParameter(ExpensePreviewParameterProvider::class) expense: Expense,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        ExpenseRow(expense = expense)
+        ExpenseRow(expense = expense, onClick = {})
     }
 }
 
