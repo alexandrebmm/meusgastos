@@ -25,31 +25,53 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SettingsUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePreviewParameterProvider
 
-/** Tela "Configurações": por enquanto, só a escolha do tema do app. */
+/** Tela "Configurações": tema do app, login e senha. */
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     SettingsContent(
-        themeMode = themeMode,
+        uiState = uiState,
         onThemeModeChanged = viewModel::onThemeModeChanged,
+        onEditLoginClick = viewModel::onEditLoginClick,
+        onLoginDialogValueChange = viewModel::onLoginDialogValueChange,
+        onLoginDialogDismiss = viewModel::onLoginDialogDismiss,
+        onLoginDialogConfirm = viewModel::onLoginDialogConfirm,
+        onEditPasswordClick = viewModel::onEditPasswordClick,
+        onCurrentPasswordChange = viewModel::onCurrentPasswordChange,
+        onNewPasswordChange = viewModel::onNewPasswordChange,
+        onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
+        onPasswordDialogDismiss = viewModel::onPasswordDialogDismiss,
+        onPasswordDialogConfirm = viewModel::onPasswordDialogConfirm,
         modifier = modifier,
     )
 }
 
 /**
  * Conteúdo da tela, sem ViewModel. Novas configurações entram aqui, uma abaixo da outra.
+ * Os popups de login e senha aparecem quando o respectivo estado em [uiState] não é null.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsContent(
-    themeMode: ThemeMode,
+    uiState: SettingsUiState,
     onThemeModeChanged: (ThemeMode) -> Unit,
+    onEditLoginClick: () -> Unit,
+    onLoginDialogValueChange: (String) -> Unit,
+    onLoginDialogDismiss: () -> Unit,
+    onLoginDialogConfirm: () -> Unit,
+    onEditPasswordClick: () -> Unit,
+    onCurrentPasswordChange: (String) -> Unit,
+    onNewPasswordChange: (String) -> Unit,
+    onConfirmPasswordChange: (String) -> Unit,
+    onPasswordDialogDismiss: () -> Unit,
+    onPasswordDialogConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -64,10 +86,40 @@ internal fun SettingsContent(
                 .padding(16.dp),
         ) {
             ThemeModeSetting(
-                selected = themeMode,
+                selected = uiState.themeMode,
                 onSelected = onThemeModeChanged,
             )
+            CredentialSetting(
+                label = "Login",
+                value = uiState.login.ifBlank { LOGIN_NOT_DEFINED },
+                onEditClick = onEditLoginClick,
+            )
+            CredentialSetting(
+                label = "Senha",
+                value = MASKED_PASSWORD,
+                onEditClick = onEditPasswordClick,
+            )
         }
+    }
+
+    uiState.loginDialog?.let { state ->
+        ChangeLoginDialog(
+            state = state,
+            onLoginChange = onLoginDialogValueChange,
+            onDismiss = onLoginDialogDismiss,
+            onConfirm = onLoginDialogConfirm,
+        )
+    }
+
+    uiState.passwordDialog?.let { state ->
+        ChangePasswordDialog(
+            state = state,
+            onCurrentPasswordChange = onCurrentPasswordChange,
+            onNewPasswordChange = onNewPasswordChange,
+            onConfirmPasswordChange = onConfirmPasswordChange,
+            onDismiss = onPasswordDialogDismiss,
+            onConfirm = onPasswordDialogConfirm,
+        )
     }
 }
 
@@ -114,17 +166,33 @@ private val ThemeModeOptions = linkedMapOf(
     ThemeMode.SYSTEM to "Padrão do sistema",
 )
 
+/** Exibido no lugar do login enquanto nenhum tiver sido salvo. */
+private const val LOGIN_NOT_DEFINED = "Não definido"
+
+/** A senha nunca é exibida; só a máscara. */
+private const val MASKED_PASSWORD = "••••••••"
+
 // region Preview
 
 @Preview(showBackground = true)
 @Composable
 private fun SettingsContentPreview(
-    @PreviewParameter(ThemeModePreviewParameterProvider::class) themeMode: ThemeMode,
+    @PreviewParameter(SettingsUiStatePreviewParameterProvider::class) uiState: SettingsUiState,
 ) {
-    MeusGastosTheme(darkTheme = themeMode == ThemeMode.DARK, dynamicColor = false) {
+    MeusGastosTheme(darkTheme = uiState.themeMode == ThemeMode.DARK, dynamicColor = false) {
         SettingsContent(
-            themeMode = themeMode,
+            uiState = uiState,
             onThemeModeChanged = {},
+            onEditLoginClick = {},
+            onLoginDialogValueChange = {},
+            onLoginDialogDismiss = {},
+            onLoginDialogConfirm = {},
+            onEditPasswordClick = {},
+            onCurrentPasswordChange = {},
+            onNewPasswordChange = {},
+            onConfirmPasswordChange = {},
+            onPasswordDialogDismiss = {},
+            onPasswordDialogConfirm = {},
         )
     }
 }

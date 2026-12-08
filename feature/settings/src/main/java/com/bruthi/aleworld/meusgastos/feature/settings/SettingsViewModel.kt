@@ -2,28 +2,115 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val credentialsRepository: CredentialsRepository,
 ) : ViewModel() {
 
-    val themeMode: StateFlow<ThemeMode> = userPreferencesRepository.themeMode.stateIn(
+    private val loginDialog = MutableStateFlow<LoginDialogState?>(null)
+    private val passwordDialog = MutableStateFlow<PasswordDialogState?>(null)
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        userPreferencesRepository.themeMode,
+        credentialsRepository.credentials,
+        loginDialog,
+        passwordDialog,
+    ) { themeMode, credentials, loginDialogState, passwordDialogState ->
+        SettingsUiState(
+            themeMode = themeMode,
+            login = credentials.login,
+            loginDialog = loginDialogState,
+            passwordDialog = passwordDialogState,
+        )
+    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ThemeMode.SYSTEM,
+        initialValue = SettingsUiState(),
     )
 
-    /** Grava o tema escolhido; a MainActivity observa a mesma preferência e aplica na hora. */
     fun onThemeModeChanged(themeMode: ThemeMode) {
         viewModelScope.launch { userPreferencesRepository.setThemeMode(themeMode) }
     }
+
+    // region Login
+
+    /** Abre o popup já preenchido com o login atual. */
+    fun onEditLoginClick() {
+        loginDialog.value = LoginDialogState(login = uiState.value.login)
+    }
+
+    fun onLoginDialogValueChange(login: String) {
+        loginDialog.update { it?.copy(login = login) }
+    }
+
+    fun onLoginDialogDismiss() {
+        loginDialog.value = null
+    }
+
+    fun onLoginDialogConfirm() {
+        val state = loginDialog.value ?: return
+        if (!state.canConfirm) return
+        viewModelScope.launch {
+            credentialsRepository.updateLogin(state.login)
+            loginDialog.value = null
+        }
+    }
+
+    // endregion
+
+    // region Senha
+
+    fun onEditPasswordClick() {
+        passwordDialog.value = PasswordDialogState()
+    }
+
+    /** Editar a senha atual apaga o aviso de "senha atual incorreta". */
+    fun onCurrentPasswordChange(value: String) {
+        passwordDialog.update { it?.copy(currentPassword = value, isCurrentPasswordWrong = false) }
+    }
+
+    fun onNewPasswordChange(value: String) {
+        passwordDialog.update { it?.copy(newPassword = value) }
+    }
+
+    fun onConfirmPasswordChange(value: String) {
+        passwordDialog.update { it?.copy(confirmPassword = value) }
+    }
+
+    fun onPasswordDialogDismiss() {
+        passwordDialog.value = null
+    }
+
+    /** Só fecha o popup se a senha atual estiver certa; senão, marca os 3 campos com erro. */
+    fun onPasswordDialogConfirm() {
+        val state = passwordDialog.value ?: return
+        if (!state.canConfirm) return
+        viewModelScope.launch {
+            val changed = credentialsRepository.changePassword(
+                currentPassword = state.currentPassword,
+                newPassword = state.newPassword,
+            )
+            if (changed) {
+                passwordDialog.value = null
+            } else {
+                passwordDialog.update { it?.copy(isCurrentPasswordWrong = true) }
+            }
+        }
+    }
+
+    // endregion
 }

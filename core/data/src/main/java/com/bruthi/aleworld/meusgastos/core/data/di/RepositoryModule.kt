@@ -1,8 +1,10 @@
 package com.bruthi.aleworld.meusgastos.core.data.di
 
+import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.DataStoreUserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepositoryImpl
+import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import dagger.Binds
 import dagger.Module
@@ -20,4 +22,7 @@ abstract class RepositoryModule {
     abstract fun bindUserPreferencesRepository(
         impl: DataStoreUserPreferencesRepository,
     ): UserPreferencesRepository
+
+    @Binds
+    abstract fun bindCredentialsRepository(impl: RoomCredentialsRepository): CredentialsRepository
 }

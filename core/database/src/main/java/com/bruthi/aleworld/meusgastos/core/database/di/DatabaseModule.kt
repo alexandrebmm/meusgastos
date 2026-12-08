@@ -3,7 +3,9 @@ package com.bruthi.aleworld.meusgastos.core.database.di
 import android.content.Context
 import androidx.room.Room
 import com.bruthi.aleworld.meusgastos.core.database.AppDatabase
+import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
+import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_1_2
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,8 +20,13 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "meusgastos.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "meusgastos.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideExpenseDao(database: AppDatabase): ExpenseDao = database.expenseDao()
+
+    @Provides
+    fun provideCredentialsDao(database: AppDatabase): CredentialsDao = database.credentialsDao()
 }
