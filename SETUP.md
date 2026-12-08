@@ -84,8 +84,8 @@ Login e senha ficam na aba **"Configurações"** da planilha:
 Funções que podem ser rodadas à mão no editor do Apps Script (selecione a função e clique
 em **Executar**):
 
-- `criarAbaConfiguracoes`: cria a aba "Configurações" vazia, se ela não existir.
-- `ajustarLargurasDoModelo`: aplica as larguras atuais das colunas Local e Descrição numa
+- `createConfigSheet`: cria a aba "Configurações" vazia, se ela não existir.
+- `applyTemplateColumnWidths`: aplica as larguras atuais das colunas Local e Descrição numa
   aba `modelo` criada por uma versão anterior do script.
 
 ## 4. Testando

@@ -14,110 +14,110 @@ class ListUiStateTest {
     private val december = YearMonth.of(2026, 12)
 
     @Test
-    fun `sem escolha mostra o mes mais recente com gastos`() {
+    fun `without selection shows the most recent month with expenses`() {
         val months = listOf(YearMonth.of(2026, 11), YearMonth.of(2026, 9))
         assertEquals(YearMonth.of(2026, 11), resolveSelectedMonth(null, months, december))
     }
 
     @Test
-    fun `escolha do usuario vale enquanto o mes tiver gastos`() {
+    fun `user selection holds while the month has expenses`() {
         val months = listOf(december, YearMonth.of(2026, 9))
         assertEquals(YearMonth.of(2026, 9), resolveSelectedMonth(YearMonth.of(2026, 9), months, december))
         assertEquals(december, resolveSelectedMonth(YearMonth.of(2026, 5), months, december))
     }
 
     @Test
-    fun `sem nenhum gasto usa o mes atual`() {
+    fun `without expenses uses the current month`() {
         assertEquals(december, resolveSelectedMonth(null, emptyList(), december))
     }
 
     @Test
-    fun `total ignora gastos sem preco`() {
+    fun `total ignores expenses without amount`() {
         val expenses = listOf(expense("12.50"), expense(null), expense("112.76"))
         assertEquals(BigDecimal("125.26"), expenses.total())
     }
 
     @Test
-    fun `total de lista vazia e zero`() {
+    fun `total of empty list is zero`() {
         assertEquals(BigDecimal.ZERO, emptyList<Expense>().total())
     }
 
     @Test
-    fun `valor em euro no formato da planilha`() {
+    fun `euro amount in spreadsheet format`() {
         assertEquals("€ 1.234,56", BigDecimal("1234.56").toEuroLabel())
         assertEquals("€ 0,00", BigDecimal.ZERO.toEuroLabel())
     }
 
     @Test
-    fun `dia do mes seguido do dia da semana`() {
+    fun `day of month followed by day of week`() {
         assertEquals("08, terça-feira", LocalDate.of(2026, 12, 8).toDayLabel())
     }
 
     @Test
-    fun `nome do mes em pt-BR com inicial maiuscula`() {
+    fun `month name in pt-BR capitalized`() {
         assertEquals("Dezembro de 2026", december.toMonthLabel())
     }
 
     @Test
-    fun `percentual do filtrado sobre o total com uma casa`() {
+    fun `filtered percentage of total with one decimal`() {
         assertEquals(BigDecimal("12.3"), percentageOf(BigDecimal("123.45"), BigDecimal("1000.00")))
         assertEquals("12,3%", BigDecimal("12.3").toPercentLabel())
         assertEquals(null, percentageOf(BigDecimal.ZERO, BigDecimal.ZERO))
     }
 
     @Test
-    fun `filtro por forma e area`() {
-        val revolutLazer = expense("10.00", PaymentMethod.REVOLUT, ExpenseCategory.LAZER)
-        val activoLazer = expense("20.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LAZER)
-        val revolutOutro = expense("30.00", PaymentMethod.REVOLUT, ExpenseCategory.OUTRO)
-        val ressarcimento = expense(null, null, ExpenseCategory.LAZER)
-        val all = listOf(revolutLazer, activoLazer, revolutOutro, ressarcimento)
+    fun `filter by payment method and category`() {
+        val revolutLeisure = expense("10.00", PaymentMethod.REVOLUT, ExpenseCategory.LEISURE)
+        val activoLeisure = expense("20.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LEISURE)
+        val revolutOther = expense("30.00", PaymentMethod.REVOLUT, ExpenseCategory.OTHER)
+        val reimbursementRow = expense(null, null, ExpenseCategory.LEISURE)
+        val all = listOf(revolutLeisure, activoLeisure, revolutOther, reimbursementRow)
 
-        val semFiltro = ExpenseFilter()
-        assertEquals(all, all.filter(semFiltro::matches))
+        val noFilter = ExpenseFilter()
+        assertEquals(all, all.filter(noFilter::matches))
 
-        val soLazer = ExpenseFilter(categories = setOf(ExpenseCategory.LAZER))
-        assertEquals(listOf(revolutLazer, activoLazer, ressarcimento), all.filter(soLazer::matches))
+        val leisureOnly = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE))
+        assertEquals(listOf(revolutLeisure, activoLeisure, reimbursementRow), all.filter(leisureOnly::matches))
 
-        val revolutELazer = soLazer.toggle(PaymentMethod.REVOLUT)
-        assertEquals(listOf(revolutLazer), all.filter(revolutELazer::matches))
+        val revolutAndLeisure = leisureOnly.toggle(PaymentMethod.REVOLUT)
+        assertEquals(listOf(revolutLeisure), all.filter(revolutAndLeisure::matches))
 
-        val revolutOuActivo = ExpenseFilter(
+        val revolutOrActivo = ExpenseFilter(
             paymentMethods = setOf(PaymentMethod.REVOLUT, PaymentMethod.ACTIVOBANK),
         )
-        assertEquals(listOf(revolutLazer, activoLazer, revolutOutro), all.filter(revolutOuActivo::matches))
+        assertEquals(listOf(revolutLeisure, activoLeisure, revolutOther), all.filter(revolutOrActivo::matches))
     }
 
     @Test
-    fun `ver ressarcimentos mostra cada ressarcimento com o gasto acima`() {
-        val padaria = expense("5.00", PaymentMethod.REVOLUT, ExpenseCategory.ALIMENTACAO)
-        val uber = expense("3.00", PaymentMethod.COVERFLEX, ExpenseCategory.TRANSPORTE)
-        val ressarcimentoUber = reimbursement(ExpenseCategory.TRANSPORTE, "ressarcimento Thiago")
-        val cinema = expense("12.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LAZER)
-        val ressarcimentoCinema = reimbursement(ExpenseCategory.LAZER, "Ressarcimento Thiago")
-        val all = listOf(padaria, uber, ressarcimentoUber, cinema, ressarcimentoCinema)
+    fun `show reimbursements shows each reimbursement with the expense above`() {
+        val bakery = expense("5.00", PaymentMethod.REVOLUT, ExpenseCategory.FOOD)
+        val uber = expense("3.00", PaymentMethod.COVERFLEX, ExpenseCategory.TRANSPORT)
+        val uberReimbursement = reimbursement(ExpenseCategory.TRANSPORT, "ressarcimento Thiago")
+        val cinema = expense("12.00", PaymentMethod.ACTIVOBANK, ExpenseCategory.LEISURE)
+        val cinemaReimbursement = reimbursement(ExpenseCategory.LEISURE, "Ressarcimento Thiago")
+        val all = listOf(bakery, uber, uberReimbursement, cinema, cinemaReimbursement)
 
         val filter = ExpenseFilter(showReimbursements = true)
         assertEquals(
-            listOf(uber, ressarcimentoUber, cinema, ressarcimentoCinema),
+            listOf(uber, uberReimbursement, cinema, cinemaReimbursement),
             all.applyFilter(filter),
         )
 
         // Com Área marcada, ficam os pares cujo gasto original é daquela Área.
         assertEquals(
-            listOf(cinema, ressarcimentoCinema),
-            all.applyFilter(filter.toggle(ExpenseCategory.LAZER)),
+            listOf(cinema, cinemaReimbursement),
+            all.applyFilter(filter.toggle(ExpenseCategory.LEISURE)),
         )
     }
 
     @Test
-    fun `estado soma o filtrado e o total do mes`() {
+    fun `state sums filtered and month totals`() {
         val state = ListUiState(
             expenses = listOf(
-                expense("123.45", PaymentMethod.REVOLUT, ExpenseCategory.LAZER),
-                expense("876.55", PaymentMethod.ACTIVOBANK, ExpenseCategory.OUTRO),
+                expense("123.45", PaymentMethod.REVOLUT, ExpenseCategory.LEISURE),
+                expense("876.55", PaymentMethod.ACTIVOBANK, ExpenseCategory.OTHER),
             ),
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LAZER)),
+            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE)),
         )
         assertEquals(BigDecimal("1000.00"), state.total)
         assertEquals(BigDecimal("123.45"), state.filteredTotal)
@@ -154,7 +154,7 @@ class ListUiStateTest {
         date = LocalDate.of(2026, 12, 1),
         amount = amount?.let(::BigDecimal),
         paymentMethod = PaymentMethod.REVOLUT,
-        category = ExpenseCategory.OUTRO,
+        category = ExpenseCategory.OTHER,
         place = "",
         description = "",
         requiresReimbursement = false,

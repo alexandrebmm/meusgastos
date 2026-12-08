@@ -124,7 +124,7 @@ internal fun AddExpenseContent(
 
     LaunchedEffect(focusPlaceRequested) {
         if (focusPlaceRequested) {
-            listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_LOCAL))
+            listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_PLACE))
             placeFocusRequester.requestFocus()
             keyboardController?.show()
             focusPlaceRequested = false
@@ -173,7 +173,7 @@ internal fun AddExpenseContent(
                         // Fecha o teclado e abre o menu da Área.
                         focusManager.clearFocus()
                         scope.launch {
-                            listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_AREA))
+                            listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_CATEGORY))
                             isCategoryMenuExpanded = true
                         }
                     },
@@ -238,7 +238,7 @@ internal fun AddExpenseContent(
                     keyboardActions = KeyboardActions(
                         onNext = {
                             scope.launch {
-                                listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_DESCRICAO))
+                                listState.bringItemIntoView(itemIndexOf(ITEM_INDEX_DESCRIPTION))
                                 descriptionFocusRequester.requestFocus()
                             }
                         },
@@ -284,9 +284,9 @@ internal fun AddExpenseContent(
 
 // Posição de cada campo na LazyColumn (na mesma ordem dos itens acima), sem contar o item
 // de ressarcimento; quando ele aparece, itemIndexOf soma 1 às posições abaixo dele.
-private const val ITEM_INDEX_AREA = 3
-private const val ITEM_INDEX_LOCAL = 4
-private const val ITEM_INDEX_DESCRICAO = 5
+private const val ITEM_INDEX_CATEGORY = 3
+private const val ITEM_INDEX_PLACE = 4
+private const val ITEM_INDEX_DESCRIPTION = 5
 
 /**
  * Um item da LazyColumn só existe (e só pode receber foco) quando está composto,

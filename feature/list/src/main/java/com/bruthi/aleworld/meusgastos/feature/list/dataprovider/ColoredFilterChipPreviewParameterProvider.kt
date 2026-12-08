@@ -19,7 +19,7 @@ class ColoredFilterChipPreviewParameterProvider :
     override val values: Sequence<ColoredFilterChipPreviewData> = sequenceOf(
         ColoredFilterChipPreviewData("ActivoBank", PaymentMethod.ACTIVOBANK.colors(), selected = false),
         ColoredFilterChipPreviewData("ActivoBank", PaymentMethod.ACTIVOBANK.colors(), selected = true),
-        ColoredFilterChipPreviewData("Lazer", ExpenseCategory.LAZER.colors(), selected = true),
-        ColoredFilterChipPreviewData("Presente", ExpenseCategory.PRESENTE.colors(), selected = true),
+        ColoredFilterChipPreviewData("Lazer", ExpenseCategory.LEISURE.colors(), selected = true),
+        ColoredFilterChipPreviewData("Presente", ExpenseCategory.GIFT.colors(), selected = true),
     )
 }

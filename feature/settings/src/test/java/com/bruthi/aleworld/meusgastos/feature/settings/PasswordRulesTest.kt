@@ -8,17 +8,17 @@ import org.junit.Test
 class PasswordRulesTest {
 
     @Test
-    fun `senha que cumpre todos os criterios nao tem pendencias`() {
+    fun `password meeting all requirements has nothing missing`() {
         assertEquals(emptyList<PasswordRequirement>(), missingPasswordRequirements("Nova@Senha1"))
     }
 
     @Test
-    fun `senha vazia tem todas as pendencias`() {
+    fun `empty password misses all requirements`() {
         assertEquals(PasswordRequirement.entries, missingPasswordRequirements(""))
     }
 
     @Test
-    fun `cada criterio e verificado isoladamente`() {
+    fun `each requirement is checked independently`() {
         assertEquals(listOf(PasswordRequirement.MIN_LENGTH), missingPasswordRequirements("Ab1@xyz"))
         assertEquals(listOf(PasswordRequirement.UPPERCASE), missingPasswordRequirements("abc1@xyz"))
         assertEquals(listOf(PasswordRequirement.LOWERCASE), missingPasswordRequirements("ABC1@XYZ"))
@@ -27,19 +27,19 @@ class PasswordRulesTest {
     }
 
     @Test
-    fun `espaco nao conta como caractere especial`() {
+    fun `space does not count as special character`() {
         assertTrue(PasswordRequirement.SPECIAL_CHARACTER in missingPasswordRequirements("Abcd 1xyz"))
     }
 
     @Test
-    fun `alterar so fica ativo com confirmacao identica`() {
+    fun `change is enabled only with identical confirmation`() {
         val base = PasswordDialogState(currentPassword = "atual", newPassword = "Nova@Senha1")
         assertFalse(base.copy(confirmPassword = "Nova@Senha").canConfirm)
         assertTrue(base.copy(confirmPassword = "Nova@Senha1").canConfirm)
     }
 
     @Test
-    fun `alterar fica inativo com senha atual incorreta`() {
+    fun `change is disabled with wrong current password`() {
         val state = PasswordDialogState(
             currentPassword = "errada",
             newPassword = "Nova@Senha1",
@@ -50,14 +50,14 @@ class PasswordRulesTest {
     }
 
     @Test
-    fun `sem senha atual nao exige criterios so confirmacao identica`() {
+    fun `without current password only identical confirmation is required`() {
         val base = PasswordDialogState(requiresCurrentPassword = false, newPassword = "fraca")
         assertTrue(base.copy(confirmPassword = "fraca").canConfirm)
         assertFalse(base.copy(confirmPassword = "fraco").canConfirm)
     }
 
     @Test
-    fun `configuracao inicial exige login senha forte e confirmacao`() {
+    fun `initial setup requires login strong password and confirmation`() {
         val ok = CredentialsSetupDialogState(
             login = "alexandre",
             password = "Nova@Senha1",

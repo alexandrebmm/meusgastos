@@ -60,7 +60,7 @@ private val SHEET_DATE_FORMATTER: DateTimeFormatter =
  * Devolve null (linha ignorada) se a data for inválida ou se a forma de pagamento estiver
  * preenchida com algo que não seja uma das opções do app. Forma e preço vazios são
  * aceitos (ex.: linha de ressarcimento) e ficam null. Uma área desconhecida vira
- * [ExpenseCategory.OUTRO].
+ * [ExpenseCategory.OTHER].
  */
 fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
     val parsedDate = try {
@@ -80,7 +80,7 @@ fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
 
     val parsedCategory = ExpenseCategory.entries
         .firstOrNull { it.label.equals(category?.trim(), ignoreCase = true) }
-        ?: ExpenseCategory.OUTRO
+        ?: ExpenseCategory.OTHER
 
     return ExpenseEntity(
         date = parsedDate.toEpochDay(),

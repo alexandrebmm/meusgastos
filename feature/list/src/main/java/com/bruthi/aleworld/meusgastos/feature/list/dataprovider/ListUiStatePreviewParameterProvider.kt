@@ -29,7 +29,7 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LAZER)),
+            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE)),
         ),
         ListUiState(
             selectedMonth = YearMonth.of(2026, 12),
@@ -37,14 +37,14 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
             expenses = SampleExpenses.all,
             filterDialog = ExpenseFilter(
                 paymentMethods = setOf(PaymentMethod.REVOLUT),
-                categories = setOf(ExpenseCategory.ALIMENTACAO, ExpenseCategory.LAZER),
+                categories = setOf(ExpenseCategory.FOOD, ExpenseCategory.LEISURE),
             ),
         ),
         ListUiState(
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.VIAGEM)),
+            filter = ExpenseFilter(categories = setOf(ExpenseCategory.TRAVEL)),
         ),
         ListUiState(
             selectedMonth = YearMonth.of(2026, 12),
@@ -56,7 +56,7 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
-            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LAZER)),
+            filter = ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE)),
             hideAmounts = true,
         ),
         ListUiState(

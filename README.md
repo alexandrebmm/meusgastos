@@ -91,6 +91,10 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ## Convenções do código
 
 - Comentários, textos e formatos sempre em **português do Brasil** (`Locale("pt", "BR")`).
+- Identificadores (classes, funções, variáveis, constantes de enum, nomes de testes)
+  sempre em **inglês**, no app e no `Code.gs`. As constantes de enum gravadas no Room
+  (`ExpenseCategory`, `PaymentMethod`) só mudam de nome com uma migração que converta os
+  valores já gravados (ex.: `MIGRATION_3_4`); os rótulos em pt-BR continuam os mesmos.
 - Todo composable tem `@Preview` no fim do arquivo, entre `// region Preview` e
   `// endregion`, recebendo os dados por `@PreviewParameter`. Os
   `PreviewParameterProvider` ficam num pacote `dataprovider` ao lado do composable.

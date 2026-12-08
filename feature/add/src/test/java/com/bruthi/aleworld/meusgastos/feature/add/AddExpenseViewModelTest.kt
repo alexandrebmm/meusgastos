@@ -61,15 +61,15 @@ class AddExpenseViewModelTest {
     }
 
     @Test
-    fun `formulário vazio não é válido`() {
+    fun `empty form is not valid`() {
         assertFalse(viewModel.uiState.value.isFormValid)
     }
 
     @Test
-    fun `formulário completo é válido e salvar grava no repositório`() {
+    fun `complete form is valid and saving writes to the repository`() {
         viewModel.onDateChanged(LocalDate.of(2026, 11, 3))
         viewModel.onAmountChanged("12,34")
-        viewModel.onCategoryChanged(ExpenseCategory.ALIMENTACAO)
+        viewModel.onCategoryChanged(ExpenseCategory.FOOD)
         viewModel.onPlaceChanged("Mercado")
         viewModel.onDescriptionChanged("Compras da semana")
 
@@ -83,7 +83,7 @@ class AddExpenseViewModelTest {
     }
 
     @Test
-    fun `ressarcimento marcado exige pelo menos 2 caracteres em Quem`() {
+    fun `checked reimbursement requires at least 2 characters in Who`() {
         fillValidForm()
         viewModel.onRequiresReimbursementChanged(true)
 
@@ -98,7 +98,7 @@ class AddExpenseViewModelTest {
     }
 
     @Test
-    fun `ressarcimento desmarcado ou forma Thiago nao exigem Quem`() {
+    fun `unchecked reimbursement or Thiago payment method do not require Who`() {
         fillValidForm()
         viewModel.onReimbursementPersonChanged("")
 
@@ -111,7 +111,7 @@ class AddExpenseViewModelTest {
 
     private fun fillValidForm() {
         viewModel.onAmountChanged("12,34")
-        viewModel.onCategoryChanged(ExpenseCategory.ALIMENTACAO)
+        viewModel.onCategoryChanged(ExpenseCategory.FOOD)
         viewModel.onPlaceChanged("Mercado")
         viewModel.onDescriptionChanged("Compras da semana")
     }

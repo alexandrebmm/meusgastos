@@ -17,7 +17,7 @@ class ExpenseDetailStateTest {
         date = LocalDate.of(2026, 12, 5),
         amount = null,
         paymentMethod = null,
-        category = ExpenseCategory.LAZER,
+        category = ExpenseCategory.LEISURE,
         place = "Ressarcimento Thiago",
         description = "Restaurante",
         requiresReimbursement = false,
@@ -25,14 +25,14 @@ class ExpenseDetailStateTest {
     )
 
     @Test
-    fun `gasto com valor nao e ressarcimento pendente`() {
+    fun `expense with amount is not a pending reimbursement`() {
         val state = ExpenseDetailState(reimbursement.copy(amount = BigDecimal("10.00")))
         assertFalse(state.isPendingReimbursement)
         assertFalse(state.canSettle)
     }
 
     @Test
-    fun `ressarcido so fica ativo com valor e forma`() {
+    fun `settle is enabled only with amount and payment method`() {
         val state = ExpenseDetailState(reimbursement)
         assertTrue(state.isPendingReimbursement)
         assertFalse(state.canSettle)
@@ -42,7 +42,7 @@ class ExpenseDetailStateTest {
     }
 
     @Test
-    fun `valor zero nao conta e salvando desativa`() {
+    fun `zero amount does not count and saving disables`() {
         val filled = ExpenseDetailState(reimbursement, amountText = "44,95", paymentMethod = PaymentMethod.REVOLUT)
         assertFalse(filled.copy(amountText = "0,00").canSettle)
         assertFalse(filled.copy(isSaving = true).canSettle)
@@ -50,23 +50,23 @@ class ExpenseDetailStateTest {
     }
 
     @Test
-    fun `sugestao e metade do gasto imediatamente anterior`() {
+    fun `suggestion is half of the immediately previous expense`() {
         val uber = reimbursement.copy(id = 1, amount = BigDecimal("3.00"), paymentMethod = PaymentMethod.COVERFLEX)
-        val ressarcimento = reimbursement.copy(id = 2)
-        val expenses = listOf(uber, ressarcimento)
-        assertEquals(BigDecimal("1.50"), suggestedReimbursement(expenses, ressarcimento))
+        val reimbursementRow = reimbursement.copy(id = 2)
+        val expenses = listOf(uber, reimbursementRow)
+        assertEquals(BigDecimal("1.50"), suggestedReimbursement(expenses, reimbursementRow))
     }
 
     @Test
-    fun `sem gasto anterior com valor nao ha sugestao`() {
-        val primeiro = reimbursement.copy(id = 1)
-        val segundo = reimbursement.copy(id = 2)
-        assertEquals(null, suggestedReimbursement(listOf(primeiro, segundo), primeiro))
-        assertEquals(null, suggestedReimbursement(listOf(primeiro, segundo), segundo))
+    fun `without previous expense with amount there is no suggestion`() {
+        val firstReimbursement = reimbursement.copy(id = 1)
+        val secondReimbursement = reimbursement.copy(id = 2)
+        assertEquals(null, suggestedReimbursement(listOf(firstReimbursement, secondReimbursement), firstReimbursement))
+        assertEquals(null, suggestedReimbursement(listOf(firstReimbursement, secondReimbursement), secondReimbursement))
     }
 
     @Test
-    fun `sugestao nao habilita o ressarcido`() {
+    fun `suggestion does not enable settle`() {
         val state = ExpenseDetailState(
             reimbursement,
             paymentMethod = PaymentMethod.REVOLUT,
@@ -76,7 +76,7 @@ class ExpenseDetailStateTest {
     }
 
     @Test
-    fun `data completa em pt-BR`() {
+    fun `full date in pt-BR`() {
         assertEquals("Terça-feira, 08 de dezembro de 2026", LocalDate.of(2026, 12, 8).toFullDateLabel())
     }
 }

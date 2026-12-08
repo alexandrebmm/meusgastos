@@ -44,9 +44,9 @@ var CENTERED_COLUMN_COUNT = 4;
 
 // Larguras (em pixels) das colunas Local (E) e Descrição (F) no modelo: a largura padrão
 // do Google Sheets (100 px) com 50% e 75% a mais. As demais colunas ficam no padrão.
-var LOCAL_COLUMN = 5;
+var PLACE_COLUMN = 5;
 var DESCRIPTION_COLUMN = 6;
-var LOCAL_COLUMN_WIDTH = 150;
+var PLACE_COLUMN_WIDTH = 150;
 var DESCRIPTION_COLUMN_WIDTH = 175;
 
 // Formatação condicional da coluna Forma (C), da linha 3 para baixo. As cores são as da
@@ -218,7 +218,7 @@ function doGet(e) {
  * "Executar") para criar a aba Configurações. Depois, preencha B2 (login) e B3 (senha)
  * na própria planilha. Se a aba já existir, nada é alterado.
  */
-function criarAbaConfiguracoes() {
+function createConfigSheet() {
   ensureConfigSheet(SpreadsheetApp.getActiveSpreadsheet());
 }
 
@@ -293,7 +293,7 @@ function changePassword(newPassword) {
 
 /**
  * POST { action: 'setupCredentials', login, password }: configuração inicial feita pelo app.
- * Se a aba Configurações ainda não existe, cria (mesmo modelo de criarAbaConfiguracoes) e
+ * Se a aba Configurações ainda não existe, cria (mesmo modelo de createConfigSheet) e
  * grava login em B2 e senha em B3. Se já existe, não mexe em nada e devolve
  * ERROR_CODE_ALREADY_CONFIGURED.
  */
@@ -429,7 +429,7 @@ function findSheetByMonth(spreadsheet, month) {
  * próximos meses; as abas de meses já criadas ficam como estão. Pode ser rodada de novo
  * sem problema: as larguras são fixas, não acumulam.
  */
-function ajustarLargurasDoModelo() {
+function applyTemplateColumnWidths() {
   var template = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TEMPLATE_SHEET_NAME);
   if (template) applyColumnWidths(template);
 }
@@ -543,7 +543,7 @@ function createTemplateSheet(spreadsheet) {
 
 /** Local (E) 50% e Descrição (F) 75% mais largas que o padrão. */
 function applyColumnWidths(sheet) {
-  sheet.setColumnWidth(LOCAL_COLUMN, LOCAL_COLUMN_WIDTH);
+  sheet.setColumnWidth(PLACE_COLUMN, PLACE_COLUMN_WIDTH);
   sheet.setColumnWidth(DESCRIPTION_COLUMN, DESCRIPTION_COLUMN_WIDTH);
 }
 

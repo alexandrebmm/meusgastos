@@ -9,10 +9,10 @@ import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
 class ExpenseFilterPreviewParameterProvider : PreviewParameterProvider<ExpenseFilter> {
     override val values: Sequence<ExpenseFilter> = sequenceOf(
         ExpenseFilter(),
-        ExpenseFilter(categories = setOf(ExpenseCategory.LAZER, ExpenseCategory.VIAGEM)),
+        ExpenseFilter(categories = setOf(ExpenseCategory.LEISURE, ExpenseCategory.TRAVEL)),
         ExpenseFilter(
             paymentMethods = setOf(PaymentMethod.ACTIVOBANK, PaymentMethod.REVOLUT),
-            categories = setOf(ExpenseCategory.ALIMENTACAO),
+            categories = setOf(ExpenseCategory.FOOD),
         ),
         ExpenseFilter(showReimbursements = true),
     )
