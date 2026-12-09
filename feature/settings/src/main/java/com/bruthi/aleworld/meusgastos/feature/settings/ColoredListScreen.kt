@@ -1,15 +1,25 @@
 package com.bruthi.aleworld.meusgastos.feature.settings
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -27,21 +37,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTag
@@ -52,6 +63,7 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.RemoveItemCo
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.RemoveItemConfirmationDialogPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SwipeToRemoveItemRowPreviewData
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SwipeToRemoveItemRowPreviewParameterProvider
+import kotlin.math.roundToInt
 
 /**
  * Tela cheia de uma lista editável (ex.: "Áreas"): a barra superior com o botão de voltar,
@@ -164,18 +176,21 @@ internal fun ColoredListContent(
 }
 
 /**
- * Uma linha da tela cheia: a etiqueta colorida do item. Arrastar para a esquerda revela o
- * fundo vermelho com a lixeira e chama [onRemoveRequest]; a remoção só acontece depois da
- * confirmação. Com [isRemoving], mostra o progresso à direita; sem [removeEnabled] (outro
- * item sendo removido), o gesto fica desligado.
+ * Uma linha da tela cheia: a etiqueta colorida do item, que pode ser arrastada para a
+ * esquerda até no máximo [REMOVE_ACTION_WIDTH], revelando à direita a lixeira (centralizada
+ * nesse espaço, com fundo vermelho).
  *
- * [isPendingRemoval] é true enquanto a confirmação deste item está aberta. O estado do
- * gesto é recriado (já na posição inicial, sem animação) sempre que esse valor muda: ao
- * abrir a confirmação, a linha volta para o lugar; ao cancelar, continua no lugar, sem
- * sobrar lixeira nem fundo vermelho. Isso não depende de animar a volta do gesto, que
- * podia ficar pela metade.
+ * Soltando depois da metade do caminho, a linha fica aberta e chama [onRemoveRequest]
+ * (abre a confirmação); antes disso, volta para o lugar. Com a linha aberta, tocar na
+ * lixeira também pede a confirmação.
+ *
+ * [isPendingRemoval] é true enquanto a confirmação deste item está aberta: a linha fica
+ * aberta até ela fechar. Ao fechar (Cancelar, ou Remover, quando o progresso aparece), a
+ * linha volta para o lugar na hora, sem animação, como se não tivesse sido arrastada.
+ *
+ * Com [isRemoving], mostra o progresso à direita; sem [removeEnabled] (outro item sendo
+ * removido), o gesto fica desligado.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SwipeToRemoveItemRow(
     item: ColoredItem,
@@ -184,41 +199,61 @@ internal fun SwipeToRemoveItemRow(
     removeEnabled: Boolean,
     onRemoveRequest: () -> Unit,
     modifier: Modifier = Modifier,
-) = key(isPendingRemoval) {
-    val swipeState = rememberSwipeToDismissBoxState()
-    LaunchedEffect(swipeState.currentValue) {
-        if (swipeState.currentValue == SwipeToDismissBoxValue.EndToStart && !isPendingRemoval) {
-            onRemoveRequest()
-        }
+) {
+    val maxOffsetPx = with(LocalDensity.current) { REMOVE_ACTION_WIDTH.toPx() }
+    // Deslocamento da linha: 0 parada, -maxOffsetPx toda aberta.
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    val dragEnabled = removeEnabled && !isRemoving && !isPendingRemoval
+
+    // Confirmação fechada (ou nunca aberta): a linha volta para o lugar na hora.
+    LaunchedEffect(isPendingRemoval) {
+        if (!isPendingRemoval) offsetX = 0f
     }
 
-    SwipeToDismissBox(
-        state = swipeState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = removeEnabled && !isRemoving,
-        backgroundContent = {
-            Box(
-                contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = 24.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = "Remover ${item.name}",
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                )
-            }
-        },
-        modifier = modifier,
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
     ) {
+        // Fundo: só o espaço que a linha revela, com a lixeira no centro dele.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(REMOVE_ACTION_WIDTH)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.errorContainer)
+                .clickable(enabled = dragEnabled && offsetX != 0f, onClick = onRemoveRequest),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = "Remover ${item.name}",
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                // Fundo opaco: sem ele, o vermelho apareceria por trás da linha parada.
+                .offset { IntOffset(offsetX.roundToInt(), 0) }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    enabled = dragEnabled,
+                    state = rememberDraggableState { delta ->
+                        offsetX = (offsetX + delta).coerceIn(-maxOffsetPx, 0f)
+                    },
+                    onDragStopped = {
+                        val opened = offsetX <= -maxOffsetPx / 2
+                        animate(
+                            initialValue = offsetX,
+                            targetValue = if (opened) -maxOffsetPx else 0f,
+                        ) { value, _ -> offsetX = value }
+                        if (opened) onRemoveRequest()
+                    },
+                )
+                // Fundo opaco: a lixeira só aparece no espaço que a linha deixa livre.
                 .background(MaterialTheme.colorScheme.surface)
                 .heightIn(min = 56.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -235,6 +270,9 @@ internal fun SwipeToRemoveItemRow(
         }
     }
 }
+
+/** Largura máxima do arrasto: o espaço em que a lixeira aparece, centralizada. */
+private val REMOVE_ACTION_WIDTH = 72.dp
 
 /** Confirmação depois de arrastar um item: "Remover a Área Lazer?". */
 @Composable
