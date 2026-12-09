@@ -26,7 +26,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - "Salvar" só fica ativo com todos os campos obrigatórios preenchidos.
 
 **Listar**
-- Menu com os meses que têm gastos e a lista do mês escolhido, em duas linhas por gasto
+- Menu com os meses que têm gastos no celular ou uma aba na planilha (escolher um mês
+  que só está na planilha baixa a aba inteira) e a lista do mês escolhido, em duas linhas por gasto
   (dia, Forma, Área, Local, Descrição e Valor).
 - Ressarcimentos ficam sempre logo abaixo do gasto original, com fundo diferente.
 - Barra superior: sincronizar, mostrar/ocultar valores (olho) e filtrar.
@@ -46,7 +47,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   aquele mês selecionado.
 - Abas de mês da planilha que não estão no celular: aparecem com o nome mais apagado e
   o botão "Sincronizar" no lugar do valor. Ele traz só o total da aba (célula B1, mesclada
-  com C1), sem os gastos; depois, um botão ao lado do valor o atualiza.
+  com C1), sem os gastos; depois, um botão ao lado do valor o atualiza. Tocar no mês abre
+  a "Listar", que baixa a aba inteira para o celular.
 - A lista de abas da planilha é atualizada a cada vez que a tela abre (com internet).
 - Botão de olho na barra superior, o mesmo "Ocultar valores" da "Listar".
 

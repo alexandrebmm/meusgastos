@@ -166,10 +166,11 @@ internal fun ListContent(
                         .fillMaxWidth(),
                 ) {
                     Text(
-                        text = if (uiState.expenses.isEmpty()) {
-                            "Nenhum gasto neste mês."
-                        } else {
-                            "Nenhum gasto com esse filtro."
+                        text = when {
+                            uiState.expenses.isNotEmpty() -> "Nenhum gasto com esse filtro."
+                            // Mês que só estava na planilha: a aba está sendo baixada.
+                            uiState.isSyncing -> "Baixando os gastos da planilha..."
+                            else -> "Nenhum gasto neste mês."
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

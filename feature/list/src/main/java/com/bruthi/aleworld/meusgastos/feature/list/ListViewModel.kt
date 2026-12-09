@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
@@ -20,21 +21,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Mostra os gastos do mês escolhido a partir do Room (offline-first). O menu só lista os
- * meses que já têm gastos no celular. Ao abrir a tela, pede a sincronização do mês atual;
- * a cada troca de mês, a daquele mês. Quando houver internet, a aba da planilha é lida e a
- * lista se atualiza sozinha.
+ * Mostra os gastos do mês escolhido a partir do Room (offline-first). O menu lista os
+ * meses com gastos no celular e as abas de mês da planilha que ainda não estão nele (as
+ * mesmas da tela "Detalhes"). Ao abrir a tela, pede a sincronização do mês atual e
+ * atualiza a lista de abas; a cada mês escolhido, a sincronização daquele mês. Quando
+ * houver internet, a aba inteira da planilha é baixada e a lista se atualiza sozinha.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ListViewModel @Inject constructor(
     private val expenseRepository: ExpenseRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val monthlyTotalRepository: MonthlyTotalRepository,
     categoryRepository: CategoryRepository,
     paymentMethodRepository: PaymentMethodRepository,
 ) : ViewModel() {
@@ -42,7 +46,10 @@ class ListViewModel @Inject constructor(
     /** Mês escolhido no menu; null até o usuário escolher. */
     private val userSelection = MutableStateFlow<YearMonth?>(null)
 
-    private val monthsWithExpenses = expenseRepository.observeMonthsWithExpenses()
+    /** Meses do menu, do mais recente para o mais antigo: os do celular e os da planilha. */
+    private val monthsWithExpenses = monthlyTotalRepository.observeMonthlyTotals()
+        .map { totals -> totals.map { it.month } }
+        .distinctUntilChanged()
 
     /** Filtro aplicado; vale para todos os meses enquanto a tela estiver aberta. */
     private val filter = MutableStateFlow(ExpenseFilter())
@@ -108,6 +115,8 @@ class ListViewModel @Inject constructor(
 
     init {
         expenseRepository.requestSync(YearMonth.now())
+        // Sem internet, falha em silêncio: o menu fica com a última lista conhecida.
+        viewModelScope.launch { monthlyTotalRepository.refreshSheetMonths() }
     }
 
     /** Botão de olho da barra superior: liga/desliga "Ocultar valores" (o mesmo das Configurações). */
@@ -214,8 +223,11 @@ class ListViewModel @Inject constructor(
 
     // endregion
 
+    /**
+     * Mês escolhido no menu (ou tocado na tela "Detalhes"). Sempre pede a sincronização
+     * dele: num mês que só está na planilha, é ela que baixa a aba inteira para o celular.
+     */
     fun onMonthSelected(month: YearMonth) {
-        if (month == userSelection.value) return
         userSelection.value = month
         expenseRepository.requestSync(month)
     }

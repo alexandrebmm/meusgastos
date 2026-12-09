@@ -47,8 +47,9 @@ import com.bruthi.aleworld.meusgastos.feature.details.dataprovider.MonthlyTotalR
 import java.time.YearMonth
 
 /**
- * Tela "Detalhes": o total de cada mês. Tocar num mês do celular abre a tela "Listar" com
- * aquele mês selecionado ([onMonthClick]).
+ * Tela "Detalhes": o total de cada mês. Tocar num mês abre a tela "Listar" com aquele mês
+ * selecionado ([onMonthClick]); se o mês só estiver na planilha, a "Listar" baixa a aba
+ * inteira.
  */
 @Composable
 fun DetailsScreen(
@@ -145,10 +146,10 @@ internal fun DetailsContent(
 /**
  * Uma linha da lista: o mês à esquerda e, à direita, o total.
  *
- * Com [isOnDevice], a linha toda abre a "Listar". Sem ele (mês só na planilha), o nome do
- * mês fica mais apagado e a linha não abre nada: à direita aparece "Sincronizar" enquanto
- * [total] for null, ou o total e um botão para atualizá-lo. Com [isSyncing], um indicador
- * de progresso fica no lugar do botão.
+ * A linha toda abre a "Listar" ([onClick]). Sem [isOnDevice] (mês só na planilha), o nome
+ * do mês fica mais apagado e, à direita, aparece "Sincronizar" enquanto [total] for null,
+ * ou o total e um botão para atualizá-lo; esses botões trazem só o total (célula B1). Com
+ * [isSyncing], um indicador de progresso fica no lugar do botão.
  */
 @Composable
 internal fun MonthlyTotalRow(
@@ -164,7 +165,7 @@ internal fun MonthlyTotalRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (isOnDevice) Modifier.clickable(onClick = onClick) else Modifier)
+            .clickable(onClick = onClick)
             // Mesma altura com ou sem botão, para as linhas não ficarem desalinhadas.
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 4.dp),

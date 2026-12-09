@@ -10,7 +10,10 @@ import java.time.YearMonth
 /** Estado da tela "Listar". */
 data class ListUiState(
     val selectedMonth: YearMonth = YearMonth.now(),
-    /** Só os meses com gastos no celular, do mais recente para o mais antigo. */
+    /**
+     * Meses do menu, do mais recente para o mais antigo: os com gastos no celular e as abas
+     * da planilha que ainda não foram baixadas.
+     */
     val months: List<YearMonth> = emptyList(),
     val expenses: List<Expense> = emptyList(),
     /** true enquanto a sincronização com a planilha está rodando. */
@@ -53,8 +56,8 @@ fun percentageOf(part: BigDecimal, whole: BigDecimal): BigDecimal? =
     }
 
 /**
- * Mês exibido: o escolhido pelo usuário, se ainda tiver gastos; senão o mais recente com
- * gastos; sem nenhum gasto, [currentMonth].
+ * Mês exibido: o escolhido pelo usuário, se ainda estiver no menu; senão o mais recente
+ * do menu; com o menu vazio, [currentMonth].
  */
 fun resolveSelectedMonth(
     userSelection: YearMonth?,
