@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
+import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
@@ -22,9 +23,11 @@ import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptHtmlResponseException
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.GetPaymentMethodsRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.toCategoryEntities
+import com.bruthi.aleworld.meusgastos.core.data.repository.toPaymentMethodEntities
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSheetRow
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSyncedEntityOrNull
 import dagger.assisted.Assisted
@@ -40,7 +43,8 @@ import java.util.concurrent.TimeUnit
  * [AppsScriptConfig] (ver `apps-script/Code.gs`), em três etapas:
  *
  * 1. **Envio (POST):** as despesas ainda não sincronizadas vão num único POST.
- * 2. **Áreas (POST):** a lista de Áreas da coluna C da aba Configurações substitui a do celular.
+ * 2. **Áreas e Formas (POST):** as listas das colunas C a E (Áreas) e F a J (Formas) da aba
+ *    Configurações substituem as do celular.
  * 3. **Leitura (GET):** as linhas da aba do mês pedido ([KEY_MONTH], padrão: mês atual)
  *    são lidas e substituem, no Room, as despesas já sincronizadas daquele mês. As
  *    pendentes e as de outros meses nunca são apagadas.
@@ -60,6 +64,7 @@ class SheetsSyncWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val dao: ExpenseDao,
     private val categoryDao: CategoryDao,
+    private val paymentMethodDao: PaymentMethodDao,
     private val appsScriptApiService: AppsScriptApiService,
     private val appsScriptConfig: AppsScriptConfig,
     private val credentialsRepository: CredentialsRepository,
@@ -77,6 +82,11 @@ class SheetsSyncWorker @AssistedInject constructor(
                 StepResult.ERROR -> return retryOrFail()
             }
             when (pullCategories(token)) {
+                StepResult.OK -> Unit
+                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.ERROR -> return retryOrFail()
+            }
+            when (pullPaymentMethods(token)) {
                 StepResult.OK -> Unit
                 StepResult.UNAUTHORIZED -> return Result.failure()
                 StepResult.ERROR -> return retryOrFail()
@@ -130,6 +140,19 @@ class SheetsSyncWorker @AssistedInject constructor(
         return StepResult.OK
     }
 
+    /** Traz as Formas das colunas F a J da aba Configurações e substitui a lista do celular. */
+    private suspend fun pullPaymentMethods(token: String): StepResult {
+        val response = appsScriptApiService.getPaymentMethods(GetPaymentMethodsRequest(token = token))
+        if (!response.ok) {
+            Log.e(TAG, "Erro ao ler as Formas: ${response.error}")
+            return response.code.toFailure()
+        }
+        val paymentMethods = response.paymentMethods.orEmpty().toPaymentMethodEntities()
+        // Lista vazia não substitui nada: o celular fica com as Formas que já tinha.
+        if (paymentMethods.isNotEmpty()) paymentMethodDao.replaceAll(paymentMethods)
+        return StepResult.OK
+    }
+
     /**
      * Lê a aba de [month] da planilha e substitui as despesas já sincronizadas desse mês
      * no Room.
@@ -148,7 +171,7 @@ class SheetsSyncWorker @AssistedInject constructor(
         val entities = remote.mapNotNull { it.toSyncedEntityOrNull() }
         val ignored = remote.size - entities.size
         if (ignored > 0) {
-            Log.w("ALEXANDRE", "$ignored linha(s) da planilha ignoradas (data ou forma inválida)")
+            Log.w("ALEXANDRE", "$ignored linha(s) da planilha ignoradas (data inválida)")
         }
         val fromDay = month.atDay(1).toEpochDay()
         val toDay = month.atEndOfMonth().toEpochDay()

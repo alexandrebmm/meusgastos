@@ -58,16 +58,8 @@ fun SettingsScreen(
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
         onPasswordDialogDismiss = viewModel::onPasswordDialogDismiss,
         onPasswordDialogConfirm = viewModel::onPasswordDialogConfirm,
-        onEditCategoriesClick = viewModel::onEditCategoriesClick,
-        onCategoriesDialogDismiss = viewModel::onCategoriesDialogDismiss,
-        onRemoveCategory = viewModel::onRemoveCategory,
-        onAddCategoryClick = viewModel::onAddCategoryClick,
-        onAddCategoryNameChange = viewModel::onAddCategoryNameChange,
-        onAddCategoryColorSelect = viewModel::onAddCategoryColorSelect,
-        onAddCategoryHexChange = viewModel::onAddCategoryHexChange,
-        onAddCategoryContentColorSelect = viewModel::onAddCategoryContentColorSelect,
-        onAddCategoryDismiss = viewModel::onAddCategoryDismiss,
-        onAddCategoryConfirm = viewModel::onAddCategoryConfirm,
+        categoryActions = viewModel.categoryActions,
+        paymentMethodActions = viewModel.paymentMethodActions,
         modifier = modifier,
     )
 }
@@ -97,16 +89,8 @@ internal fun SettingsContent(
     onConfirmPasswordChange: (String) -> Unit,
     onPasswordDialogDismiss: () -> Unit,
     onPasswordDialogConfirm: () -> Unit,
-    onEditCategoriesClick: () -> Unit,
-    onCategoriesDialogDismiss: () -> Unit,
-    onRemoveCategory: (String) -> Unit,
-    onAddCategoryClick: () -> Unit,
-    onAddCategoryNameChange: (String) -> Unit,
-    onAddCategoryColorSelect: (Long) -> Unit,
-    onAddCategoryHexChange: (String) -> Unit,
-    onAddCategoryContentColorSelect: (Long) -> Unit,
-    onAddCategoryDismiss: () -> Unit,
-    onAddCategoryConfirm: () -> Unit,
+    categoryActions: ColoredListActions,
+    paymentMethodActions: ColoredListActions,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -141,8 +125,13 @@ internal fun SettingsContent(
             )
             CredentialSetting(
                 label = "Áreas",
-                value = categoriesSummary(uiState.categories.size),
-                onEditClick = onEditCategoriesClick,
+                value = itemsSummary(uiState.categories.size, "área", "áreas"),
+                onEditClick = categoryActions.onEditClick,
+            )
+            CredentialSetting(
+                label = "Formas",
+                value = itemsSummary(uiState.paymentMethods.size, "forma", "formas"),
+                onEditClick = paymentMethodActions.onEditClick,
             )
             HorizontalDivider()
             ShowAmountsSetting(
@@ -172,25 +161,62 @@ internal fun SettingsContent(
     }
 
     uiState.categoriesDialog?.let { state ->
-        CategoriesDialog(
+        ColoredItemsDialog(
+            title = "Áreas",
+            description = "Ficam na aba Configurações da planilha. Áreas usadas em gastos " +
+                "não podem ser removidas.",
+            addLabel = "Nova Área",
             state = state,
-            categories = uiState.categories,
-            onAddClick = onAddCategoryClick,
-            onRemove = onRemoveCategory,
-            onDismiss = onCategoriesDialogDismiss,
+            items = uiState.categories.map { it.toColoredItem() },
+            onAddClick = categoryActions.onAddClick,
+            onRemove = categoryActions.onRemove,
+            onDismiss = categoryActions.onDismiss,
         )
     }
 
     // Depois do popup "Áreas", para ficar por cima dele.
     uiState.addCategoryDialog?.let { state ->
-        AddCategoryDialog(
+        AddColoredItemDialog(
+            title = "Nova Área",
             state = state,
-            onNameChange = onAddCategoryNameChange,
-            onColorSelect = onAddCategoryColorSelect,
-            onHexChange = onAddCategoryHexChange,
-            onContentColorSelect = onAddCategoryContentColorSelect,
-            onConfirm = onAddCategoryConfirm,
-            onDismiss = onAddCategoryDismiss,
+            onNameChange = categoryActions.onAddNameChange,
+            onColorSelect = categoryActions.onAddColorSelect,
+            onHexChange = categoryActions.onAddHexChange,
+            onContentColorSelect = categoryActions.onAddContentColorSelect,
+            onAcceptsReimbursementChange = categoryActions.onAddAcceptsReimbursementChange,
+            onHidesReimbursementChange = categoryActions.onAddHidesReimbursementChange,
+            onConfirm = categoryActions.onAddConfirm,
+            onDismiss = categoryActions.onAddDismiss,
+        )
+    }
+
+    uiState.paymentMethodsDialog?.let { state ->
+        ColoredItemsDialog(
+            title = "Formas",
+            description = "Ficam na aba Configurações da planilha. Formas usadas em gastos " +
+                "não podem ser removidas.",
+            addLabel = "Nova Forma",
+            state = state,
+            items = uiState.paymentMethods.map { it.toColoredItem() },
+            onAddClick = paymentMethodActions.onAddClick,
+            onRemove = paymentMethodActions.onRemove,
+            onDismiss = paymentMethodActions.onDismiss,
+        )
+    }
+
+    // Depois do popup "Formas", para ficar por cima dele.
+    uiState.addPaymentMethodDialog?.let { state ->
+        AddColoredItemDialog(
+            title = "Nova Forma",
+            state = state,
+            onNameChange = paymentMethodActions.onAddNameChange,
+            onColorSelect = paymentMethodActions.onAddColorSelect,
+            onHexChange = paymentMethodActions.onAddHexChange,
+            onContentColorSelect = paymentMethodActions.onAddContentColorSelect,
+            onAcceptsReimbursementChange = paymentMethodActions.onAddAcceptsReimbursementChange,
+            onHidesReimbursementChange = paymentMethodActions.onAddHidesReimbursementChange,
+            onConfirm = paymentMethodActions.onAddConfirm,
+            onDismiss = paymentMethodActions.onAddDismiss,
         )
     }
 
@@ -289,11 +315,11 @@ private const val MASKED_PASSWORD = "••••••••"
 /** Exibido no lugar da URL enquanto não houver nem nas Configurações nem no local.properties. */
 private const val URL_NOT_DEFINED = "Não definida"
 
-/** Resumo da linha "Áreas": "16 áreas", "1 área" ou "Nenhuma". */
-private fun categoriesSummary(count: Int): String = when (count) {
+/** Resumo das linhas "Áreas" e "Formas": "16 áreas", "1 forma" ou "Nenhuma". */
+private fun itemsSummary(count: Int, singular: String, plural: String): String = when (count) {
     0 -> "Nenhuma"
-    1 -> "1 área"
-    else -> "$count áreas"
+    1 -> "1 $singular"
+    else -> "$count $plural"
 }
 
 /** Exibido no lugar da senha enquanto nenhuma tiver sido salva. */
@@ -326,16 +352,8 @@ private fun SettingsContentPreview(
             onConfirmPasswordChange = {},
             onPasswordDialogDismiss = {},
             onPasswordDialogConfirm = {},
-            onEditCategoriesClick = {},
-            onCategoriesDialogDismiss = {},
-            onRemoveCategory = {},
-            onAddCategoryClick = {},
-            onAddCategoryNameChange = {},
-            onAddCategoryColorSelect = {},
-            onAddCategoryHexChange = {},
-            onAddCategoryContentColorSelect = {},
-            onAddCategoryDismiss = {},
-            onAddCategoryConfirm = {},
+            categoryActions = ColoredListActions.None,
+            paymentMethodActions = ColoredListActions.None,
         )
     }
 }

@@ -2,17 +2,16 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryChangeResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ChangeLoginResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ChangePasswordResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
-import com.bruthi.aleworld.meusgastos.core.model.parseHexColor
-import com.bruthi.aleworld.meusgastos.core.model.toHexColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,36 +30,87 @@ class SettingsViewModel @Inject constructor(
     private val settingsRequests: SettingsRequests,
     private val appsScriptCodeLoader: AppsScriptCodeLoader,
     private val categoryRepository: CategoryRepository,
+    private val paymentMethodRepository: PaymentMethodRepository,
 ) : ViewModel() {
 
     private val loginDialog = MutableStateFlow<LoginDialogState?>(null)
     private val passwordDialog = MutableStateFlow<PasswordDialogState?>(null)
     private val urlDialog = MutableStateFlow<AppsScriptUrlDialogState?>(null)
-    private val categoriesDialog = MutableStateFlow<CategoriesDialogState?>(null)
-    private val addCategoryDialog = MutableStateFlow<AddCategoryDialogState?>(null)
 
-    /** As Áreas e os seus dois popups juntos. */
-    private val categoryState = combine(
-        categoryRepository.observeCategories(),
-        categoriesDialog,
-        addCategoryDialog,
-        ::Triple,
+    /** Popups "Áreas" e "Nova Área". */
+    private val categoryEditor = ColoredListEditor(
+        scope = viewModelScope,
+        itemLabel = "Área",
+        showsReimbursementOptions = false,
+        currentNames = { uiState.value.categories.map { it.name } },
+        add = { state ->
+            categoryRepository.addCategory(
+                name = state.name.trim(),
+                backgroundColor = state.backgroundColor ?: 0L,
+                contentColor = state.effectiveContentColor ?: 0L,
+            )
+        },
+        remove = categoryRepository::removeCategory,
     )
 
-    /** Os popups e as Áreas juntos (o combine aceita no máximo 5 fluxos). */
+    /** Popups "Formas" e "Nova Forma". */
+    private val paymentMethodEditor = ColoredListEditor(
+        scope = viewModelScope,
+        itemLabel = "Forma",
+        showsReimbursementOptions = true,
+        currentNames = { uiState.value.paymentMethods.map { it.name } },
+        add = { state ->
+            paymentMethodRepository.addPaymentMethod(
+                PaymentMethod(
+                    name = state.name.trim(),
+                    backgroundColor = state.backgroundColor ?: 0L,
+                    contentColor = state.effectiveContentColor ?: 0L,
+                    acceptsReimbursement = state.acceptsReimbursement,
+                    hidesReimbursement = state.hidesReimbursement,
+                ),
+            )
+        },
+        remove = paymentMethodRepository::removePaymentMethod,
+    )
+
+    /** Ações dos popups de Áreas, para a tela. */
+    val categoryActions: ColoredListActions get() = categoryEditor.actions
+
+    /** Ações dos popups de Formas, para a tela. */
+    val paymentMethodActions: ColoredListActions get() = paymentMethodEditor.actions
+
+    /** As duas listas e os seus popups juntos. */
+    private val listsState = combine(
+        categoryRepository.observeCategories(),
+        categoryEditor.dialogs,
+        paymentMethodRepository.observePaymentMethods(),
+        paymentMethodEditor.dialogs,
+    ) { categories, categoryDialogs, paymentMethods, paymentMethodDialogs ->
+        ListsState(categories, categoryDialogs, paymentMethods, paymentMethodDialogs)
+    }
+
+    /** Agrupa as listas para caber no combine principal. */
+    private data class ListsState(
+        val categories: List<ExpenseCategory>,
+        val categoryDialogs: Pair<ColoredItemsDialogState?, AddColoredItemDialogState?>,
+        val paymentMethods: List<PaymentMethod>,
+        val paymentMethodDialogs: Pair<ColoredItemsDialogState?, AddColoredItemDialogState?>,
+    )
+
+    /** Os popups e as listas juntos (o combine aceita no máximo 5 fluxos). */
     private val dialogs = combine(
         loginDialog,
         passwordDialog,
         urlDialog,
-        categoryState,
-    ) { login, password, url, categories -> Dialogs(login, password, url, categories) }
+        listsState,
+    ) { login, password, url, lists -> Dialogs(login, password, url, lists) }
 
     /** Agrupa os popups para caber no combine principal. */
     private data class Dialogs(
         val login: LoginDialogState?,
         val password: PasswordDialogState?,
         val url: AppsScriptUrlDialogState?,
-        val categories: Triple<List<ExpenseCategory>, CategoriesDialogState?, AddCategoryDialogState?>,
+        val lists: ListsState,
     )
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -70,8 +120,7 @@ class SettingsViewModel @Inject constructor(
         userPreferencesRepository.appsScriptUrl,
         dialogs,
     ) { themeMode, credentials, hideAmounts, appsScriptUrl, dialogState ->
-        val (login, password, url, categoryTriple) = dialogState
-        val (categories, categoriesPopup, addCategoryPopup) = categoryTriple
+        val (login, password, url, lists) = dialogState
         SettingsUiState(
             themeMode = themeMode,
             login = credentials.login,
@@ -82,9 +131,12 @@ class SettingsViewModel @Inject constructor(
             loginDialog = login,
             passwordDialog = password,
             urlDialog = url,
-            categories = categories,
-            categoriesDialog = categoriesPopup,
-            addCategoryDialog = addCategoryPopup,
+            categories = lists.categories,
+            categoriesDialog = lists.categoryDialogs.first,
+            addCategoryDialog = lists.categoryDialogs.second,
+            paymentMethods = lists.paymentMethods,
+            paymentMethodsDialog = lists.paymentMethodDialogs.first,
+            addPaymentMethodDialog = lists.paymentMethodDialogs.second,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -268,109 +320,4 @@ class SettingsViewModel @Inject constructor(
     }
 
     // endregion
-
-    // region Áreas
-
-    fun onEditCategoriesClick() {
-        categoriesDialog.value = CategoriesDialogState()
-    }
-
-    /** Não fecha enquanto uma Área está sendo removida. */
-    fun onCategoriesDialogDismiss() {
-        if (categoriesDialog.value?.isRemoving == true) return
-        categoriesDialog.value = null
-    }
-
-    /**
-     * Remove a Área na planilha e no celular. Se houver gastos com ela (no celular ou na
-     * planilha), não remove e explica o motivo no popup.
-     */
-    fun onRemoveCategory(name: String) {
-        val state = categoriesDialog.value ?: return
-        if (state.isRemoving) return
-        categoriesDialog.value = state.copy(removingName = name, errorMessage = null)
-        viewModelScope.launch {
-            val errorMessage = when (val result = categoryRepository.removeCategory(name)) {
-                CategoryChangeResult.Success -> null
-                is CategoryChangeResult.InUse -> inUseMessage(result.names.ifEmpty { listOf(name) })
-                is CategoryChangeResult.Failure -> result.message
-            }
-            categoriesDialog.update { it?.copy(removingName = null, errorMessage = errorMessage) }
-        }
-    }
-
-    /** Abre o popup "Nova Área", já sabendo quais nomes estão em uso. */
-    fun onAddCategoryClick() {
-        categoriesDialog.update { it?.copy(errorMessage = null) }
-        addCategoryDialog.value = AddCategoryDialogState(
-            existingNames = uiState.value.categories.map { it.name.lowercase() }.toSet(),
-        )
-    }
-
-    fun onAddCategoryNameChange(name: String) {
-        addCategoryDialog.update { it?.copy(name = name, errorMessage = null) }
-    }
-
-    /** Cor tocada na paleta: vira o fundo e preenche o "Código do fundo". */
-    fun onAddCategoryColorSelect(color: Long) {
-        addCategoryDialog.update {
-            it?.copy(backgroundColor = color, hexText = color.toHexColor(), errorMessage = null)
-        }
-    }
-
-    /** Código digitado: o fundo só muda quando o código é válido ("#rrggbb"). */
-    fun onAddCategoryHexChange(text: String) {
-        val trimmed = text.trim().take(MAX_HEX_LENGTH)
-        addCategoryDialog.update {
-            it?.copy(hexText = trimmed, backgroundColor = parseHexColor(trimmed), errorMessage = null)
-        }
-    }
-
-    /** Cor da letra escolhida (branca ou preta); passa a valer no lugar da automática. */
-    fun onAddCategoryContentColorSelect(color: Long) {
-        addCategoryDialog.update { it?.copy(contentColor = color, errorMessage = null) }
-    }
-
-    /** Não fecha enquanto a Área está sendo gravada. */
-    fun onAddCategoryDismiss() {
-        if (addCategoryDialog.value?.isSaving == true) return
-        addCategoryDialog.value = null
-    }
-
-    /** Grava a nova Área na planilha e no celular; só fecha o popup se der certo. */
-    fun onAddCategoryConfirm() {
-        val state = addCategoryDialog.value ?: return
-        val background = state.backgroundColor ?: return
-        val content = state.effectiveContentColor ?: return
-        if (!state.canConfirm) return
-        addCategoryDialog.update { it?.copy(isSaving = true, errorMessage = null) }
-        viewModelScope.launch {
-            val result = categoryRepository.addCategory(
-                name = state.name.trim(),
-                backgroundColor = background,
-                contentColor = content,
-            )
-            when (result) {
-                CategoryChangeResult.Success -> addCategoryDialog.value = null
-                is CategoryChangeResult.InUse -> addCategoryDialog.update {
-                    it?.copy(isSaving = false, errorMessage = inUseMessage(result.names))
-                }
-                is CategoryChangeResult.Failure -> addCategoryDialog.update {
-                    it?.copy(isSaving = false, errorMessage = result.message)
-                }
-            }
-        }
-    }
-
-    private fun inUseMessage(names: List<String>): String =
-        if (names.size == 1) {
-            "Não dá para remover: há gastos com a Área ${names.single()}."
-        } else {
-            "Não dá para remover: há gastos com as Áreas ${names.joinToString(", ")}."
-        }
-
-    // endregion
 }
-
-/** Tamanho máximo do código do fundo: "#" e seis dígitos. */
-private const val MAX_HEX_LENGTH = 7

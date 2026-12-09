@@ -18,19 +18,8 @@ interface CategoryRepository {
         name: String,
         backgroundColor: Long,
         contentColor: Long,
-    ): CategoryChangeResult
+    ): ConfigListChangeResult
 
     /** Remove a Área [name]. Recusada se algum gasto (no celular ou na planilha) a usar. */
-    suspend fun removeCategory(name: String): CategoryChangeResult
-}
-
-/** Resultado de adicionar ou remover uma Área. */
-sealed interface CategoryChangeResult {
-    data object Success : CategoryChangeResult
-
-    /** Áreas que não podem ser removidas porque ainda há gastos com elas. */
-    data class InUse(val names: List<String>) : CategoryChangeResult
-
-    /** Nome inválido, repetido, sem internet, senha recusada etc. Nada foi alterado. */
-    data class Failure(val message: String) : CategoryChangeResult
+    suspend fun removeCategory(name: String): ConfigListChangeResult
 }

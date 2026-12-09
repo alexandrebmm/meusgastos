@@ -8,7 +8,10 @@ import java.time.LocalDate
 data class AddExpenseUiState(
     val date: LocalDate = LocalDate.now(),
     val amountText: String = "",
-    val paymentMethod: PaymentMethod? = PaymentMethod.ACTIVOBANK,
+    /** Forma escolhida; ao abrir, a primeira da lista das Configurações. */
+    val paymentMethod: PaymentMethod? = null,
+    /** Opções do campo Forma: as Formas do usuário (Configurações), na ordem da planilha. */
+    val paymentMethods: List<PaymentMethod> = emptyList(),
     /** Checkbox "Requer ressarcimento?" (ainda sem uso além da tela). */
     val requiresReimbursement: Boolean = false,
     /** Campo "Quem?", exibido quando [requiresReimbursement] está marcado. */
@@ -48,9 +51,12 @@ const val MIN_REIMBURSEMENT_PERSON_LENGTH = 2
 /** Nome que já vem preenchido no campo "Quem?". */
 const val DEFAULT_REIMBURSEMENT_PERSON = "Thiago"
 
-/** O campo "Requer ressarcimento?" não aparece quando a forma é Thiago. */
+/**
+ * O campo "Requer ressarcimento?" não aparece quando a Forma está marcada como "Esconde
+ * ressarcimento" nas Configurações (ex.: Thiago).
+ */
 val AddExpenseUiState.showsReimbursement: Boolean
-    get() = paymentMethod != PaymentMethod.THIAGO
+    get() = paymentMethod?.hidesReimbursement != true
 
 sealed interface AddExpenseEvent {
     data object Saved : AddExpenseEvent

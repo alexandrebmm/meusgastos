@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.Expense
@@ -35,6 +36,7 @@ class ListViewModel @Inject constructor(
     private val expenseRepository: ExpenseRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     categoryRepository: CategoryRepository,
+    paymentMethodRepository: PaymentMethodRepository,
 ) : ViewModel() {
 
     /** Mês escolhido no menu; null até o usuário escolher. */
@@ -54,14 +56,24 @@ class ListViewModel @Inject constructor(
     private val dialogState = combine(filter, filterDialog, detail, ::Triple)
 
     /**
-     * Filtro, popups, "Ocultar valores" e as Áreas juntos (o combine aceita no máximo 5
-     * fluxos).
+     * Filtro, popups, "Ocultar valores", as Áreas e as Formas juntos (o combine aceita no
+     * máximo 5 fluxos).
      */
     private val screenState = combine(
         dialogState,
         userPreferencesRepository.hideAmounts,
         categoryRepository.observeCategories(),
-        ::Triple,
+        paymentMethodRepository.observePaymentMethods(),
+    ) { dialogs, hideAmounts, categories, paymentMethods ->
+        ScreenState(dialogs, hideAmounts, categories, paymentMethods)
+    }
+
+    /** Agrupa o que vem de [screenState] para caber no combine principal. */
+    private data class ScreenState(
+        val dialogs: Triple<ExpenseFilter, ExpenseFilter?, ExpenseDetailState?>,
+        val hideAmounts: Boolean,
+        val categories: List<ExpenseCategory>,
+        val paymentMethods: List<PaymentMethod>,
     )
 
     private val selectedMonth = combine(userSelection, monthsWithExpenses) { selection, months ->
@@ -74,7 +86,7 @@ class ListViewModel @Inject constructor(
         selectedMonth.flatMapLatest { expenseRepository.observeExpenses(it) },
         expenseRepository.isSyncing,
         screenState,
-    ) { month, months, expenses, syncing, (dialogs, hideAmounts, categories) ->
+    ) { month, months, expenses, syncing, (dialogs, hideAmounts, categories, paymentMethods) ->
         val (appliedFilter, dialog, detailState) = dialogs
         ListUiState(
             selectedMonth = month,
@@ -86,6 +98,7 @@ class ListViewModel @Inject constructor(
             detail = detailState,
             hideAmounts = hideAmounts,
             categories = categories,
+            paymentMethods = paymentMethods,
         )
     }.stateIn(
         scope = viewModelScope,

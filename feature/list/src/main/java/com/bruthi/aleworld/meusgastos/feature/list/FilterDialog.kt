@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
@@ -38,15 +39,16 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColoredFilterChi
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseFilterPreviewParameterProvider
 
 /**
- * Popup "Filtrar": "Ver ressarcimentos pendentes", todas as Formas e as Áreas do usuário
- * ([categories], as das Configurações) como opções
- * marcáveis (várias de cada vez). Nada marcado num campo = sem filtro naquele campo. "Limpar"
+ * Popup "Filtrar": "Ver ressarcimentos pendentes" e as Formas ([paymentMethods]) e Áreas
+ * ([categories]) do usuário, as das Configurações, como opções marcáveis (várias de cada
+ * vez). Nada marcado num campo = sem filtro naquele campo. "Limpar"
  * desmarca tudo, "Cancelar" descarta as mudanças e "Aplicar" filtra a lista.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FilterDialog(
     filter: ExpenseFilter,
+    paymentMethods: List<PaymentMethod>,
     categories: List<ExpenseCategory>,
     onPaymentMethodToggle: (PaymentMethod) -> Unit,
     onCategoryToggle: (ExpenseCategory) -> Unit,
@@ -80,11 +82,11 @@ internal fun FilterDialog(
                 }
                 Text("Forma", style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PaymentMethod.entries.forEach { method ->
+                    paymentMethods.forEach { method ->
                         ColoredFilterChip(
                             label = method.label,
                             colors = method.colors(),
-                            selected = method in filter.paymentMethods,
+                            selected = filter.isSelected(method),
                             onClick = { onPaymentMethodToggle(method) },
                         )
                     }
@@ -152,6 +154,7 @@ private fun FilterDialogPreview(
     MeusGastosTheme(dynamicColor = false) {
         FilterDialog(
             filter = filter,
+            paymentMethods = DefaultPaymentMethods.all,
             categories = DefaultCategories.all,
             onPaymentMethodToggle = {},
             onCategoryToggle = {},

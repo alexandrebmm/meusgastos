@@ -165,3 +165,88 @@ private val DEFAULT_CATEGORIES_4_5 = listOf(
     Triple("Vestuário", 0xFF666666, 0xFFFFFFFF),
     Triple("Viagem", 0xFFFF00FF, 0xFFFFFFFF),
 )
+
+/**
+ * Versão 5 → 6: as Formas deixam de ser fixas no código.
+ * - Cria a tabela `payment_methods` com as Formas iniciais (a primeira sincronização troca
+ *   pela lista das colunas F a J da aba Configurações da planilha).
+ * - Em `expenses`, a coluna `paymentMethod` passa a guardar o nome da Forma (o mesmo texto
+ *   da planilha, ex.: "Dinheiro") em vez do nome da antiga constante (ex.: "CASH").
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `payment_methods` (
+                `name` TEXT NOT NULL,
+                `backgroundColor` INTEGER NOT NULL,
+                `contentColor` INTEGER NOT NULL,
+                `acceptsReimbursement` INTEGER NOT NULL,
+                `hidesReimbursement` INTEGER NOT NULL,
+                `position` INTEGER NOT NULL,
+                PRIMARY KEY(`name`)
+            )
+            """.trimIndent(),
+        )
+        insertDefaultPaymentMethods(db)
+        PAYMENT_METHOD_NAMES_5_6.forEach { (constant, name) ->
+            db.execSQL(
+                "UPDATE `expenses` SET `paymentMethod` = ? WHERE `paymentMethod` = ?",
+                arrayOf(name, constant),
+            )
+        }
+    }
+}
+
+/**
+ * Grava as Formas iniciais na tabela `payment_methods`. Usado pela [MIGRATION_5_6] e na
+ * criação do banco (instalação nova), até a primeira sincronização trazer a lista da
+ * planilha. Valores fixos aqui de propósito: uma migração não pode mudar depois de
+ * publicada.
+ */
+fun insertDefaultPaymentMethods(db: SupportSQLiteDatabase) {
+    DEFAULT_PAYMENT_METHODS_5_6.forEachIndexed { position, method ->
+        db.execSQL(
+            "INSERT OR IGNORE INTO `payment_methods` (`name`, `backgroundColor`, " +
+                "`contentColor`, `acceptsReimbursement`, `hidesReimbursement`, `position`) " +
+                "VALUES (?, ?, ?, ?, ?, ?)",
+            arrayOf(
+                method.name,
+                method.backgroundColor,
+                method.contentColor,
+                if (method.acceptsReimbursement) 1 else 0,
+                if (method.hidesReimbursement) 1 else 0,
+                position,
+            ),
+        )
+    }
+}
+
+/** Constante antiga (nome gravado até a versão 5) → nome da Forma. */
+private val PAYMENT_METHOD_NAMES_5_6 = mapOf(
+    "ACTIVOBANK" to "ActivoBank",
+    "REVOLUT" to "Revolut",
+    "COVERFLEX" to "Coverflex",
+    "THIAGO" to "Thiago",
+    "MONTEPIO" to "Montepio",
+    "CASH" to "Dinheiro",
+)
+
+/** Uma Forma inicial, com cores ARGB e as duas regras de ressarcimento. */
+private class DefaultPaymentMethod5To6(
+    val name: String,
+    val backgroundColor: Long,
+    val contentColor: Long,
+    val acceptsReimbursement: Boolean = false,
+    val hidesReimbursement: Boolean = false,
+)
+
+/** Formas iniciais, na ordem da planilha (a primeira vem marcada ao adicionar um gasto). */
+private val DEFAULT_PAYMENT_METHODS_5_6 = listOf(
+    DefaultPaymentMethod5To6("ActivoBank", 0xFFC9DAF8, 0xFF000000, acceptsReimbursement = true),
+    DefaultPaymentMethod5To6("Revolut", 0xFFB7B7B7, 0xFF000000, acceptsReimbursement = true),
+    DefaultPaymentMethod5To6("Coverflex", 0xFFE06666, 0xFFFFFFFF),
+    DefaultPaymentMethod5To6("Thiago", 0xFFFCE8B2, 0xFF000000, hidesReimbursement = true),
+    DefaultPaymentMethod5To6("Montepio", 0xFFFFD966, 0xFF000000, acceptsReimbursement = true),
+    DefaultPaymentMethod5To6("Dinheiro", 0xFF93C47D, 0xFF000000),
+)

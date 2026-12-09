@@ -2,7 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
-import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
 
 /** Nada marcado, só Áreas marcadas, Formas e Áreas marcadas e "Ver ressarcimentos". */
@@ -13,7 +13,7 @@ class ExpenseFilterPreviewParameterProvider : PreviewParameterProvider<ExpenseFi
             categories = setOf(DefaultCategories.LEISURE.name, DefaultCategories.TRAVEL.name),
         ),
         ExpenseFilter(
-            paymentMethods = setOf(PaymentMethod.ACTIVOBANK, PaymentMethod.REVOLUT),
+            paymentMethods = setOf(DefaultPaymentMethods.ACTIVOBANK.name, DefaultPaymentMethods.REVOLUT.name),
             categories = setOf(DefaultCategories.FOOD.name),
         ),
         ExpenseFilter(showReimbursements = true),

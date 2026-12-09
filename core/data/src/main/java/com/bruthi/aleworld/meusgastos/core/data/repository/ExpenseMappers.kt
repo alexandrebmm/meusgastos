@@ -5,6 +5,7 @@ import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.unknownCategory
+import com.bruthi.aleworld.meusgastos.core.model.unknownPaymentMethod
 import com.bruthi.aleworld.meusgastos.core.network.dto.RemoteExpense
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -23,15 +24,21 @@ fun Expense.toEntity(): ExpenseEntity = ExpenseEntity(
 )
 
 /**
- * [categories]: Áreas do celular, pelo nome em minúsculas. Um gasto cuja Área não está na
- * lista (ex.: escrita à mão na planilha) aparece com o fundo cinza padrão.
+ * [categories] e [paymentMethods]: Áreas e Formas do celular, pelo nome em minúsculas. Um
+ * gasto cuja Área ou Forma não está na lista (ex.: escrita à mão na planilha) aparece com
+ * o fundo cinza padrão.
  */
-fun ExpenseEntity.toDomain(categories: Map<String, ExpenseCategory>): Expense = Expense(
+fun ExpenseEntity.toDomain(
+    categories: Map<String, ExpenseCategory>,
+    paymentMethods: Map<String, PaymentMethod>,
+): Expense = Expense(
     id = id,
     date = LocalDate.ofEpochDay(date),
     // Linhas sem preço (ex.: ressarcimento) têm amount null ou vazio.
     amount = amount?.takeIf { it.isNotEmpty() }?.let(::BigDecimal),
-    paymentMethod = paymentMethod?.let { PaymentMethod.valueOf(it) },
+    paymentMethod = paymentMethod?.takeIf { it.isNotEmpty() }?.let { name ->
+        paymentMethods[name.lowercase()] ?: unknownPaymentMethod(name)
+    },
     category = categories[category.lowercase()] ?: unknownCategory(category),
     place = place,
     description = description,
@@ -48,7 +55,7 @@ fun ExpenseEntity.toDomain(categories: Map<String, ExpenseCategory>): Expense = 
 fun ExpenseEntity.toSheetRow(): List<String> = listOf(
     LocalDate.ofEpochDay(date).toSheetDate(),
     amount.orEmpty().replace('.', ','),
-    paymentMethod?.let { PaymentMethod.valueOf(it).label }.orEmpty(),
+    paymentMethod.orEmpty(),
     category,
     place,
     description,
@@ -62,10 +69,9 @@ private val SHEET_DATE_FORMATTER: DateTimeFormatter =
 
 /**
  * Converte uma linha lida da planilha numa entidade já marcada como sincronizada.
- * Devolve null (linha ignorada) se a data for inválida ou se a forma de pagamento estiver
- * preenchida com algo que não seja uma das opções do app. Forma e preço vazios são
- * aceitos (ex.: linha de ressarcimento) e ficam null. A Área é guardada como está na
- * planilha, mesmo que não esteja na lista de Áreas.
+ * Devolve null (linha ignorada) se a data for inválida. Forma e preço vazios são aceitos
+ * (ex.: linha de ressarcimento) e ficam null. Forma e Área são guardadas como estão na
+ * planilha, mesmo que não estejam nas listas das Configurações.
  */
 fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
     val parsedDate = try {
@@ -74,21 +80,12 @@ fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
         null
     } ?: return null
 
-    val paymentMethodLabel = paymentMethod?.trim().orEmpty()
-    val parsedPaymentMethod = if (paymentMethodLabel.isEmpty()) {
-        null
-    } else {
-        PaymentMethod.entries
-            .firstOrNull { it.label.equals(paymentMethodLabel, ignoreCase = true) }
-            ?: return null
-    }
-
     return ExpenseEntity(
         date = parsedDate.toEpochDay(),
         amount = amount?.let {
             BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).toPlainString()
         },
-        paymentMethod = parsedPaymentMethod?.name,
+        paymentMethod = paymentMethod?.trim()?.takeIf { it.isNotEmpty() },
         category = category?.trim().orEmpty(),
         place = place.orEmpty(),
         description = description.orEmpty(),

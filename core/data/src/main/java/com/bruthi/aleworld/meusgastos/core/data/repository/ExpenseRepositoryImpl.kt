@@ -9,6 +9,7 @@ import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
+import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
@@ -37,6 +38,7 @@ class ExpenseRepositoryImpl @Inject constructor(
     private val workManager: WorkManager,
     private val credentialsDao: CredentialsDao,
     private val categoryDao: CategoryDao,
+    private val paymentMethodDao: PaymentMethodDao,
     private val appsScriptApiService: AppsScriptApiService,
     private val appsScriptConfig: AppsScriptConfig,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
@@ -142,10 +144,13 @@ class ExpenseRepositoryImpl @Inject constructor(
         combine(
             dao.observeBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay()),
             categoryDao.observeAll(),
-        ) { entities, categories ->
-            // As cores de cada Área vêm da tabela de Áreas.
-            val byName = categories.map { it.toDomain() }.byLowercaseName()
-            entities.map { it.toDomain(byName) }
+            paymentMethodDao.observeAll(),
+        ) { entities, categories, paymentMethods ->
+            // As cores (e as regras) de cada Área e Forma vêm das tabelas delas.
+            val categoriesByName = categories.map { it.toDomain() }.byLowercaseName()
+            val paymentMethodsByName =
+                paymentMethods.map { it.toDomain() }.paymentMethodsByLowercaseName()
+            entities.map { it.toDomain(categoriesByName, paymentMethodsByName) }
         }
 
     override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> =

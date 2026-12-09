@@ -2,7 +2,7 @@ package com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
-import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 
@@ -16,12 +16,12 @@ data class ColorTagPreviewData(
 /** Todas as Formas e todas as Áreas (tamanho pequeno), mais uma de cada no tamanho grande. */
 class ColorTagPreviewParameterProvider : PreviewParameterProvider<ColorTagPreviewData> {
     override val values: Sequence<ColorTagPreviewData> =
-        PaymentMethod.entries.asSequence().map { ColorTagPreviewData(it.label, it.colors()) } +
+        DefaultPaymentMethods.all.asSequence().map { ColorTagPreviewData(it.label, it.colors()) } +
             DefaultCategories.all.asSequence().map { ColorTagPreviewData(it.label, it.colors()) } +
             sequenceOf(
                 ColorTagPreviewData(
-                    label = PaymentMethod.REVOLUT.label,
-                    colors = PaymentMethod.REVOLUT.colors(),
+                    label = DefaultPaymentMethods.REVOLUT.label,
+                    colors = DefaultPaymentMethods.REVOLUT.colors(),
                     large = true,
                 ),
                 ColorTagPreviewData(

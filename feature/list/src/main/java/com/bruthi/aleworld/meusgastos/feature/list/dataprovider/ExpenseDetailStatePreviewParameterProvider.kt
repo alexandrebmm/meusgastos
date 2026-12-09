@@ -1,7 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.feature.list.ExpenseDetailState
 import java.math.BigDecimal
 
@@ -18,18 +18,18 @@ class ExpenseDetailStatePreviewParameterProvider : PreviewParameterProvider<Expe
         ExpenseDetailState(
             expense = reimbursement,
             amountText = "44,95",
-            paymentMethod = PaymentMethod.REVOLUT,
+            paymentMethod = DefaultPaymentMethods.REVOLUT,
         ),
         ExpenseDetailState(
             expense = reimbursement,
             amountText = "44,95",
-            paymentMethod = PaymentMethod.REVOLUT,
+            paymentMethod = DefaultPaymentMethods.REVOLUT,
             isSaving = true,
         ),
         ExpenseDetailState(
             expense = reimbursement,
             amountText = "44,95",
-            paymentMethod = PaymentMethod.REVOLUT,
+            paymentMethod = DefaultPaymentMethods.REVOLUT,
             errorMessage = "Sem conexão com a planilha. Tente de novo.",
         ),
     )

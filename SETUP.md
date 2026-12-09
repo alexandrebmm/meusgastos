@@ -14,7 +14,7 @@ App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  �
   lê a aba do mês, quando houver internet.
 - O Apps Script roda com a identidade do dono da planilha (`Executar como: Eu`), então o
   app não autentica com o Google: ele só faz requisições HTTP comuns.
-- Toda requisição leva, como `token`, a **senha da célula B3 da aba "Configurações"**. A
+- Toda requisição leva, como `token`, a **senha da célula B2 da aba "Configurações"**. A
   única exceção é a configuração inicial, que cria essa aba.
 - Sem a URL do Web App configurada, o app funciona normalmente offline; só a
   sincronização fica pendente (e o popup de configuração inicial não aparece).
@@ -62,7 +62,7 @@ O app precisa da URL copiada no passo anterior. Ela pode ser informada de duas f
 
   Há um modelo em [local.properties.example](local.properties.example).
 
-## 3. Aba "Configurações": login, senha e Áreas
+## 3. Aba "Configurações": login, senha, Áreas e Formas
 
 Tudo fica na aba **"Configurações"** da planilha. A linha 1 tem os títulos (fundo preto,
 letra branca, negrito):
@@ -74,10 +74,15 @@ letra branca, negrito):
 | C | `Áreas` | uma Área por linha (C2, C3, ...) |
 | D | `Cor` | a cor de fundo da Área da mesma linha, em hexadecimal (`#3d85c6`) |
 | E | `Cor da letra` | a cor da letra da Área da mesma linha (`#ffffff` ou `#000000`) |
+| F | `Formas` | uma Forma por linha (F2, F3, ...) |
+| G | `Cor` | a cor de fundo da Forma da mesma linha |
+| H | `Cor da letra` | a cor da letra da Forma da mesma linha |
+| I | `Aceita ressarcimento` | caixa de seleção: a Forma pode receber um ressarcimento |
+| J | `Esconde ressarcimento` | caixa de seleção: com essa Forma, o app esconde "Requer ressarcimento?" |
 
 - **Planilha nova (sem a aba):** ao abrir o app pela primeira vez, aparece o popup
   "Configurar Credenciais". Ao confirmar, o script cria a aba com o login e a senha
-  informados (e as Áreas iniciais), e o app guarda login e senha no celular.
+  informados (e as Áreas e Formas iniciais), e o app guarda login e senha no celular.
 - **Planilha que já tem a aba:** o popup avisa que as credenciais já estão configuradas.
   Em **Configurações** no app, informe o Login e use "Alterar Senha" com a senha que está
   em B2 (sem senha salva no celular, o app só confere se ela é igual à da planilha).
@@ -85,7 +90,8 @@ letra branca, negrito):
   B2 for alterada à mão, o app para de sincronizar até a senha ser atualizada nele.
 - **Planilhas do formato antigo** (A1 `Chave` / B1 `Valor`, login em B2, senha em B3 e
   Áreas em B4) são convertidas sozinhas para este formato na primeira chamada do app,
-  mantendo login, senha e Áreas.
+  mantendo login, senha e Áreas. Uma aba sem as colunas F a J ganha os títulos e as Formas
+  iniciais sozinha.
 
 ### Áreas (colunas C, D e E)
 
@@ -109,13 +115,29 @@ letra branca, negrito):
 - Uma Área usada em algum gasto (no celular ou em qualquer aba de mês) não pode ser
   removida pelo app.
 
+### Formas (colunas F a J)
+
+- Funcionam como as Áreas: a planilha manda na lista, o app adiciona e remove por
+  **Configurações > Formas**, e a sincronização traz o que for editado à mão.
+- F, G e H seguem as mesmas regras de C, D e E (cores, legenda pintada, formatação
+  condicional da coluna Forma das abas dos meses e lista suspensa que lê
+  `Configurações!F2:F`).
+- I (`Aceita ressarcimento`): só as Formas marcadas aparecem ao marcar um ressarcimento
+  como **Ressarcido**.
+- J (`Esconde ressarcimento`): com uma Forma marcada, a tela Adicionar esconde "Requer
+  ressarcimento?" (ex.: a Forma de quem já vai pagar o gasto).
+- A primeira Forma da lista é a Forma inicial da tela Adicionar.
+- Se as colunas F a J ficarem vazias, o script grava as Formas iniciais (ActivoBank,
+  Revolut, Coverflex, Thiago, Montepio e Dinheiro).
+- Uma Forma usada em algum gasto não pode ser removida pelo app.
+
 Funções que podem ser rodadas à mão no editor do Apps Script (selecione a função e clique
 em **Executar**):
 
-- `createConfigSheet`: cria a aba "Configurações" (com as Áreas iniciais), se ela não
+- `createConfigSheet`: cria a aba "Configurações" (com as Áreas e Formas iniciais), se ela não
   existir, ou converte uma aba do formato antigo.
-- `applyCategoriesToAllSheets`: repinta os nomes das Áreas e aplica a lista suspensa e as
-  cores no `modelo` e em todas as abas dos meses (o `onEdit` já faz isso a cada edição).
+- `applyListsToAllSheets`: repinta os nomes das Áreas e das Formas e aplica as listas
+  suspensas e as cores no `modelo` e em todas as abas dos meses (o `onEdit` já faz isso a cada edição).
 - `applyTemplateColumnWidths`: aplica as larguras atuais das colunas Local e Descrição numa
   aba `modelo` criada por uma versão anterior do script.
 
@@ -142,7 +164,7 @@ em **Executar**):
 
 Proteção pensada para uso pessoal, não para um app distribuído publicamente:
 
-- A senha fica em texto puro na célula B3 e no banco do celular, porque precisa ser
+- A senha fica em texto puro na célula B2 e no banco do celular, porque precisa ser
   enviada em cada requisição.
 - `GET ?login=<login>` devolve a senha para quem souber a URL e o login. Trate os dois
   como segredos.

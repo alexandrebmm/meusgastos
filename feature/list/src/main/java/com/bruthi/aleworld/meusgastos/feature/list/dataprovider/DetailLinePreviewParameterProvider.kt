@@ -2,7 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
-import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 
@@ -27,8 +27,8 @@ class DetailLinePreviewParameterProvider : PreviewParameterProvider<DetailLinePr
         DetailLinePreviewData(label = "Descrição", value = ""),
         DetailLinePreviewData(
             label = "Forma",
-            value = PaymentMethod.ACTIVOBANK.label,
-            colors = PaymentMethod.ACTIVOBANK.colors(),
+            value = DefaultPaymentMethods.ACTIVOBANK.label,
+            colors = DefaultPaymentMethods.ACTIVOBANK.colors(),
         ),
         DetailLinePreviewData(
             label = "Área",

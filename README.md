@@ -18,10 +18,11 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 **Adicionar**
 - Data (padrão: hoje), Valor em euro com máscara de caixa registradora (até € 9.999,99),
   Forma de pagamento, Área, Local e Descrição.
-- Forma e Área usam as mesmas cores da planilha. As opções de Área são as do usuário
-  (Configurações).
+- Forma e Área usam as mesmas cores da planilha. As opções de Forma e de Área são as do
+  usuário (Configurações); a Forma inicial é a primeira da lista.
 - "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
-  (Local "ressarcimento <nome>", Descrição com o Local do gasto).
+  (Local "ressarcimento <nome>", Descrição com o Local do gasto). O campo some quando a
+  Forma escolhida está marcada como "Esconde ressarcimento".
 - "Salvar" só fica ativo com todos os campos obrigatórios preenchidos.
 
 **Listar**
@@ -34,7 +35,7 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Rodapé com o total do mês e, com filtro, a soma filtrada e o percentual do total.
 - Tocar num gasto abre os detalhes. Num ressarcimento sem valor, dá para informar Valor e
   Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, a
-  Forma só pode ser Revolut, ActivoBank ou Montepio, e a data passa a ser a de hoje (no
+  Forma só pode ser uma das marcadas como "Aceita ressarcimento", e a data passa a ser a de hoje (no
   celular e na planilha).
 
 **Detalhes**: ainda não implementada ("Em breve").
@@ -50,6 +51,9 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   use. As Áreas ficam na aba "Configurações" da planilha (colunas C, D e E), que manda na
   lista: adicionar e remover precisam de internet, e a sincronização traz o que for
   editado à mão.
+- Formas: igual às Áreas (colunas F, G e H), com duas opções a mais em "Nova Forma":
+  "Aceita ressarcimento" (coluna I) e "Esconde ressarcimento" (coluna J). Uma Forma usada
+  em algum gasto não pode ser removida.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
 
 ## Como funciona a sincronização
@@ -58,8 +62,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 2. O `SheetsSyncWorker` (WorkManager) envia os pendentes num único POST; o script grava
    cada um no fim da aba do mês (`dezembro/2026`), criando a aba a partir do modelo se
    preciso.
-3. Depois, lê as Áreas das colunas C/D/E da aba "Configurações" e substitui a tabela de Áreas
-   do Room.
+3. Depois, lê as Áreas (colunas C a E) e as Formas (colunas F a J) da aba "Configurações"
+   e substitui as tabelas de Áreas e de Formas do Room.
 4. Por fim, lê a aba do mês e substitui, no Room, os gastos já sincronizados daquele mês.
    Os pendentes nunca são apagados.
 
@@ -86,7 +90,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) |
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `ThemeMode`, `Credentials`) |
-| `:core:database` | Room: gastos, credenciais e Áreas, DAOs e migrações |
+| `:core:database` | Room: gastos, credenciais, Áreas e Formas, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script) |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, ícones) |

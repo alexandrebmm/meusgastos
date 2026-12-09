@@ -181,6 +181,7 @@ internal fun ListContent(
     uiState.filterDialog?.let { draft ->
         FilterDialog(
             filter = draft,
+            paymentMethods = uiState.paymentMethods,
             categories = uiState.categories,
             onPaymentMethodToggle = onFilterPaymentMethodToggle,
             onCategoryToggle = onFilterCategoryToggle,
@@ -194,6 +195,7 @@ internal fun ListContent(
     uiState.detail?.let { detailState ->
         ExpenseDetailDialog(
             state = detailState,
+            paymentMethods = uiState.paymentMethods,
             hideAmounts = uiState.hideAmounts,
             onAmountChange = onDetailAmountChange,
             onPaymentMethodChange = onDetailPaymentMethodChange,

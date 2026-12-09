@@ -17,7 +17,8 @@ import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
  *   Forma/Área marcadas, ficam os pares cujo gasto original atende ao filtro.
  */
 data class ExpenseFilter(
-    val paymentMethods: Set<PaymentMethod> = emptySet(),
+    /** Nomes das Formas marcadas (as Formas são do usuário; o nome é o que as identifica). */
+    val paymentMethods: Set<String> = emptySet(),
     /** Nomes das Áreas marcadas (as Áreas são do usuário; o nome é o que as identifica). */
     val categories: Set<String> = emptySet(),
     val showReimbursements: Boolean = false,
@@ -30,11 +31,14 @@ data class ExpenseFilter(
      * há filtro de Forma.
      */
     fun matches(expense: Expense): Boolean =
-        (paymentMethods.isEmpty() || expense.paymentMethod in paymentMethods) &&
+        (paymentMethods.isEmpty() || expense.paymentMethod?.name in paymentMethods) &&
             (categories.isEmpty() || expense.category.name in categories)
 
     fun toggle(paymentMethod: PaymentMethod): ExpenseFilter =
-        copy(paymentMethods = paymentMethods.toggle(paymentMethod))
+        copy(paymentMethods = paymentMethods.toggle(paymentMethod.name))
+
+    /** true se a Forma [paymentMethod] está marcada. */
+    fun isSelected(paymentMethod: PaymentMethod): Boolean = paymentMethod.name in paymentMethods
 
     fun toggle(category: ExpenseCategory): ExpenseFilter =
         copy(categories = categories.toggle(category.name))

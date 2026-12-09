@@ -2,17 +2,18 @@ package com.bruthi.aleworld.meusgastos.feature.settings.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
-import com.bruthi.aleworld.meusgastos.feature.settings.AddCategoryDialogState
+import com.bruthi.aleworld.meusgastos.feature.settings.AddColoredItemDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.AppsScriptUrlDialogState
-import com.bruthi.aleworld.meusgastos.feature.settings.CategoriesDialogState
+import com.bruthi.aleworld.meusgastos.feature.settings.ColoredItemsDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.LoginDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.PasswordDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.SettingsUiState
 
 /**
  * Tela configurada, sem login nem senha, tema escuro com valores ocultos, e com cada um
- * dos popups aberto (inclusive "Áreas" e "Nova Área").
+ * dos popups aberto (inclusive "Áreas", "Nova Área", "Formas" e "Nova Forma").
  */
 class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<SettingsUiState> {
     override val values: Sequence<SettingsUiState> = sequenceOf(
@@ -23,6 +24,7 @@ class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<Setting
             appsScriptUrl = "https://script.google.com/macros/s/AKfycbMinhaPlanilha/exec",
             isCustomAppsScriptUrl = true,
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
         ),
         SettingsUiState(themeMode = ThemeMode.SYSTEM, login = "", hasPassword = false),
         SettingsUiState(
@@ -68,18 +70,34 @@ class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<Setting
             login = "alexandre",
             hasPassword = true,
             categories = DefaultCategories.all,
-            categoriesDialog = CategoriesDialogState(),
+            paymentMethods = DefaultPaymentMethods.all,
+            categoriesDialog = ColoredItemsDialogState(),
         ),
         SettingsUiState(
             themeMode = ThemeMode.LIGHT,
             login = "alexandre",
             hasPassword = true,
             categories = DefaultCategories.all,
-            categoriesDialog = CategoriesDialogState(),
-            addCategoryDialog = AddCategoryDialogState(
+            paymentMethods = DefaultPaymentMethods.all,
+            categoriesDialog = ColoredItemsDialogState(),
+            addCategoryDialog = AddColoredItemDialogState(
                 name = "Pets",
                 backgroundColor = 0xFF8E7CC3,
                 hexText = "#8e7cc3",
+            ),
+        ),
+        SettingsUiState(
+            themeMode = ThemeMode.LIGHT,
+            login = "alexandre",
+            hasPassword = true,
+            paymentMethods = DefaultPaymentMethods.all,
+            paymentMethodsDialog = ColoredItemsDialogState(),
+            addPaymentMethodDialog = AddColoredItemDialogState(
+                name = "Wise",
+                backgroundColor = 0xFF9FC5E8,
+                hexText = "#9fc5e8",
+                showsReimbursementOptions = true,
+                acceptsReimbursement = true,
             ),
         ),
     )

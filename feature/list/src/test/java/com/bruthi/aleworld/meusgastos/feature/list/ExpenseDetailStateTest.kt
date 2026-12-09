@@ -3,7 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.list
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
-import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -38,26 +38,27 @@ class ExpenseDetailStateTest {
         assertTrue(state.isPendingReimbursement)
         assertFalse(state.canSettle)
         assertFalse(state.copy(amountText = "44,95").canSettle)
-        assertFalse(state.copy(paymentMethod = PaymentMethod.REVOLUT).canSettle)
-        assertTrue(state.copy(amountText = "44,95", paymentMethod = PaymentMethod.REVOLUT).canSettle)
+        assertFalse(state.copy(paymentMethod = DefaultPaymentMethods.REVOLUT).canSettle)
+        assertTrue(state.copy(amountText = "44,95", paymentMethod = DefaultPaymentMethods.REVOLUT).canSettle)
     }
 
     @Test
-    fun `only revolut activobank and montepio can receive a reimbursement`() {
+    fun `only payment methods that accept reimbursement enable settle`() {
         val filled = ExpenseDetailState(reimbursement, amountText = "44,95")
-        PaymentMethod.entries.forEach { method ->
-            val expected = method in setOf(
-                PaymentMethod.REVOLUT,
-                PaymentMethod.ACTIVOBANK,
-                PaymentMethod.MONTEPIO,
+        DefaultPaymentMethods.all.forEach { method ->
+            assertEquals(
+                method.name,
+                method.acceptsReimbursement,
+                filled.copy(paymentMethod = method).canSettle,
             )
-            assertEquals(method.name, expected, filled.copy(paymentMethod = method).canSettle)
         }
+        assertTrue(filled.copy(paymentMethod = DefaultPaymentMethods.REVOLUT).canSettle)
+        assertFalse(filled.copy(paymentMethod = DefaultPaymentMethods.CASH).canSettle)
     }
 
     @Test
     fun `zero amount does not count and saving disables`() {
-        val filled = ExpenseDetailState(reimbursement, amountText = "44,95", paymentMethod = PaymentMethod.REVOLUT)
+        val filled = ExpenseDetailState(reimbursement, amountText = "44,95", paymentMethod = DefaultPaymentMethods.REVOLUT)
         assertFalse(filled.copy(amountText = "0,00").canSettle)
         assertFalse(filled.copy(isSaving = true).canSettle)
         assertEquals(BigDecimal("44.95"), filled.amount)
@@ -65,7 +66,7 @@ class ExpenseDetailStateTest {
 
     @Test
     fun `suggestion is half of the immediately previous expense`() {
-        val uber = reimbursement.copy(id = 1, amount = BigDecimal("3.00"), paymentMethod = PaymentMethod.COVERFLEX)
+        val uber = reimbursement.copy(id = 1, amount = BigDecimal("3.00"), paymentMethod = DefaultPaymentMethods.COVERFLEX)
         val reimbursementRow = reimbursement.copy(id = 2)
         val expenses = listOf(uber, reimbursementRow)
         assertEquals(BigDecimal("1.50"), suggestedReimbursement(expenses, reimbursementRow))
@@ -83,7 +84,7 @@ class ExpenseDetailStateTest {
     fun `suggestion does not enable settle`() {
         val state = ExpenseDetailState(
             reimbursement,
-            paymentMethod = PaymentMethod.REVOLUT,
+            paymentMethod = DefaultPaymentMethods.REVOLUT,
             suggestedAmount = BigDecimal("1.50"),
         )
         assertFalse(state.canSettle)

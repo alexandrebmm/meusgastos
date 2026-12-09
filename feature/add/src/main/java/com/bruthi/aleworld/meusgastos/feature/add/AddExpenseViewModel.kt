@@ -7,6 +7,7 @@ import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class AddExpenseViewModel @Inject constructor(
     private val repository: ExpenseRepository,
     categoryRepository: CategoryRepository,
+    paymentMethodRepository: PaymentMethodRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddExpenseUiState())
@@ -49,6 +51,21 @@ class AddExpenseViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
+
+        // O mesmo para as Formas. Sem Forma escolhida (ao abrir ou se a escolhida for
+        // removida), vale a primeira da lista.
+        paymentMethodRepository.observePaymentMethods()
+            .onEach { paymentMethods ->
+                _uiState.update { state ->
+                    state.copy(
+                        paymentMethods = paymentMethods,
+                        paymentMethod = state.paymentMethod
+                            ?.let { selected -> paymentMethods.firstOrNull { it.name == selected.name } }
+                            ?: paymentMethods.firstOrNull(),
+                    ).withReimbursementVisibility()
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun onDateChanged(date: LocalDate) {
@@ -61,16 +78,7 @@ class AddExpenseViewModel @Inject constructor(
 
     fun onPaymentMethodChanged(method: PaymentMethod) {
         _uiState.update { state ->
-            val updated = state.copy(paymentMethod = method, paymentMethodError = null)
-            // Com Thiago o campo de ressarcimento some; então ele volta ao estado limpo.
-            if (updated.showsReimbursement) {
-                updated
-            } else {
-                updated.copy(
-                    requiresReimbursement = false,
-                    reimbursementPerson = DEFAULT_REIMBURSEMENT_PERSON,
-                )
-            }
+            state.copy(paymentMethod = method, paymentMethodError = null).withReimbursementVisibility()
         }
     }
 
@@ -130,8 +138,25 @@ class AddExpenseViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             repository.addExpense(expense)
-            _uiState.update { AddExpenseUiState(categories = it.categories) }
+            _uiState.update {
+                AddExpenseUiState(
+                    categories = it.categories,
+                    paymentMethods = it.paymentMethods,
+                    paymentMethod = it.paymentMethods.firstOrNull(),
+                ).withReimbursementVisibility()
+            }
             _events.send(AddExpenseEvent.Saved)
         }
     }
+
+    /**
+     * Com uma Forma que esconde o campo de ressarcimento (ex.: Thiago), ele volta ao estado
+     * limpo.
+     */
+    private fun AddExpenseUiState.withReimbursementVisibility(): AddExpenseUiState =
+        if (showsReimbursement) {
+            this
+        } else {
+            copy(requiresReimbursement = false, reimbursementPerson = DEFAULT_REIMBURSEMENT_PERSON)
+        }
 }

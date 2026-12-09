@@ -185,7 +185,7 @@ internal fun AddExpenseContent(
                 val paymentMethodColors = uiState.paymentMethod?.colors()
                 LabeledRadioGroup(
                     label = "Forma",
-                    options = PaymentMethod.entries,
+                    options = uiState.paymentMethods,
                     selected = uiState.paymentMethod,
                     optionLabel = PaymentMethod::label,
                     onSelected = onPaymentMethodChanged,

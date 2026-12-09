@@ -6,7 +6,10 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.FetchExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.GetPaymentMethodsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.PaymentMethodsResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.SetCategoriesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.SetPaymentMethodsRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementResponse
@@ -71,4 +74,15 @@ interface AppsScriptApiService {
      */
     @POST("exec")
     suspend fun setCategories(@Body body: SetCategoriesRequest): CategoriesResponse
+
+    /** Lê as Formas das colunas F a J da aba "Configurações". */
+    @POST("exec")
+    suspend fun getPaymentMethods(@Body body: GetPaymentMethodsRequest): PaymentMethodsResponse
+
+    /**
+     * Substitui as Formas das colunas F a J e atualiza a lista suspensa e as cores da coluna
+     * Forma nas abas da planilha.
+     */
+    @POST("exec")
+    suspend fun setPaymentMethods(@Body body: SetPaymentMethodsRequest): PaymentMethodsResponse
 }

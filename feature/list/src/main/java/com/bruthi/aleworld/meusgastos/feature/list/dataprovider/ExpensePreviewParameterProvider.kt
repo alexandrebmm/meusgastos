@@ -3,7 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
-import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -14,7 +14,7 @@ internal object SampleExpenses {
             id = 1,
             date = LocalDate.of(2026, 12, 2),
             amount = BigDecimal("12.50"),
-            paymentMethod = PaymentMethod.REVOLUT,
+            paymentMethod = DefaultPaymentMethods.REVOLUT,
             category = DefaultCategories.FOOD,
             place = "Pingo Doce",
             description = "Compras da semana",
@@ -25,7 +25,7 @@ internal object SampleExpenses {
             id = 2,
             date = LocalDate.of(2026, 12, 5),
             amount = BigDecimal("89.90"),
-            paymentMethod = PaymentMethod.ACTIVOBANK,
+            paymentMethod = DefaultPaymentMethods.ACTIVOBANK,
             category = DefaultCategories.LEISURE,
             place = "Restaurante",
             description = "Jantar",
@@ -47,7 +47,7 @@ internal object SampleExpenses {
             id = 4,
             date = LocalDate.of(2026, 12, 8),
             amount = BigDecimal("22.86"),
-            paymentMethod = PaymentMethod.COVERFLEX,
+            paymentMethod = DefaultPaymentMethods.COVERFLEX,
             category = DefaultCategories.TRANSPORT,
             place = "Uma loja com um nome bem comprido para testar a quebra de linha",
             description = "",

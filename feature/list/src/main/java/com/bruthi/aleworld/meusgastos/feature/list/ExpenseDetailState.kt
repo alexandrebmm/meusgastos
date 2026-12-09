@@ -2,8 +2,6 @@ package com.bruthi.aleworld.meusgastos.feature.list
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
-import com.bruthi.aleworld.meusgastos.core.model.REIMBURSEMENT_PAYMENT_METHODS
-import com.bruthi.aleworld.meusgastos.core.model.acceptsReimbursement
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -34,8 +32,8 @@ data class ExpenseDetailState(
         get() = amountText.replace(',', '.').toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO }
 
     /**
-     * "Ressarcido" só fica ativo com Valor e Forma preenchidos, e a Forma tem de ser uma das
-     * aceitas para ressarcimento ([REIMBURSEMENT_PAYMENT_METHODS]).
+     * "Ressarcido" só fica ativo com Valor e Forma preenchidos, e a Forma tem de estar
+     * marcada como "Aceita ressarcimento" nas Configurações ([PaymentMethod.acceptsReimbursement]).
      */
     val canSettle: Boolean
         get() = isPendingReimbursement &&

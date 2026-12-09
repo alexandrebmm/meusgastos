@@ -1,13 +1,15 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
-import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryChangeResult
+import com.bruthi.aleworld.meusgastos.core.data.repository.ConfigListChangeResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import java.math.BigDecimal
@@ -56,10 +58,21 @@ class AddExpenseViewModelTest {
             name: String,
             backgroundColor: Long,
             contentColor: Long,
-        ): CategoryChangeResult = CategoryChangeResult.Success
+        ): ConfigListChangeResult = ConfigListChangeResult.Success
 
-        override suspend fun removeCategory(name: String): CategoryChangeResult =
-            CategoryChangeResult.Success
+        override suspend fun removeCategory(name: String): ConfigListChangeResult =
+            ConfigListChangeResult.Success
+    }
+
+    private class FakePaymentMethodRepository : PaymentMethodRepository {
+        override fun observePaymentMethods(): Flow<List<PaymentMethod>> =
+            flowOf(DefaultPaymentMethods.all)
+
+        override suspend fun addPaymentMethod(paymentMethod: PaymentMethod): ConfigListChangeResult =
+            ConfigListChangeResult.Success
+
+        override suspend fun removePaymentMethod(name: String): ConfigListChangeResult =
+            ConfigListChangeResult.Success
     }
 
     private val repository = FakeExpenseRepository()
@@ -68,7 +81,11 @@ class AddExpenseViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = AddExpenseViewModel(repository, FakeCategoryRepository())
+        viewModel = AddExpenseViewModel(
+            repository,
+            FakeCategoryRepository(),
+            FakePaymentMethodRepository(),
+        )
     }
 
     @After
@@ -84,6 +101,21 @@ class AddExpenseViewModelTest {
     @Test
     fun `area options come from the user's areas`() {
         assertEquals(DefaultCategories.all, viewModel.uiState.value.categories)
+    }
+
+    @Test
+    fun `payment method options come from the user's list and the first one is selected`() {
+        assertEquals(DefaultPaymentMethods.all, viewModel.uiState.value.paymentMethods)
+        assertEquals(DefaultPaymentMethods.ACTIVOBANK, viewModel.uiState.value.paymentMethod)
+    }
+
+    @Test
+    fun `payment method that hides reimbursement clears the reimbursement field`() {
+        viewModel.onRequiresReimbursementChanged(true)
+        viewModel.onPaymentMethodChanged(DefaultPaymentMethods.THIAGO)
+
+        assertFalse(viewModel.uiState.value.showsReimbursement)
+        assertFalse(viewModel.uiState.value.requiresReimbursement)
     }
 
     @Test
@@ -126,7 +158,7 @@ class AddExpenseViewModelTest {
         assertTrue(viewModel.uiState.value.isFormValid)
 
         viewModel.onRequiresReimbursementChanged(true)
-        viewModel.onPaymentMethodChanged(PaymentMethod.THIAGO)
+        viewModel.onPaymentMethodChanged(DefaultPaymentMethods.THIAGO)
         assertTrue(viewModel.uiState.value.isFormValid)
     }
 

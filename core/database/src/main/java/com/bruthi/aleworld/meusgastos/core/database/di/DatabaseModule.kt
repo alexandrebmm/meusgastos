@@ -12,7 +12,10 @@ import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_1_2
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_2_3
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_3_4
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_4_5
+import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_5_6
+import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.insertDefaultCategories
+import com.bruthi.aleworld.meusgastos.core.database.insertDefaultPaymentMethods
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,12 +31,14 @@ object DatabaseModule {
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "meusgastos.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-            // Instalação nova: começa com as Áreas iniciais, até a primeira sincronização.
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            // Instalação nova: começa com as Áreas e Formas iniciais, até a primeira
+            // sincronização.
             .addCallback(
                 object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         insertDefaultCategories(db)
+                        insertDefaultPaymentMethods(db)
                     }
                 },
             )
@@ -47,4 +52,8 @@ object DatabaseModule {
 
     @Provides
     fun provideCategoryDao(database: AppDatabase): CategoryDao = database.categoryDao()
+
+    @Provides
+    fun providePaymentMethodDao(database: AppDatabase): PaymentMethodDao =
+        database.paymentMethodDao()
 }

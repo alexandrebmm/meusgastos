@@ -34,28 +34,28 @@ class RoomCategoryRepository @Inject constructor(
         name: String,
         backgroundColor: Long,
         contentColor: Long,
-    ): CategoryChangeResult = withContext(ioDispatcher) {
+    ): ConfigListChangeResult = withContext(ioDispatcher) {
         val trimmed = name.trim()
         if (!isValidCategoryName(trimmed)) {
-            return@withContext CategoryChangeResult.Failure("Informe o nome da Área.")
+            return@withContext ConfigListChangeResult.Failure("Informe o nome da Área.")
         }
         val current = dao.getAll().map { it.toDomain() }
         if (current.any { it.name.equals(trimmed, ignoreCase = true) }) {
-            return@withContext CategoryChangeResult.Failure("Já existe uma Área com esse nome.")
+            return@withContext ConfigListChangeResult.Failure("Já existe uma Área com esse nome.")
         }
         saveInSheet(current + ExpenseCategory(trimmed, backgroundColor, contentColor))
     }
 
-    override suspend fun removeCategory(name: String): CategoryChangeResult =
+    override suspend fun removeCategory(name: String): ConfigListChangeResult =
         withContext(ioDispatcher) {
             // Primeiro o celular: gastos ainda não enviados também contam.
             if (dao.countExpensesWith(name) > 0) {
-                return@withContext CategoryChangeResult.InUse(listOf(name))
+                return@withContext ConfigListChangeResult.InUse(listOf(name))
             }
             val current = dao.getAll().map { it.toDomain() }
             val remaining = current.filterNot { it.name.equals(name, ignoreCase = true) }
             if (remaining.isEmpty()) {
-                return@withContext CategoryChangeResult.Failure("É preciso ter pelo menos uma Área.")
+                return@withContext ConfigListChangeResult.Failure("É preciso ter pelo menos uma Área.")
             }
             saveInSheet(remaining)
         }
@@ -64,13 +64,13 @@ class RoomCategoryRepository @Inject constructor(
      * Grava [categories] na coluna C da planilha e, se ela aceitar, troca a lista do celular pela
      * que ficou gravada lá.
      */
-    private suspend fun saveInSheet(categories: List<ExpenseCategory>): CategoryChangeResult {
+    private suspend fun saveInSheet(categories: List<ExpenseCategory>): ConfigListChangeResult {
         if (!appsScriptConfig.isConfigured) {
-            return CategoryChangeResult.Failure("Informe a URL do Apps Script nas Configurações.")
+            return ConfigListChangeResult.Failure("Informe a URL do Apps Script nas Configurações.")
         }
         val password = credentialsRepository.currentPassword()
         if (password.isEmpty()) {
-            return CategoryChangeResult.Failure("Configure a senha da planilha nas Configurações.")
+            return ConfigListChangeResult.Failure("Configure a senha da planilha nas Configurações.")
         }
 
         val response = try {
@@ -81,7 +81,7 @@ class RoomCategoryRepository @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao gravar as Áreas na planilha", e)
-            return CategoryChangeResult.Failure(e.toAppsScriptErrorMessage())
+            return ConfigListChangeResult.Failure(e.toAppsScriptErrorMessage())
         }
 
         return when {
@@ -89,13 +89,13 @@ class RoomCategoryRepository @Inject constructor(
                 val saved = response.categories?.toCategoryEntities().orEmpty()
                     .ifEmpty { categories.mapIndexed { position, it -> it.toEntity(position) } }
                 dao.replaceAll(saved)
-                CategoryChangeResult.Success
+                ConfigListChangeResult.Success
             }
             response.code == ERROR_CODE_CATEGORY_IN_USE ->
-                CategoryChangeResult.InUse(response.inUse.orEmpty())
+                ConfigListChangeResult.InUse(response.inUse.orEmpty())
             response.code == ERROR_CODE_UNAUTHORIZED ->
-                CategoryChangeResult.Failure("A senha salva no app não confere com a da planilha.")
-            else -> CategoryChangeResult.Failure(
+                ConfigListChangeResult.Failure("A senha salva no app não confere com a da planilha.")
+            else -> ConfigListChangeResult.Failure(
                 "A planilha recusou a operação: ${response.error ?: "erro desconhecido"}",
             )
         }

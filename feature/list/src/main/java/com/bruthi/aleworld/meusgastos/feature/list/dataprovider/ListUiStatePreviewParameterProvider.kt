@@ -2,7 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
-import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
 import com.bruthi.aleworld.meusgastos.feature.list.ListUiState
 import java.time.YearMonth
@@ -16,12 +16,14 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
     override val values: Sequence<ListUiState> = sequenceOf(
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12), YearMonth.of(2026, 11), YearMonth.of(2026, 9)),
             expenses = SampleExpenses.all,
         ),
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
@@ -29,6 +31,7 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
         ),
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
@@ -36,16 +39,18 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
         ),
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
             filterDialog = ExpenseFilter(
-                paymentMethods = setOf(PaymentMethod.REVOLUT),
+                paymentMethods = setOf(DefaultPaymentMethods.REVOLUT.name),
                 categories = setOf(DefaultCategories.FOOD.name, DefaultCategories.LEISURE.name),
             ),
         ),
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
@@ -53,6 +58,7 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
         ),
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
@@ -60,6 +66,7 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
         ),
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = listOf(YearMonth.of(2026, 12)),
             expenses = SampleExpenses.all,
@@ -68,6 +75,7 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
         ),
         ListUiState(
             categories = DefaultCategories.all,
+            paymentMethods = DefaultPaymentMethods.all,
             selectedMonth = YearMonth.of(2026, 12),
             months = emptyList(),
             expenses = emptyList(),

@@ -24,8 +24,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
-import com.bruthi.aleworld.meusgastos.core.model.REIMBURSEMENT_PAYMENT_METHODS
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTag
@@ -51,12 +51,14 @@ import java.math.RoundingMode
  * - Ressarcimento sem valor: no lugar de Valor e Forma, os mesmos campos da tela de
  *   adicionar (o Valor sugere, em cinza, metade do gasto anterior; o ✓ no fim do campo
  *   aceita a sugestão e, com o Valor preenchido, vira um ✕ que o apaga); "Cancelar" fecha e
- *   "Ressarcido" (ativo só com Valor e Forma preenchidos; Forma só Revolut, ActivoBank ou
- *   Montepio) grava na planilha e no celular, com a data de hoje.
+ *   "Ressarcido" (ativo só com Valor e Forma preenchidos) grava na planilha e no celular,
+ *   com a data de hoje. As opções de Forma são as de [paymentMethods] marcadas como
+ *   "Aceita ressarcimento" nas Configurações.
  */
 @Composable
 internal fun ExpenseDetailDialog(
     state: ExpenseDetailState,
+    paymentMethods: List<PaymentMethod>,
     hideAmounts: Boolean,
     onAmountChange: (String) -> Unit,
     onPaymentMethodChange: (PaymentMethod) -> Unit,
@@ -136,10 +138,10 @@ internal fun ExpenseDetailDialog(
                     )
                     // O grupo assume as cores da forma escolhida (as mesmas da planilha).
                     val paymentMethodColors = state.paymentMethod?.colors()
-                    // Só Revolut, ActivoBank e Montepio podem receber um ressarcimento.
+                    // Só as Formas marcadas como "Aceita ressarcimento" nas Configurações.
                     LabeledRadioGroup(
                         label = "Forma",
-                        options = REIMBURSEMENT_PAYMENT_METHODS,
+                        options = paymentMethods.filter { it.acceptsReimbursement },
                         selected = state.paymentMethod,
                         optionLabel = PaymentMethod::label,
                         onSelected = onPaymentMethodChange,
@@ -280,6 +282,7 @@ private fun ExpenseDetailDialogPreview(
     MeusGastosTheme(dynamicColor = false) {
         ExpenseDetailDialog(
             state = state,
+            paymentMethods = DefaultPaymentMethods.all,
             hideAmounts = false,
             onAmountChange = {},
             onPaymentMethodChange = {},
