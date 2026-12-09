@@ -69,6 +69,11 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   mais: "Aceita ressarcimento" (coluna I) e "Esconde ressarcimento" (coluna J). Uma Forma
   usada em algum gasto não pode ser removida.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
+- "Biometria": ligada, "Listar" e "Detalhes" mostram uma tela de bloqueio e pedem a
+  biometria (digital ou rosto) ou o bloqueio de tela do celular (PIN, padrão ou senha).
+  O desbloqueio vale para as duas telas até o app sair da tela (Home, outro app, tela
+  apagada); girar o celular não bloqueia. Ligar e desligar também pedem a identificação.
+  Sem biometria nem bloqueio de tela no celular, a opção fica desativada.
 
 ## Como funciona a sincronização
 
@@ -93,7 +98,7 @@ As linhas da planilha não têm um identificador. Por isso:
 
 ## Tecnologias
 
-Kotlin · Jetpack Compose (Material 3) · Navigation 3 · Hilt · Room · DataStore ·
+Kotlin · Jetpack Compose (Material 3) · Navigation 3 · Hilt · Room · DataStore · Biometric ·
 Retrofit/OkHttp · WorkManager (CoroutineWorker) · Google Apps Script.
 
 Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
@@ -102,12 +107,12 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 
 | Módulo | Conteúdo |
 | ------ | -------- |
-| `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) |
+| `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas e abas de mês da planilha, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script) |
-| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, ícones) |
+| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, ícones) |
 | `:feature:add` | Tela "Adicionar" |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Tela "Detalhes" (total de cada mês) |

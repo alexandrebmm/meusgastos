@@ -16,6 +16,11 @@ interface UserPreferencesRepository {
 
     suspend fun setHideAmounts(hide: Boolean)
 
+    /** true para pedir a biometria ao abrir "Listar" e "Detalhes"; false por padrão. */
+    val requireBiometrics: Flow<Boolean>
+
+    suspend fun setRequireBiometrics(require: Boolean)
+
     /** URL do Web App em uso (a das Configurações ou, sem ela, a do `local.properties`). */
     val appsScriptUrl: Flow<AppsScriptUrl>
 

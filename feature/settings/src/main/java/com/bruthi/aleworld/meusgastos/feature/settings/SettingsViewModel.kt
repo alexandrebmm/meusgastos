@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.core.data.repository.AppLock
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ChangeLoginResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ChangePasswordResult
@@ -31,6 +32,7 @@ class SettingsViewModel @Inject constructor(
     private val appsScriptCodeLoader: AppsScriptCodeLoader,
     private val categoryRepository: CategoryRepository,
     private val paymentMethodRepository: PaymentMethodRepository,
+    private val appLock: AppLock,
 ) : ViewModel() {
 
     private val loginDialog = MutableStateFlow<LoginDialogState?>(null)
@@ -69,19 +71,27 @@ class SettingsViewModel @Inject constructor(
         val lists: ListsState,
     )
 
+    /** "Exibir valores" e "Biometria" juntos (o combine aceita no máximo 5 fluxos). */
+    private val switches = combine(
+        userPreferencesRepository.hideAmounts,
+        userPreferencesRepository.requireBiometrics,
+        ::Pair,
+    )
+
     val uiState: StateFlow<SettingsUiState> = combine(
         userPreferencesRepository.themeMode,
         credentialsRepository.credentials,
-        userPreferencesRepository.hideAmounts,
+        switches,
         userPreferencesRepository.appsScriptUrl,
         dialogs,
-    ) { themeMode, credentials, hideAmounts, appsScriptUrl, dialogState ->
+    ) { themeMode, credentials, (hideAmounts, requireBiometrics), appsScriptUrl, dialogState ->
         val (login, password, url, lists) = dialogState
         SettingsUiState(
             themeMode = themeMode,
             login = credentials.login,
             hasPassword = credentials.hasPassword,
             hideAmounts = hideAmounts,
+            requireBiometrics = requireBiometrics,
             appsScriptUrl = appsScriptUrl.url,
             isCustomAppsScriptUrl = appsScriptUrl.isCustom,
             loginDialog = login,
@@ -102,6 +112,16 @@ class SettingsViewModel @Inject constructor(
 
     fun onHideAmountsChanged(hide: Boolean) {
         viewModelScope.launch { userPreferencesRepository.setHideAmounts(hide) }
+    }
+
+    /**
+     * Liga ou desliga a biometria. A tela só chama depois que o usuário se identificou;
+     * por isso, ao ligar, "Listar" e "Detalhes" já ficam desbloqueadas até o app sair da
+     * tela.
+     */
+    fun onRequireBiometricsChanged(require: Boolean) {
+        if (require) appLock.unlock()
+        viewModelScope.launch { userPreferencesRepository.setRequireBiometrics(require) }
     }
 
     init {

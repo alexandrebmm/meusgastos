@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.list.navigation
 
+import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.bruthi.aleworld.meusgastos.feature.list.ListScreen
@@ -14,7 +15,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ListKey(val month: String? = null) : NavKey
 
-/** Registra a tela "Listar" no `entryProvider` do NavDisplay. */
-fun EntryProviderScope<NavKey>.listEntry() {
-    entry<ListKey> { key -> ListScreen(requestedMonth = key.month?.let(YearMonth::parse)) }
+/**
+ * Registra a tela "Listar" no `entryProvider` do NavDisplay. [protectedContent] embrulha a
+ * tela (o app a usa para pedir a biometria); por padrão, só a exibe.
+ */
+fun EntryProviderScope<NavKey>.listEntry(
+    protectedContent: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
+) {
+    entry<ListKey> { key ->
+        protectedContent { ListScreen(requestedMonth = key.month?.let(YearMonth::parse)) }
+    }
 }

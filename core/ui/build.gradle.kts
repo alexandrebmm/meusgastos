@@ -41,4 +41,8 @@ dependencies {
     api(libs.compose.material3)
     api(libs.compose.material.icons.core)
     debugApi(libs.compose.ui.tooling)
+
+    // Biometria (ver core.ui.biometric). "api" porque a MainActivity precisa ser uma
+    // FragmentActivity, que vem junto com esta biblioteca.
+    api(libs.biometric)
 }

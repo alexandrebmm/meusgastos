@@ -16,6 +16,8 @@ data class SettingsUiState(
     val hasPassword: Boolean = false,
     /** "Ocultar valores": esconde os valores exibidos no app (não os campos de digitação). */
     val hideAmounts: Boolean = false,
+    /** "Biometria": pede a identificação ao abrir "Listar" e "Detalhes". */
+    val requireBiometrics: Boolean = false,
     /** URL do Web App em uso (a das Configurações ou a do `local.properties`). */
     val appsScriptUrl: String = "",
     /** true se [appsScriptUrl] foi informada nas Configurações. */

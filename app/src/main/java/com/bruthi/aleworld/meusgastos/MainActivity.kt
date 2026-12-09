@@ -2,7 +2,6 @@ package com.bruthi.aleworld.meusgastos
 
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,7 +12,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.data.repository.AppLock
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -21,12 +22,18 @@ import com.bruthi.aleworld.meusgastos.navigation.MeusGastosRoot
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-/** Única Activity do app: toda a navegação acontece em Compose (Navigation 3). */
+/**
+ * Única Activity do app: toda a navegação acontece em Compose (Navigation 3). É uma
+ * FragmentActivity porque o pedido de biometria (BiometricPrompt) precisa dela.
+ */
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
+
+    @Inject
+    lateinit var appLock: AppLock
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // O app desenha atrás das barras do sistema; cada tela cuida dos próprios espaços.
@@ -68,6 +75,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * O app saiu da tela (Home, outro app, tela apagada): "Listar" e "Detalhes" voltam a
+     * pedir a biometria. Girar o celular também passa por aqui, mas não bloqueia.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) appLock.lock()
     }
 }
 

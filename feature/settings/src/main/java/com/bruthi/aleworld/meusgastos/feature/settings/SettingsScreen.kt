@@ -15,25 +15,30 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
+import com.bruthi.aleworld.meusgastos.core.ui.biometric.BiometricAuthenticator
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.BiometricSettingPreviewData
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.BiometricSettingPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.HideAmountsPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SettingsUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePreviewParameterProvider
 
 /**
- * Tela "Configurações": tema do app, login, senha, URL do Apps Script, Áreas, Formas e
- * "Exibir valores". [onCategoriesClick] e [onPaymentMethodsClick] abrem as telas "Áreas" e
+ * Tela "Configurações": tema do app, login, senha, URL do Apps Script, Áreas, Formas,
+ * "Exibir valores" e "Biometria". [onCategoriesClick] e [onPaymentMethodsClick] abrem as telas "Áreas" e
  * "Formas".
  */
 @Composable
@@ -44,11 +49,28 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val biometricsAvailable = remember { BiometricAuthenticator.isAvailable(context) }
 
     SettingsContent(
         uiState = uiState,
+        biometricsAvailable = biometricsAvailable,
         onThemeModeChanged = viewModel::onThemeModeChanged,
         onHideAmountsChanged = viewModel::onHideAmountsChanged,
+        onRequireBiometricsChange = { require ->
+            if (biometricsAvailable) {
+                // Ligar e desligar pedem a identificação: ninguém tira a proteção sem ela.
+                BiometricAuthenticator.authenticate(
+                    context = context,
+                    title = if (require) "Ligar a biometria" else "Desligar a biometria",
+                    subtitle = "Confirme que é você",
+                    onSuccess = { viewModel.onRequireBiometricsChanged(require) },
+                )
+            } else if (!require) {
+                // Sem biometria nem bloqueio no celular, não há o que pedir para desligar.
+                viewModel.onRequireBiometricsChanged(false)
+            }
+        },
         onEditUrlClick = viewModel::onEditUrlClick,
         onUrlDialogValueChange = viewModel::onUrlDialogValueChange,
         onUrlDialogDismiss = viewModel::onUrlDialogDismiss,
@@ -78,8 +100,10 @@ fun SettingsScreen(
 @Composable
 internal fun SettingsContent(
     uiState: SettingsUiState,
+    biometricsAvailable: Boolean,
     onThemeModeChanged: (ThemeMode) -> Unit,
     onHideAmountsChanged: (Boolean) -> Unit,
+    onRequireBiometricsChange: (Boolean) -> Unit,
     onEditUrlClick: () -> Unit,
     onUrlDialogValueChange: (String) -> Unit,
     onUrlDialogDismiss: () -> Unit,
@@ -143,6 +167,11 @@ internal fun SettingsContent(
             ShowAmountsSetting(
                 showAmounts = !uiState.hideAmounts,
                 onShowAmountsChange = { show -> onHideAmountsChanged(!show) },
+            )
+            BiometricSetting(
+                requireBiometrics = uiState.requireBiometrics,
+                available = biometricsAvailable,
+                onRequireBiometricsChange = onRequireBiometricsChange,
             )
         }
     }
@@ -245,6 +274,54 @@ internal fun ShowAmountsSetting(
     }
 }
 
+/**
+ * Linha "Biometria   [switch]": ligada, "Listar" e "Detalhes" pedem a digital, o rosto ou o
+ * bloqueio de tela do celular. Embaixo, uma explicação; sem biometria nem bloqueio de tela
+ * no celular ([available] false), o switch fica desativado (só dá para desligar).
+ */
+@Composable
+internal fun BiometricSetting(
+    requireBiometrics: Boolean,
+    available: Boolean,
+    onRequireBiometricsChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = "Biometria",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(.5f),
+            )
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.weight(.5f),
+            ) {
+                Switch(
+                    checked = requireBiometrics,
+                    onCheckedChange = onRequireBiometricsChange,
+                    enabled = available || requireBiometrics,
+                )
+            }
+        }
+        Text(
+            text = if (available) {
+                "Pede a biometria ou o bloqueio de tela do celular para abrir Listar e Detalhes."
+            } else {
+                "Configure uma digital, o rosto ou um bloqueio de tela no celular para usar."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** Opções na ordem em que aparecem no menu. */
 private val ThemeModeOptions = linkedMapOf(
     ThemeMode.DARK to "Dark",
@@ -281,8 +358,10 @@ private fun SettingsContentPreview(
     MeusGastosTheme(darkTheme = uiState.themeMode == ThemeMode.DARK, dynamicColor = false) {
         SettingsContent(
             uiState = uiState,
+            biometricsAvailable = true,
             onThemeModeChanged = {},
             onHideAmountsChanged = {},
+            onRequireBiometricsChange = {},
             onEditUrlClick = {},
             onUrlDialogValueChange = {},
             onUrlDialogDismiss = {},
@@ -324,6 +403,20 @@ private fun ShowAmountsSettingPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         ShowAmountsSetting(showAmounts = showAmounts, onShowAmountsChange = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BiometricSettingPreview(
+    @PreviewParameter(BiometricSettingPreviewParameterProvider::class) data: BiometricSettingPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        BiometricSetting(
+            requireBiometrics = data.requireBiometrics,
+            available = data.available,
+            onRequireBiometricsChange = {},
+        )
     }
 }
 

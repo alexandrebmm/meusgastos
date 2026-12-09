@@ -52,6 +52,14 @@ class DataStoreUserPreferencesRepository @Inject constructor(
         dataStore.edit { preferences -> preferences[HIDE_AMOUNTS_KEY] = hide }
     }
 
+    override val requireBiometrics: Flow<Boolean> = preferences
+        .map { preferences -> preferences[REQUIRE_BIOMETRICS_KEY] ?: false }
+        .distinctUntilChanged()
+
+    override suspend fun setRequireBiometrics(require: Boolean) {
+        dataStore.edit { preferences -> preferences[REQUIRE_BIOMETRICS_KEY] = require }
+    }
+
     override val appsScriptUrl: Flow<AppsScriptUrl> = preferences
         .map { preferences -> preferences[APPS_SCRIPT_URL_KEY].toAppsScriptUrl() }
         .distinctUntilChanged()
@@ -85,6 +93,7 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     private companion object {
         val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
         val HIDE_AMOUNTS_KEY = booleanPreferencesKey("hide_amounts")
+        val REQUIRE_BIOMETRICS_KEY = booleanPreferencesKey("require_biometrics")
         val APPS_SCRIPT_URL_KEY = stringPreferencesKey("apps_script_url")
     }
 }

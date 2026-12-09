@@ -19,6 +19,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.bruthi.aleworld.meusgastos.biometric.BiometricGate
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.addExpenseEntry
@@ -80,11 +81,13 @@ fun MeusGastosRoot() {
             ),
             entryProvider = entryProvider<NavKey> {
                 addExpenseEntry()
-                listEntry()
+                // "Listar" e "Detalhes" pedem a biometria, se ela estiver ligada.
+                listEntry(protectedContent = { content -> BiometricGate(content = content) })
                 detailsEntry(
                     onMonthClick = { month ->
                         backStack.navigateToTopLevel(ListKey(month = month.toString()))
                     },
+                    protectedContent = { content -> BiometricGate(content = content) },
                 )
                 settingsEntry(
                     onCategoriesClick = { backStack.add(CategoriesKey) },
