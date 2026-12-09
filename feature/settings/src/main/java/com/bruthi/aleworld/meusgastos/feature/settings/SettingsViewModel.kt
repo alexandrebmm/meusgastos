@@ -37,22 +37,6 @@ class SettingsViewModel @Inject constructor(
     private val passwordDialog = MutableStateFlow<PasswordDialogState?>(null)
     private val urlDialog = MutableStateFlow<AppsScriptUrlDialogState?>(null)
 
-    /** Popups "Áreas" e "Nova Área". */
-    private val categoryEditor = ColoredListEditor(
-        scope = viewModelScope,
-        itemLabel = "Área",
-        showsReimbursementOptions = false,
-        currentNames = { uiState.value.categories.map { it.name } },
-        add = { state ->
-            categoryRepository.addCategory(
-                name = state.name.trim(),
-                backgroundColor = state.backgroundColor ?: 0L,
-                contentColor = state.effectiveContentColor ?: 0L,
-            )
-        },
-        remove = categoryRepository::removeCategory,
-    )
-
     /** Popups "Formas" e "Nova Forma". */
     private val paymentMethodEditor = ColoredListEditor(
         scope = viewModelScope,
@@ -73,26 +57,24 @@ class SettingsViewModel @Inject constructor(
         remove = paymentMethodRepository::removePaymentMethod,
     )
 
-    /** Ações dos popups de Áreas, para a tela. */
-    val categoryActions: ColoredListActions get() = categoryEditor.actions
-
     /** Ações dos popups de Formas, para a tela. */
     val paymentMethodActions: ColoredListActions get() = paymentMethodEditor.actions
 
-    /** As duas listas e os seus popups juntos. */
+    /**
+     * As duas listas e os popups das Formas juntos. As Áreas têm tela própria
+     * ([CategoriesViewModel]); aqui elas só servem para o resumo ("16 áreas").
+     */
     private val listsState = combine(
         categoryRepository.observeCategories(),
-        categoryEditor.dialogs,
         paymentMethodRepository.observePaymentMethods(),
         paymentMethodEditor.dialogs,
-    ) { categories, categoryDialogs, paymentMethods, paymentMethodDialogs ->
-        ListsState(categories, categoryDialogs, paymentMethods, paymentMethodDialogs)
+    ) { categories, paymentMethods, paymentMethodDialogs ->
+        ListsState(categories, paymentMethods, paymentMethodDialogs)
     }
 
     /** Agrupa as listas para caber no combine principal. */
     private data class ListsState(
         val categories: List<ExpenseCategory>,
-        val categoryDialogs: Pair<ColoredItemsDialogState?, AddColoredItemDialogState?>,
         val paymentMethods: List<PaymentMethod>,
         val paymentMethodDialogs: Pair<ColoredItemsDialogState?, AddColoredItemDialogState?>,
     )
@@ -132,8 +114,6 @@ class SettingsViewModel @Inject constructor(
             passwordDialog = password,
             urlDialog = url,
             categories = lists.categories,
-            categoriesDialog = lists.categoryDialogs.first,
-            addCategoryDialog = lists.categoryDialogs.second,
             paymentMethods = lists.paymentMethods,
             paymentMethodsDialog = lists.paymentMethodDialogs.first,
             addPaymentMethodDialog = lists.paymentMethodDialogs.second,

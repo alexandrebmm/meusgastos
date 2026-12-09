@@ -18,8 +18,16 @@ fun ExpenseCategory.toColoredItem(): ColoredItem =
 fun PaymentMethod.toColoredItem(): ColoredItem =
     ColoredItem(name = name, backgroundColor = backgroundColor, contentColor = contentColor)
 
-/** Popup com a lista (ex.: "Áreas" ou "Formas"), cada item com o botão de remover. */
+/**
+ * Lista editável (ex.: "Áreas" ou "Formas"), seja no popup (com a lixeira) ou na tela
+ * cheia (com o gesto de arrastar para remover).
+ */
 data class ColoredItemsDialogState(
+    /**
+     * Item arrastado na tela cheia, à espera da confirmação de remoção; null sem o popup
+     * de confirmação.
+     */
+    val pendingRemovalName: String? = null,
     /** Item sendo removido agora (o progresso aparece na linha dele); null se nenhum. */
     val removingName: String? = null,
     /** Falha ao remover (ex.: item com gastos, sem internet); some na próxima ação. */

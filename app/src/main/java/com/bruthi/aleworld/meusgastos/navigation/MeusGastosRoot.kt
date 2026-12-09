@@ -26,7 +26,9 @@ import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
+import com.bruthi.aleworld.meusgastos.feature.settings.navigation.CategoriesKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.SettingsKey
+import com.bruthi.aleworld.meusgastos.feature.settings.navigation.categoriesEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.settingsEntry
 import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinationPreviewParameterProvider
 
@@ -37,6 +39,9 @@ import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinatio
  * O back stack é uma lista que nós controlamos: [AddExpenseKey] fica sempre na base e,
  * no máximo, uma outra aba por cima. Assim, o "voltar" de qualquer aba leva para
  * "Adicionar", e o "voltar" em "Adicionar" fecha o app.
+ *
+ * Telas internas de uma aba (ex.: "Áreas", aberta pelas Configurações) entram por cima da
+ * aba e saem com o "voltar"; a barra inferior continua destacando a aba de baixo.
  *
  * Na tela "Detalhes", tocar num mês abre a "Listar" com aquele mês ([ListKey.month]),
  * também como uma aba por cima de "Adicionar".
@@ -49,7 +54,10 @@ import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinatio
 @Composable
 fun MeusGastosRoot() {
     val backStack = rememberNavBackStack(AddExpenseKey)
-    val currentKey = backStack.lastOrNull()
+    // A aba destacada é a da última chave de aba da pilha (ignora telas internas).
+    val currentKey = backStack.lastOrNull { key ->
+        TopLevelDestination.entries.any { key.isSameDestinationAs(it.key) }
+    }
 
     Scaffold(
         // Cada tela trata a barra de status; aqui só reservamos o espaço da barra inferior.
@@ -76,7 +84,8 @@ fun MeusGastosRoot() {
                         backStack.navigateToTopLevel(ListKey(month = month.toString()))
                     },
                 )
-                settingsEntry()
+                settingsEntry(onCategoriesClick = { backStack.add(CategoriesKey) })
+                categoriesEntry(onBack = { backStack.removeLastOrNull() })
             },
             modifier = Modifier
                 .padding(innerPadding)
@@ -117,7 +126,8 @@ private fun NavKey?.isSameDestinationAs(other: NavKey): Boolean =
 /**
  * Troca de aba sem empilhar telas: mantém só [AddExpenseKey] na base e coloca [key]
  * por cima (exceto quando o destino é a própria "Adicionar"). Tocar na aba que já está
- * aberta não faz nada, a não ser que [key] traga um mês para a "Listar".
+ * aberta não faz nada, a não ser que [key] traga um mês para a "Listar". Numa tela interna
+ * (ex.: "Áreas"), tocar na própria aba volta para a tela da aba.
  */
 private fun NavBackStack<NavKey>.navigateToTopLevel(key: NavKey) {
     val last = lastOrNull()

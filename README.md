@@ -57,15 +57,16 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Login e senha (alterados também na planilha).
 - URL do Apps Script: o Web App da planilha usada. Guardada no aparelho; sem ela, vale a
   do `local.properties`. O popup também tem "Copiar script", para criar a planilha depois.
-- Áreas: lista das Áreas, com a cor de cada uma. "Nova Área" pede o nome, a cor de fundo
-  (paleta de 80 cores do Google Planilhas ou código hexadecimal) e a cor da letra (branca
-  ou preta), com prévia da etiqueta; a lixeira remove uma Área, desde que nenhum gasto a
-  use. As Áreas ficam na aba "Configurações" da planilha (colunas C, D e E), que manda na
-  lista: adicionar e remover precisam de internet, e a sincronização traz o que for
-  editado à mão.
-- Formas: igual às Áreas (colunas F, G e H), com duas opções a mais em "Nova Forma":
-  "Aceita ressarcimento" (coluna I) e "Esconde ressarcimento" (coluna J). Uma Forma usada
-  em algum gasto não pode ser removida.
+- Áreas: abre a tela "Áreas", com a lista das Áreas e a cor de cada uma. O botão "Nova
+  Área" abre um popup que pede o nome, a cor de fundo (paleta de 80 cores do Google
+  Planilhas ou código hexadecimal) e a cor da letra (branca ou preta), com prévia da
+  etiqueta. Arrastar uma Área para a esquerda pede a confirmação e, confirmada, a remove,
+  desde que nenhum gasto a use. As Áreas ficam na aba "Configurações" da planilha
+  (colunas C, D e E), que manda na lista: adicionar e remover precisam de internet, e a
+  sincronização traz o que for editado à mão.
+- Formas: popup com a lista e a lixeira (colunas F, G e H), e "Nova Forma" igual à "Nova
+  Área", com duas opções a mais: "Aceita ressarcimento" (coluna I) e "Esconde
+  ressarcimento" (coluna J). Uma Forma usada em algum gasto não pode ser removida.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
 
 ## Como funciona a sincronização

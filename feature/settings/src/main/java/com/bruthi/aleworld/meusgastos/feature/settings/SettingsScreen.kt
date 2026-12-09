@@ -31,9 +31,13 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.HideAmountsP
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SettingsUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePreviewParameterProvider
 
-/** Tela "Configurações": tema do app, login, senha, URL do Apps Script e "Exibir valores". */
+/**
+ * Tela "Configurações": tema do app, login, senha, URL do Apps Script, Áreas, Formas e
+ * "Exibir valores". [onCategoriesClick] abre a tela "Áreas".
+ */
 @Composable
 fun SettingsScreen(
+    onCategoriesClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -58,7 +62,7 @@ fun SettingsScreen(
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
         onPasswordDialogDismiss = viewModel::onPasswordDialogDismiss,
         onPasswordDialogConfirm = viewModel::onPasswordDialogConfirm,
-        categoryActions = viewModel.categoryActions,
+        onCategoriesClick = onCategoriesClick,
         paymentMethodActions = viewModel.paymentMethodActions,
         modifier = modifier,
     )
@@ -89,7 +93,7 @@ internal fun SettingsContent(
     onConfirmPasswordChange: (String) -> Unit,
     onPasswordDialogDismiss: () -> Unit,
     onPasswordDialogConfirm: () -> Unit,
-    categoryActions: ColoredListActions,
+    onCategoriesClick: () -> Unit,
     paymentMethodActions: ColoredListActions,
     modifier: Modifier = Modifier,
 ) {
@@ -126,7 +130,7 @@ internal fun SettingsContent(
             CredentialSetting(
                 label = "Áreas",
                 value = itemsSummary(uiState.categories.size, "área", "áreas"),
-                onEditClick = categoryActions.onEditClick,
+                onEditClick = onCategoriesClick,
             )
             CredentialSetting(
                 label = "Formas",
@@ -157,36 +161,6 @@ internal fun SettingsContent(
             onDismiss = onUrlDialogDismiss,
             onConfirm = onUrlDialogConfirm,
             onRestoreDefault = onUrlDialogRestoreDefault,
-        )
-    }
-
-    uiState.categoriesDialog?.let { state ->
-        ColoredItemsDialog(
-            title = "Áreas",
-            description = "Ficam na aba Configurações da planilha. Áreas usadas em gastos " +
-                "não podem ser removidas.",
-            addLabel = "Nova Área",
-            state = state,
-            items = uiState.categories.map { it.toColoredItem() },
-            onAddClick = categoryActions.onAddClick,
-            onRemove = categoryActions.onRemove,
-            onDismiss = categoryActions.onDismiss,
-        )
-    }
-
-    // Depois do popup "Áreas", para ficar por cima dele.
-    uiState.addCategoryDialog?.let { state ->
-        AddColoredItemDialog(
-            title = "Nova Área",
-            state = state,
-            onNameChange = categoryActions.onAddNameChange,
-            onColorSelect = categoryActions.onAddColorSelect,
-            onHexChange = categoryActions.onAddHexChange,
-            onContentColorSelect = categoryActions.onAddContentColorSelect,
-            onAcceptsReimbursementChange = categoryActions.onAddAcceptsReimbursementChange,
-            onHidesReimbursementChange = categoryActions.onAddHidesReimbursementChange,
-            onConfirm = categoryActions.onAddConfirm,
-            onDismiss = categoryActions.onAddDismiss,
         )
     }
 
@@ -352,7 +326,7 @@ private fun SettingsContentPreview(
             onConfirmPasswordChange = {},
             onPasswordDialogDismiss = {},
             onPasswordDialogConfirm = {},
-            categoryActions = ColoredListActions.None,
+            onCategoriesClick = {},
             paymentMethodActions = ColoredListActions.None,
         )
     }

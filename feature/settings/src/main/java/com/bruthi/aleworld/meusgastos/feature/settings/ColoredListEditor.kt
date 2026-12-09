@@ -11,13 +11,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Estado e ações dos dois popups de uma lista editável das Configurações (Áreas ou
- * Formas): a lista com a lixeira e o popup de criação, que abre por cima dela. Quem grava
- * de fato é [add] e [remove] (os repositórios); aqui fica só o estado dos popups.
+ * Estado e ações de uma lista editável das Configurações (Áreas ou Formas): a lista (num
+ * popup com a lixeira ou numa tela cheia com o gesto de arrastar e a confirmação) e o
+ * popup de criação, que abre por cima dela. Quem grava de fato é [add] e [remove] (os
+ * repositórios); aqui fica só o estado da tela.
  *
  * @param itemLabel "Área" ou "Forma", para as mensagens.
  * @param showsReimbursementOptions true nas Formas (regras de ressarcimento no popup).
  * @param currentNames nomes atuais da lista, para avisar de nome repetido.
+ * @param isFullScreen true na tela cheia: a lista já começa aberta e nunca fecha.
  */
 internal class ColoredListEditor(
     private val scope: CoroutineScope,
@@ -26,8 +28,10 @@ internal class ColoredListEditor(
     private val currentNames: () -> List<String>,
     private val add: suspend (AddColoredItemDialogState) -> ConfigListChangeResult,
     private val remove: suspend (String) -> ConfigListChangeResult,
+    private val isFullScreen: Boolean = false,
 ) {
-    private val listDialog = MutableStateFlow<ColoredItemsDialogState?>(null)
+    private val listDialog =
+        MutableStateFlow(if (isFullScreen) ColoredItemsDialogState() else null)
     private val addDialog = MutableStateFlow<AddColoredItemDialogState?>(null)
 
     /** Os dois popups juntos (null = fechado). */
@@ -38,6 +42,10 @@ internal class ColoredListEditor(
         onEditClick = ::onEditClick,
         onDismiss = ::onDismiss,
         onRemove = ::onRemove,
+        onRemoveRequest = ::onRemoveRequest,
+        onRemoveCancel = ::onRemoveCancel,
+        onRemoveConfirm = ::onRemoveConfirm,
+        onMessageShown = ::onMessageShown,
         onAddClick = ::onAddClick,
         onAddNameChange = ::onAddNameChange,
         onAddColorSelect = ::onAddColorSelect,
@@ -53,10 +61,33 @@ internal class ColoredListEditor(
         listDialog.value = ColoredItemsDialogState()
     }
 
-    /** Não fecha enquanto um item está sendo removido. */
+    /** Não fecha enquanto um item está sendo removido (nem nunca, na tela cheia). */
     private fun onDismiss() {
-        if (listDialog.value?.isRemoving == true) return
+        if (isFullScreen || listDialog.value?.isRemoving == true) return
         listDialog.value = null
+    }
+
+    /** Item arrastado na tela cheia: pede a confirmação antes de remover. */
+    private fun onRemoveRequest(name: String) {
+        val state = listDialog.value ?: return
+        if (state.isRemoving) return
+        listDialog.value = state.copy(pendingRemovalName = name, errorMessage = null)
+    }
+
+    private fun onRemoveCancel() {
+        listDialog.update { it?.copy(pendingRemovalName = null) }
+    }
+
+    /** "Remover" no popup de confirmação. */
+    private fun onRemoveConfirm() {
+        val name = listDialog.value?.pendingRemovalName ?: return
+        listDialog.update { it?.copy(pendingRemovalName = null) }
+        onRemove(name)
+    }
+
+    /** A tela cheia já exibiu o erro (snackbar). */
+    private fun onMessageShown() {
+        listDialog.update { it?.copy(errorMessage = null) }
     }
 
     /**
@@ -150,11 +181,15 @@ internal class ColoredListEditor(
         }
 }
 
-/** Ações dos popups de uma lista editável, repassadas pela tela de Configurações. */
+/** Ações de uma lista editável, repassadas pela tela (Configurações ou a tela cheia). */
 class ColoredListActions(
     val onEditClick: () -> Unit,
     val onDismiss: () -> Unit,
     val onRemove: (String) -> Unit,
+    val onRemoveRequest: (String) -> Unit,
+    val onRemoveCancel: () -> Unit,
+    val onRemoveConfirm: () -> Unit,
+    val onMessageShown: () -> Unit,
     val onAddClick: () -> Unit,
     val onAddNameChange: (String) -> Unit,
     val onAddColorSelect: (Long) -> Unit,
@@ -171,6 +206,10 @@ class ColoredListActions(
             onEditClick = {},
             onDismiss = {},
             onRemove = {},
+            onRemoveRequest = {},
+            onRemoveCancel = {},
+            onRemoveConfirm = {},
+            onMessageShown = {},
             onAddClick = {},
             onAddNameChange = {},
             onAddColorSelect = {},

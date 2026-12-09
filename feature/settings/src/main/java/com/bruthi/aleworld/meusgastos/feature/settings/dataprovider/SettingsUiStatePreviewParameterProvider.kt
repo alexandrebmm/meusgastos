@@ -13,7 +13,7 @@ import com.bruthi.aleworld.meusgastos.feature.settings.SettingsUiState
 
 /**
  * Tela configurada, sem login nem senha, tema escuro com valores ocultos, e com cada um
- * dos popups aberto (inclusive "Áreas", "Nova Área", "Formas" e "Nova Forma").
+ * dos popups aberto (inclusive "Formas" e "Nova Forma"; as Áreas têm tela própria).
  */
 class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<SettingsUiState> {
     override val values: Sequence<SettingsUiState> = sequenceOf(
@@ -63,27 +63,6 @@ class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<Setting
             appsScriptUrl = "https://script.google.com/macros/s/AKfycbPadrao/exec",
             urlDialog = AppsScriptUrlDialogState(
                 url = "https://script.google.com/macros/s/AKfycbPadrao/exec",
-            ),
-        ),
-        SettingsUiState(
-            themeMode = ThemeMode.LIGHT,
-            login = "alexandre",
-            hasPassword = true,
-            categories = DefaultCategories.all,
-            paymentMethods = DefaultPaymentMethods.all,
-            categoriesDialog = ColoredItemsDialogState(),
-        ),
-        SettingsUiState(
-            themeMode = ThemeMode.LIGHT,
-            login = "alexandre",
-            hasPassword = true,
-            categories = DefaultCategories.all,
-            paymentMethods = DefaultPaymentMethods.all,
-            categoriesDialog = ColoredItemsDialogState(),
-            addCategoryDialog = AddColoredItemDialogState(
-                name = "Pets",
-                backgroundColor = 0xFF8E7CC3,
-                hexText = "#8e7cc3",
             ),
         ),
         SettingsUiState(

@@ -98,7 +98,7 @@ letra branca, negrito):
 
 ### Áreas (colunas C, D e E)
 
-- A planilha manda na lista: o app adiciona e remove Áreas por **Configurações > Áreas**
+- A planilha manda na lista: o app adiciona e remove Áreas na tela **Configurações > Áreas**
   (gravando nas colunas C/D/E) e, a cada sincronização, troca a lista do celular pela da
   planilha.
 - No app, "Nova Área" oferece a paleta do Google Planilhas (80 cores) ou o código
