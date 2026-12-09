@@ -23,6 +23,7 @@ import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.addExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
+import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.SettingsKey
@@ -36,6 +37,9 @@ import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinatio
  * O back stack é uma lista que nós controlamos: [AddExpenseKey] fica sempre na base e,
  * no máximo, uma outra aba por cima. Assim, o "voltar" de qualquer aba leva para
  * "Adicionar", e o "voltar" em "Adicionar" fecha o app.
+ *
+ * Na tela "Detalhes", tocar num mês abre a "Listar" com aquele mês ([ListKey.month]),
+ * também como uma aba por cima de "Adicionar".
  *
  * Por cima de tudo, [CredentialsSetupGate] guia o primeiro acesso: sem URL do Apps Script,
  * explica como criar a planilha (e leva às Configurações para colar a URL); sem senha
@@ -67,7 +71,11 @@ fun MeusGastosRoot() {
             entryProvider = entryProvider<NavKey> {
                 addExpenseEntry()
                 listEntry()
-                detailsEntry()
+                detailsEntry(
+                    onMonthClick = { month ->
+                        backStack.navigateToTopLevel(ListKey(month = month.toString()))
+                    },
+                )
                 settingsEntry()
             },
             modifier = Modifier
@@ -90,7 +98,7 @@ internal fun MeusGastosBottomBar(
     NavigationBar {
         TopLevelDestination.entries.forEach { destination ->
             NavigationBarItem(
-                selected = currentKey == destination.key,
+                selected = currentKey.isSameDestinationAs(destination.key),
                 onClick = { onDestinationSelected(destination.key) },
                 icon = { Icon(destination.icon, contentDescription = null) },
                 label = { Text(destination.label) },
@@ -100,11 +108,21 @@ internal fun MeusGastosBottomBar(
 }
 
 /**
+ * true se as duas chaves são da mesma aba. Compara a classe, e não a chave inteira, porque
+ * a [ListKey] pode trazer um mês (quando vem da tela "Detalhes").
+ */
+private fun NavKey?.isSameDestinationAs(other: NavKey): Boolean =
+    this != null && this::class == other::class
+
+/**
  * Troca de aba sem empilhar telas: mantém só [AddExpenseKey] na base e coloca [key]
- * por cima (exceto quando o destino é a própria "Adicionar").
+ * por cima (exceto quando o destino é a própria "Adicionar"). Tocar na aba que já está
+ * aberta não faz nada, a não ser que [key] traga um mês para a "Listar".
  */
 private fun NavBackStack<NavKey>.navigateToTopLevel(key: NavKey) {
-    if (lastOrNull() == key) return
+    val last = lastOrNull()
+    if (last == key) return
+    if (last.isSameDestinationAs(key) && key == ListKey()) return
     while (size > 1) removeAt(lastIndex)
     if (key != AddExpenseKey) add(key)
 }

@@ -5,6 +5,7 @@ import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth

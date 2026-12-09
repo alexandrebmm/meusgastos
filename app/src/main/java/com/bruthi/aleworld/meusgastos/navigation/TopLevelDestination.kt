@@ -22,7 +22,7 @@ enum class TopLevelDestination(
     val icon: ImageVector,
 ) {
     ADD(key = AddExpenseKey, label = "Adicionar", icon = Icons.Filled.Add),
-    LIST(key = ListKey, label = "Listar", icon = Icons.AutoMirrored.Filled.List),
+    LIST(key = ListKey(), label = "Listar", icon = Icons.AutoMirrored.Filled.List),
     DETAILS(key = DetailsKey, label = "Detalhes", icon = Icons.Filled.Info),
     SETTINGS(key = SettingsKey, label = "Configurações", icon = Icons.Filled.Settings),
 }

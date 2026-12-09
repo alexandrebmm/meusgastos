@@ -41,8 +41,12 @@ var ERROR_CODE_UNAUTHORIZED = 'UNAUTHORIZED';
 // Código devolvido pela configuração inicial quando a aba Configurações já existe.
 var ERROR_CODE_ALREADY_CONFIGURED = 'ALREADY_CONFIGURED';
 
-// Código devolvido quando a linha de ressarcimento a atualizar não é encontrada na aba.
+// Código devolvido quando a linha de ressarcimento a atualizar (ou a aba do mês pedida)
+// não é encontrada.
 var ERROR_CODE_NOT_FOUND = 'NOT_FOUND';
+
+// Célula (mesclada com C1) que guarda o total da aba do mês: =SUM(B3:B).
+var MONTH_TOTAL_CELL = 'B1';
 
 // Códigos devolvidos ao tentar remover Áreas ou Formas que ainda aparecem em alguma aba
 // de mês.
@@ -190,6 +194,14 @@ function doPost(e) {
       return setList(PAYMENT_METHOD_LIST, data.paymentMethods);
     }
 
+    if (data.action === 'getMonthSheets') {
+      return getMonthSheets();
+    }
+
+    if (data.action === 'getMonthTotal') {
+      return getMonthTotal(data.month);
+    }
+
     var month = String(data.month || '').trim().toLowerCase();
     if (!month) {
       return jsonResponse({ ok: false, error: 'campo month ausente (formato MMMM/yyyy, ex.: dezembro/2026)' });
@@ -280,6 +292,43 @@ function doGet(e) {
     return jsonResponse({ ok: false, error: String(err) });
   }
 }
+
+// region Abas dos meses (tela Detalhes)
+
+/**
+ * POST { token, action: "getMonthSheets" }
+ * Nomes das abas dos meses ("dezembro/2026"), em minúsculas:
+ *   { ok: true, months: ["dezembro/2026", "novembro/2026", ...] }
+ */
+function getMonthSheets() {
+  var months = monthSheets(SpreadsheetApp.getActiveSpreadsheet()).map(function (sheet) {
+    return sheet.getName().trim().toLowerCase();
+  });
+  return jsonResponse({ ok: true, months: months });
+}
+
+/**
+ * POST { token, action: "getMonthTotal", month: "dezembro/2026" }
+ * Só o total da aba (célula B1, mesclada com C1), sem ler os gastos:
+ *   { ok: true, month: "dezembro/2026", total: "1234.56" }
+ * O total vai como texto com duas casas e ponto decimal, para o app não perder precisão.
+ * Célula vazia ou que não é um número: total = null. Aba inexistente: code = NOT_FOUND.
+ */
+function getMonthTotal(rawMonth) {
+  var month = String(rawMonth || '').trim().toLowerCase();
+  var sheet = findSheetByMonth(SpreadsheetApp.getActiveSpreadsheet(), month);
+  if (!sheet) {
+    return jsonResponse({
+      ok: false,
+      code: ERROR_CODE_NOT_FOUND,
+      error: 'aba "' + month + '" não encontrada'
+    });
+  }
+  var total = parseAmount(sheet.getRange(MONTH_TOTAL_CELL).getValue());
+  return jsonResponse({ ok: true, month: month, total: total === null ? null : total.toFixed(2) });
+}
+
+// endregion
 
 // region Configurações
 
@@ -981,7 +1030,7 @@ function createTemplateSheet(spreadsheet) {
     .setHorizontalAlignment('center');
 
   // A fórmula vai em B1 antes de mesclar: a mesclagem mantém o conteúdo da primeira célula.
-  sheet.getRange('B1').setFormula('=SUM(B3:B)');
+  sheet.getRange(MONTH_TOTAL_CELL).setFormula('=SUM(B3:B)');
   sheet.getRange('B1:C1')
     .merge()
     .setBackground('#ffff00')

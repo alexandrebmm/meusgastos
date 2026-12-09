@@ -1,28 +1,253 @@
 package com.bruthi.aleworld.meusgastos.feature.details
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import com.bruthi.aleworld.meusgastos.core.ui.component.ComingSoonScreen
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.ui.component.HideAmountsAction
+import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.core.ui.theme.dataprovider.DarkThemePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.details.dataprovider.DetailsUiStatePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.details.dataprovider.MonthlyTotalRowPreviewData
+import com.bruthi.aleworld.meusgastos.feature.details.dataprovider.MonthlyTotalRowPreviewParameterProvider
+import java.time.YearMonth
 
-/** Tela "Detalhes". Por enquanto só exibe o aviso de que a funcionalidade está chegando. */
+/**
+ * Tela "Detalhes": o total de cada mês. Tocar num mês do celular abre a tela "Listar" com
+ * aquele mês selecionado ([onMonthClick]).
+ */
 @Composable
-fun DetailsScreen(modifier: Modifier = Modifier) {
-    ComingSoonScreen(screenName = "Detalhes", modifier = modifier)
+fun DetailsScreen(
+    onMonthClick: (YearMonth) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DetailsViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    DetailsContent(
+        uiState = uiState,
+        onMonthClick = onMonthClick,
+        onSyncMonthClick = viewModel::onSyncMonthClick,
+        onHideAmountsToggle = viewModel::onHideAmountsToggle,
+        onMessageShown = viewModel::onMessageShown,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Conteúdo sem ViewModel: uma linha por mês (o mais recente em cima), com o nome do mês e
+ * o total. Um mês que só está na planilha mostra "Sincronizar" no lugar do valor até o
+ * total ser trazido; depois, o valor e um botão para atualizá-lo.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DetailsContent(
+    uiState: DetailsUiState,
+    onMonthClick: (YearMonth) -> Unit,
+    onSyncMonthClick: (YearMonth) -> Unit,
+    onHideAmountsToggle: () -> Unit,
+    onMessageShown: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(uiState.message) {
+        uiState.message?.let {
+            snackbarHostState.showSnackbar(it)
+            onMessageShown()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Detalhes") },
+                actions = {
+                    HideAmountsAction(hidden = uiState.hideAmounts, onClick = onHideAmountsToggle)
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = modifier,
+    ) { paddingValues ->
+        when {
+            uiState.isLoading -> Unit
+            uiState.monthlyTotals.isEmpty() -> Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+            ) {
+                Text(
+                    text = "Nenhum gasto no celular ou na planilha ainda.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            else -> LazyColumn(
+                contentPadding = PaddingValues(vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+            ) {
+                itemsIndexed(
+                    items = uiState.monthlyTotals,
+                    key = { _, monthlyTotal -> monthlyTotal.month.toString() },
+                ) { index, monthlyTotal ->
+                    if (index > 0) HorizontalDivider()
+                    MonthlyTotalRow(
+                        monthLabel = monthlyTotal.month.toMonthYearLabel(),
+                        total = monthlyTotal.total?.toEuroLabel(hidden = uiState.hideAmounts),
+                        isOnDevice = monthlyTotal.isOnDevice,
+                        isSyncing = monthlyTotal.month in uiState.syncingMonths,
+                        onClick = { onMonthClick(monthlyTotal.month) },
+                        onSyncClick = { onSyncMonthClick(monthlyTotal.month) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Uma linha da lista: o mês à esquerda e, à direita, o total.
+ *
+ * Com [isOnDevice], a linha toda abre a "Listar". Sem ele (mês só na planilha), o nome do
+ * mês fica mais apagado e a linha não abre nada: à direita aparece "Sincronizar" enquanto
+ * [total] for null, ou o total e um botão para atualizá-lo. Com [isSyncing], um indicador
+ * de progresso fica no lugar do botão.
+ */
+@Composable
+internal fun MonthlyTotalRow(
+    monthLabel: String,
+    total: String?,
+    isOnDevice: Boolean,
+    isSyncing: Boolean,
+    onClick: () -> Unit,
+    onSyncClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (isOnDevice) Modifier.clickable(onClick = onClick) else Modifier)
+            // Mesma altura com ou sem botão, para as linhas não ficarem desalinhadas.
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = monthLabel,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (isOnDevice) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (total != null) {
+            Text(
+                text = total,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 16.dp),
+            )
+        }
+        when {
+            isOnDevice -> Unit
+            isSyncing -> Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(48.dp),
+            ) {
+                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+            }
+            total == null -> OutlinedButton(
+                onClick = onSyncClick,
+                modifier = Modifier.padding(start = 16.dp),
+            ) {
+                Text("Sincronizar")
+            }
+            else -> IconButton(onClick = onSyncClick, modifier = Modifier.padding(start = 8.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = "Atualizar o total de $monthLabel",
+                )
+            }
+        }
+    }
 }
 
 // region Preview
 
 @Preview(showBackground = true)
 @Composable
-private fun DetailsScreenPreview(
-    @PreviewParameter(DarkThemePreviewParameterProvider::class) darkTheme: Boolean,
+private fun DetailsContentPreview(
+    @PreviewParameter(DetailsUiStatePreviewParameterProvider::class) uiState: DetailsUiState,
 ) {
-    MeusGastosTheme(darkTheme = darkTheme, dynamicColor = false) {
-        DetailsScreen()
+    MeusGastosTheme(dynamicColor = false) {
+        DetailsContent(
+            uiState = uiState,
+            onMonthClick = {},
+            onSyncMonthClick = {},
+            onHideAmountsToggle = {},
+            onMessageShown = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MonthlyTotalRowPreview(
+    @PreviewParameter(MonthlyTotalRowPreviewParameterProvider::class) data: MonthlyTotalRowPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        MonthlyTotalRow(
+            monthLabel = data.monthLabel,
+            total = data.total,
+            isOnDevice = data.isOnDevice,
+            isSyncing = data.isSyncing,
+            onClick = {},
+            onSyncClick = {},
+        )
     }
 }
 

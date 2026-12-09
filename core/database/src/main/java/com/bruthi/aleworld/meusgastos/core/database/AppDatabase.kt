@@ -10,11 +10,18 @@ import androidx.room.RoomDatabase
  * - 3: ligação do ressarcimento ao gasto original — ver [MIGRATION_2_3];
  * - 4: nomes das Áreas e Formas gravados em inglês — ver [MIGRATION_3_4];
  * - 5: Áreas configuráveis, na tabela `categories` — ver [MIGRATION_4_5];
- * - 6: Formas configuráveis, na tabela `payment_methods` — ver [MIGRATION_5_6].
+ * - 6: Formas configuráveis, na tabela `payment_methods` — ver [MIGRATION_5_6];
+ * - 7: abas de mês da planilha, na tabela `sheet_months` — ver [MIGRATION_6_7].
  */
 @Database(
-    entities = [ExpenseEntity::class, CredentialsEntity::class, CategoryEntity::class, PaymentMethodEntity::class],
-    version = 6,
+    entities = [
+        ExpenseEntity::class,
+        CredentialsEntity::class,
+        CategoryEntity::class,
+        PaymentMethodEntity::class,
+        SheetMonthEntity::class,
+    ],
+    version = 7,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,4 +29,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun credentialsDao(): CredentialsDao
     abstract fun categoryDao(): CategoryDao
     abstract fun paymentMethodDao(): PaymentMethodDao
+    abstract fun sheetMonthDao(): SheetMonthDao
 }

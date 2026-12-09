@@ -6,7 +6,11 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.FetchExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.GetMonthSheetsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.GetMonthTotalRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetPaymentMethodsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.MonthSheetsResponse
+import com.bruthi.aleworld.meusgastos.core.network.dto.MonthTotalResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.PaymentMethodsResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.SetCategoriesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SetPaymentMethodsRequest
@@ -85,4 +89,12 @@ interface AppsScriptApiService {
      */
     @POST("exec")
     suspend fun setPaymentMethods(@Body body: SetPaymentMethodsRequest): PaymentMethodsResponse
+
+    /** Lista os nomes das abas dos meses da planilha. */
+    @POST("exec")
+    suspend fun getMonthSheets(@Body body: GetMonthSheetsRequest): MonthSheetsResponse
+
+    /** Lê só o total (célula B1) de uma aba de mês, sem trazer os gastos. */
+    @POST("exec")
+    suspend fun getMonthTotal(@Body body: GetMonthTotalRequest): MonthTotalResponse
 }

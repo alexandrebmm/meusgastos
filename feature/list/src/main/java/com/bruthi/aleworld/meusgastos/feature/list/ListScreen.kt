@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,22 +38,38 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.component.HideAmountsAction
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
+import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
-import com.bruthi.aleworld.meusgastos.core.ui.icon.PasswordVisibilityIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ListUiStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.TotalBarPreviewData
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.TotalBarPreviewParameterProvider
 import java.time.YearMonth
 
-/** Tela "Listar": gastos do mês escolhido e o total. */
+/**
+ * Tela "Listar": gastos do mês escolhido e o total.
+ *
+ * [requestedMonth] é o mês tocado na tela "Detalhes": ele é selecionado uma única vez,
+ * quando a tela abre. A marca fica num rememberSaveable, para que girar o celular não
+ * desfaça uma troca de mês feita depois pelo usuário.
+ */
 @Composable
 fun ListScreen(
     modifier: Modifier = Modifier,
+    requestedMonth: YearMonth? = null,
     viewModel: ListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    var requestedMonthHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(requestedMonth) {
+        if (requestedMonth != null && !requestedMonthHandled) {
+            viewModel.onMonthSelected(requestedMonth)
+            requestedMonthHandled = true
+        }
+    }
 
     ListContent(
         uiState = uiState,
@@ -216,28 +233,6 @@ private fun ListUiState.filteredSummary(): String? {
 }
 
 /**
- * Botão de olho da barra superior: liga/desliga "Ocultar valores". Olho aberto com os
- * valores visíveis; olho cortado com os valores ocultos.
- */
-@Composable
-internal fun HideAmountsAction(
-    hidden: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            imageVector = if (hidden) {
-                PasswordVisibilityIcons.VisibilityOff
-            } else {
-                PasswordVisibilityIcons.Visibility
-            },
-            contentDescription = if (hidden) "Mostrar valores" else "Ocultar valores",
-        )
-    }
-}
-
-/**
  * Botão de filtrar da barra superior. Com filtro aplicado, o ícone fica na cor de
  * destaque do tema.
  */
@@ -350,16 +345,6 @@ private fun SyncActionPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         SyncAction(isSyncing = uiState.isSyncing, onClick = {})
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun HideAmountsActionPreview(
-    @PreviewParameter(ListUiStatePreviewParameterProvider::class) uiState: ListUiState,
-) {
-    MeusGastosTheme(dynamicColor = false) {
-        HideAmountsAction(hidden = uiState.hideAmounts, onClick = {})
     }
 }
 

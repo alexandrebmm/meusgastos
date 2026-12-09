@@ -34,6 +34,8 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.component.ImeAwareAlertDialog
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
 import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
+import com.bruthi.aleworld.meusgastos.core.ui.format.toAmountLabel
+import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewData
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewParameterProvider

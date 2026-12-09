@@ -38,7 +38,17 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   Forma só pode ser uma das marcadas como "Aceita ressarcimento", e a data passa a ser a de hoje (no
   celular e na planilha).
 
-**Detalhes**: ainda não implementada ("Em breve").
+**Detalhes**
+- Resumo mês a mês: uma linha por mês ("Janeiro/2026" e o total do mês), do mais recente
+  para o mais antigo.
+- Meses com gastos no celular: o total segue as mesmas regras do rodapé da "Listar" (o
+  ressarcimento conta no mês do gasto original), e tocar no mês abre a "Listar" com
+  aquele mês selecionado.
+- Abas de mês da planilha que não estão no celular: aparecem com o nome mais apagado e
+  o botão "Sincronizar" no lugar do valor. Ele traz só o total da aba (célula B1, mesclada
+  com C1), sem os gastos; depois, um botão ao lado do valor o atualiza.
+- A lista de abas da planilha é atualizada a cada vez que a tela abre (com internet).
+- Botão de olho na barra superior, o mesmo "Ocultar valores" da "Listar".
 
 **Configurações**
 - Tema do app (claro, escuro ou do sistema).
@@ -89,14 +99,14 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | Módulo | Conteúdo |
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) |
-| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `ThemeMode`, `Credentials`) |
-| `:core:database` | Room: gastos, credenciais, Áreas e Formas, DAOs e migrações |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `ThemeMode`, `Credentials`) |
+| `:core:database` | Room: gastos, credenciais, Áreas, Formas e abas de mês da planilha, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script) |
-| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, ícones) |
+| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, ícones) |
 | `:feature:add` | Tela "Adicionar" |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
-| `:feature:details` | Tela "Detalhes" (em breve) |
+| `:feature:details` | Tela "Detalhes" (total de cada mês) |
 | `:feature:settings` | Tela "Configurações" e popup de configuração inicial |
 
 O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
@@ -125,5 +135,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `feature/add`, `feature/list` (filtro, totais, ressarcimento,
-formatação) e `feature/settings` (regras de senha e configuração inicial).
+Testes unitários em `core/data` (totais por mês), `feature/add`, `feature/list` (filtro,
+totais, ressarcimento, formatação), `feature/details` (nome do mês) e `feature/settings`
+(regras de senha e configuração inicial).

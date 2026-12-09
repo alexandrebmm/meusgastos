@@ -250,3 +250,21 @@ private val DEFAULT_PAYMENT_METHODS_5_6 = listOf(
     DefaultPaymentMethod5To6("Montepio", 0xFFFFD966, 0xFF000000, acceptsReimbursement = true),
     DefaultPaymentMethod5To6("Dinheiro", 0xFF93C47D, 0xFF000000),
 )
+
+/**
+ * Versão 6 → 7: tabela `sheet_months`, com as abas de mês da planilha e o total (célula
+ * B1) de cada uma, para a tela "Detalhes" listar os meses que não estão no celular.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `sheet_months` (
+                `month` TEXT NOT NULL,
+                `total` TEXT,
+                PRIMARY KEY(`month`)
+            )
+            """.trimIndent(),
+        )
+    }
+}

@@ -43,6 +43,18 @@ abstract class ExpenseDao {
     )
     abstract fun observeMonthsWithExpenses(): Flow<List<String>>
 
+    /**
+     * Mês ("yyyy-MM") e valor de cada gasto do celular, para somar os totais de cada mês. O
+     * ressarcimento ligado conta no mês do gasto original, como em [observeBetween]. A
+     * soma fica para o Kotlin (com BigDecimal), porque o SUM do SQLite usa ponto flutuante.
+     */
+    @Query(
+        "SELECT strftime('%Y-%m', COALESCE(p.date, e.date) * 86400, 'unixepoch') AS month, " +
+            "e.amount AS amount " +
+            "FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id",
+    )
+    abstract fun observeMonthlyAmounts(): Flow<List<MonthlyAmountRow>>
+
     @Query("SELECT * FROM expenses WHERE id = :id")
     abstract suspend fun getById(id: Long): ExpenseEntity?
 

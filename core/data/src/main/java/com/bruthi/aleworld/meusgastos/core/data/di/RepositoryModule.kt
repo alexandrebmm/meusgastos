@@ -5,9 +5,11 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.DataStoreUserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepositoryImpl
+import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.RoomMonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider
@@ -44,4 +46,9 @@ abstract class RepositoryModule {
     abstract fun bindPaymentMethodRepository(
         impl: RoomPaymentMethodRepository,
     ): PaymentMethodRepository
+
+    @Binds
+    abstract fun bindMonthlyTotalRepository(
+        impl: RoomMonthlyTotalRepository,
+    ): MonthlyTotalRepository
 }
