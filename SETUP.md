@@ -120,7 +120,7 @@ letra branca, negrito):
 
 ### Formas (colunas F a J)
 
-- Funcionam como as Áreas: a planilha manda na lista, o app adiciona e remove por
+- Funcionam como as Áreas: a planilha manda na lista, o app adiciona e remove na tela
   **Configurações > Formas**, e a sincronização traz o que for editado à mão.
 - F, G e H seguem as mesmas regras de C, D e E (cores, legenda pintada, formatação
   condicional da coluna Forma das abas dos meses e lista suspensa que lê

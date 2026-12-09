@@ -64,9 +64,10 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   desde que nenhum gasto a use. As Áreas ficam na aba "Configurações" da planilha
   (colunas C, D e E), que manda na lista: adicionar e remover precisam de internet, e a
   sincronização traz o que for editado à mão.
-- Formas: popup com a lista e a lixeira (colunas F, G e H), e "Nova Forma" igual à "Nova
-  Área", com duas opções a mais: "Aceita ressarcimento" (coluna I) e "Esconde
-  ressarcimento" (coluna J). Uma Forma usada em algum gasto não pode ser removida.
+- Formas: abre a tela "Formas", igual à "Áreas" (lista, arrastar para remover com
+  confirmação, botão "Nova Forma"), nas colunas F, G e H. "Nova Forma" tem duas opções a
+  mais: "Aceita ressarcimento" (coluna I) e "Esconde ressarcimento" (coluna J). Uma Forma
+  usada em algum gasto não pode ser removida.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
 
 ## Como funciona a sincronização

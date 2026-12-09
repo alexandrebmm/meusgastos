@@ -27,8 +27,10 @@ import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.CategoriesKey
+import com.bruthi.aleworld.meusgastos.feature.settings.navigation.PaymentMethodsKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.SettingsKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.categoriesEntry
+import com.bruthi.aleworld.meusgastos.feature.settings.navigation.paymentMethodsEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.settingsEntry
 import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinationPreviewParameterProvider
 
@@ -40,7 +42,7 @@ import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinatio
  * no máximo, uma outra aba por cima. Assim, o "voltar" de qualquer aba leva para
  * "Adicionar", e o "voltar" em "Adicionar" fecha o app.
  *
- * Telas internas de uma aba (ex.: "Áreas", aberta pelas Configurações) entram por cima da
+ * Telas internas de uma aba (ex.: "Áreas" e "Formas", abertas pelas Configurações) entram por cima da
  * aba e saem com o "voltar"; a barra inferior continua destacando a aba de baixo.
  *
  * Na tela "Detalhes", tocar num mês abre a "Listar" com aquele mês ([ListKey.month]),
@@ -84,8 +86,12 @@ fun MeusGastosRoot() {
                         backStack.navigateToTopLevel(ListKey(month = month.toString()))
                     },
                 )
-                settingsEntry(onCategoriesClick = { backStack.add(CategoriesKey) })
+                settingsEntry(
+                    onCategoriesClick = { backStack.add(CategoriesKey) },
+                    onPaymentMethodsClick = { backStack.add(PaymentMethodsKey) },
+                )
                 categoriesEntry(onBack = { backStack.removeLastOrNull() })
+                paymentMethodsEntry(onBack = { backStack.removeLastOrNull() })
             },
             modifier = Modifier
                 .padding(innerPadding)

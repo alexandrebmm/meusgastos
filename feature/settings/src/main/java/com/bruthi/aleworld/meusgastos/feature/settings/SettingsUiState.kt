@@ -5,9 +5,9 @@ import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 
 /**
- * Estado da tela "Configurações". Os estados dos popups (login, senha, URL, Formas e o de
- * criação) são null enquanto o respectivo popup estiver fechado. As Áreas são editadas
- * numa tela própria ("Áreas").
+ * Estado da tela "Configurações". Os estados dos popups (login, senha e URL) são null
+ * enquanto o respectivo popup estiver fechado. As Áreas e as Formas são editadas nas
+ * telas próprias ("Áreas" e "Formas").
  */
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -26,12 +26,8 @@ data class SettingsUiState(
     val passwordDialog: PasswordDialogState? = null,
     /** Áreas do usuário (só para o resumo "16 áreas"; a edição é na tela "Áreas"). */
     val categories: List<ExpenseCategory> = emptyList(),
-    /** Formas do usuário, na ordem da planilha (aba Configurações, colunas F a J). */
+    /** Formas do usuário (só para o resumo "6 formas"; a edição é na tela "Formas"). */
     val paymentMethods: List<PaymentMethod> = emptyList(),
-    /** Popup "Formas"; null com o popup fechado. */
-    val paymentMethodsDialog: ColoredItemsDialogState? = null,
-    /** Popup "Nova Forma" (abre por cima do popup "Formas"); null com o popup fechado. */
-    val addPaymentMethodDialog: AddColoredItemDialogState? = null,
 )
 
 /** Popup "Alterar Login". */

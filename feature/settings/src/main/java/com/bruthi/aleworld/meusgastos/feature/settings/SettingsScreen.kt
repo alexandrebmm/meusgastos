@@ -33,11 +33,13 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePre
 
 /**
  * Tela "Configurações": tema do app, login, senha, URL do Apps Script, Áreas, Formas e
- * "Exibir valores". [onCategoriesClick] abre a tela "Áreas".
+ * "Exibir valores". [onCategoriesClick] e [onPaymentMethodsClick] abrem as telas "Áreas" e
+ * "Formas".
  */
 @Composable
 fun SettingsScreen(
     onCategoriesClick: () -> Unit,
+    onPaymentMethodsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -63,7 +65,7 @@ fun SettingsScreen(
         onPasswordDialogDismiss = viewModel::onPasswordDialogDismiss,
         onPasswordDialogConfirm = viewModel::onPasswordDialogConfirm,
         onCategoriesClick = onCategoriesClick,
-        paymentMethodActions = viewModel.paymentMethodActions,
+        onPaymentMethodsClick = onPaymentMethodsClick,
         modifier = modifier,
     )
 }
@@ -94,7 +96,7 @@ internal fun SettingsContent(
     onPasswordDialogDismiss: () -> Unit,
     onPasswordDialogConfirm: () -> Unit,
     onCategoriesClick: () -> Unit,
-    paymentMethodActions: ColoredListActions,
+    onPaymentMethodsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -135,7 +137,7 @@ internal fun SettingsContent(
             CredentialSetting(
                 label = "Formas",
                 value = itemsSummary(uiState.paymentMethods.size, "forma", "formas"),
-                onEditClick = paymentMethodActions.onEditClick,
+                onEditClick = onPaymentMethodsClick,
             )
             HorizontalDivider()
             ShowAmountsSetting(
@@ -161,36 +163,6 @@ internal fun SettingsContent(
             onDismiss = onUrlDialogDismiss,
             onConfirm = onUrlDialogConfirm,
             onRestoreDefault = onUrlDialogRestoreDefault,
-        )
-    }
-
-    uiState.paymentMethodsDialog?.let { state ->
-        ColoredItemsDialog(
-            title = "Formas",
-            description = "Ficam na aba Configurações da planilha. Formas usadas em gastos " +
-                "não podem ser removidas.",
-            addLabel = "Nova Forma",
-            state = state,
-            items = uiState.paymentMethods.map { it.toColoredItem() },
-            onAddClick = paymentMethodActions.onAddClick,
-            onRemove = paymentMethodActions.onRemove,
-            onDismiss = paymentMethodActions.onDismiss,
-        )
-    }
-
-    // Depois do popup "Formas", para ficar por cima dele.
-    uiState.addPaymentMethodDialog?.let { state ->
-        AddColoredItemDialog(
-            title = "Nova Forma",
-            state = state,
-            onNameChange = paymentMethodActions.onAddNameChange,
-            onColorSelect = paymentMethodActions.onAddColorSelect,
-            onHexChange = paymentMethodActions.onAddHexChange,
-            onContentColorSelect = paymentMethodActions.onAddContentColorSelect,
-            onAcceptsReimbursementChange = paymentMethodActions.onAddAcceptsReimbursementChange,
-            onHidesReimbursementChange = paymentMethodActions.onAddHidesReimbursementChange,
-            onConfirm = paymentMethodActions.onAddConfirm,
-            onDismiss = paymentMethodActions.onAddDismiss,
         )
     }
 
@@ -327,7 +299,7 @@ private fun SettingsContentPreview(
             onPasswordDialogDismiss = {},
             onPasswordDialogConfirm = {},
             onCategoriesClick = {},
-            paymentMethodActions = ColoredListActions.None,
+            onPaymentMethodsClick = {},
         )
     }
 }

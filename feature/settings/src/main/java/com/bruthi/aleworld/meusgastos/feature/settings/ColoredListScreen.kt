@@ -58,7 +58,8 @@ import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTagDefaults
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ColoredListUiStatePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ColoredListContentPreviewData
+import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ColoredListContentPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.RemoveItemConfirmationDialogPreviewData
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.RemoveItemConfirmationDialogPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SwipeToRemoveItemRowPreviewData
@@ -66,7 +67,7 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.SwipeToRemov
 import kotlin.math.roundToInt
 
 /**
- * Tela cheia de uma lista editável (ex.: "Áreas"): a barra superior com o botão de voltar,
+ * Tela cheia de uma lista editável ("Áreas" ou "Formas"): a barra superior com o botão de voltar,
  * a explicação, os itens com a etiqueta colorida e o botão [addLabel] (ex.: "Nova Área"),
  * que abre o popup de criação.
  *
@@ -309,15 +310,15 @@ internal fun RemoveItemConfirmationDialog(
 @Preview(showBackground = true)
 @Composable
 private fun ColoredListContentPreview(
-    @PreviewParameter(ColoredListUiStatePreviewParameterProvider::class) uiState: ColoredListUiState,
+    @PreviewParameter(ColoredListContentPreviewParameterProvider::class) data: ColoredListContentPreviewData,
 ) {
     MeusGastosTheme(dynamicColor = false) {
         ColoredListContent(
-            title = "Áreas",
-            description = CATEGORIES_DESCRIPTION,
-            itemLabel = "Área",
-            addLabel = "Nova Área",
-            uiState = uiState,
+            title = data.title,
+            description = data.description,
+            itemLabel = data.itemLabel,
+            addLabel = data.addLabel,
+            uiState = data.uiState,
             actions = ColoredListActions.None,
             onBack = {},
         )

@@ -4,16 +4,14 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
-import com.bruthi.aleworld.meusgastos.feature.settings.AddColoredItemDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.AppsScriptUrlDialogState
-import com.bruthi.aleworld.meusgastos.feature.settings.ColoredItemsDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.LoginDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.PasswordDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.SettingsUiState
 
 /**
  * Tela configurada, sem login nem senha, tema escuro com valores ocultos, e com cada um
- * dos popups aberto (inclusive "Formas" e "Nova Forma"; as Áreas têm tela própria).
+ * dos popups aberto (as Áreas e as Formas têm telas próprias).
  */
 class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<SettingsUiState> {
     override val values: Sequence<SettingsUiState> = sequenceOf(
@@ -63,20 +61,6 @@ class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<Setting
             appsScriptUrl = "https://script.google.com/macros/s/AKfycbPadrao/exec",
             urlDialog = AppsScriptUrlDialogState(
                 url = "https://script.google.com/macros/s/AKfycbPadrao/exec",
-            ),
-        ),
-        SettingsUiState(
-            themeMode = ThemeMode.LIGHT,
-            login = "alexandre",
-            hasPassword = true,
-            paymentMethods = DefaultPaymentMethods.all,
-            paymentMethodsDialog = ColoredItemsDialogState(),
-            addPaymentMethodDialog = AddColoredItemDialogState(
-                name = "Wise",
-                backgroundColor = 0xFF9FC5E8,
-                hexText = "#9fc5e8",
-                showsReimbursementOptions = true,
-                acceptsReimbursement = true,
             ),
         ),
     )

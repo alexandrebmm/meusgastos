@@ -37,46 +37,20 @@ class SettingsViewModel @Inject constructor(
     private val passwordDialog = MutableStateFlow<PasswordDialogState?>(null)
     private val urlDialog = MutableStateFlow<AppsScriptUrlDialogState?>(null)
 
-    /** Popups "Formas" e "Nova Forma". */
-    private val paymentMethodEditor = ColoredListEditor(
-        scope = viewModelScope,
-        itemLabel = "Forma",
-        showsReimbursementOptions = true,
-        currentNames = { uiState.value.paymentMethods.map { it.name } },
-        add = { state ->
-            paymentMethodRepository.addPaymentMethod(
-                PaymentMethod(
-                    name = state.name.trim(),
-                    backgroundColor = state.backgroundColor ?: 0L,
-                    contentColor = state.effectiveContentColor ?: 0L,
-                    acceptsReimbursement = state.acceptsReimbursement,
-                    hidesReimbursement = state.hidesReimbursement,
-                ),
-            )
-        },
-        remove = paymentMethodRepository::removePaymentMethod,
-    )
-
-    /** Ações dos popups de Formas, para a tela. */
-    val paymentMethodActions: ColoredListActions get() = paymentMethodEditor.actions
-
     /**
-     * As duas listas e os popups das Formas juntos. As Áreas têm tela própria
-     * ([CategoriesViewModel]); aqui elas só servem para o resumo ("16 áreas").
+     * As duas listas, só para os resumos ("16 áreas", "6 formas"). A edição fica nas telas
+     * próprias ([CategoriesViewModel] e [PaymentMethodsViewModel]).
      */
     private val listsState = combine(
         categoryRepository.observeCategories(),
         paymentMethodRepository.observePaymentMethods(),
-        paymentMethodEditor.dialogs,
-    ) { categories, paymentMethods, paymentMethodDialogs ->
-        ListsState(categories, paymentMethods, paymentMethodDialogs)
-    }
+        ::ListsState,
+    )
 
     /** Agrupa as listas para caber no combine principal. */
     private data class ListsState(
         val categories: List<ExpenseCategory>,
         val paymentMethods: List<PaymentMethod>,
-        val paymentMethodDialogs: Pair<ColoredItemsDialogState?, AddColoredItemDialogState?>,
     )
 
     /** Os popups e as listas juntos (o combine aceita no máximo 5 fluxos). */
@@ -115,8 +89,6 @@ class SettingsViewModel @Inject constructor(
             urlDialog = url,
             categories = lists.categories,
             paymentMethods = lists.paymentMethods,
-            paymentMethodsDialog = lists.paymentMethodDialogs.first,
-            addPaymentMethodDialog = lists.paymentMethodDialogs.second,
         )
     }.stateIn(
         scope = viewModelScope,

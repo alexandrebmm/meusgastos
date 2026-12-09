@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings.navigation
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.bruthi.aleworld.meusgastos.feature.settings.CategoriesScreen
+import com.bruthi.aleworld.meusgastos.feature.settings.PaymentMethodsScreen
 import com.bruthi.aleworld.meusgastos.feature.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
@@ -14,15 +15,32 @@ data object SettingsKey : NavKey
 @Serializable
 data object CategoriesKey : NavKey
 
+/** Chave da tela "Formas", que abre por cima das Configurações (mesma aba). */
+@Serializable
+data object PaymentMethodsKey : NavKey
+
 /**
- * Registra a tela "Configurações" no `entryProvider` do NavDisplay. [onCategoriesClick]
- * abre a tela "Áreas" (quem navega é o app).
+ * Registra a tela "Configurações" no `entryProvider` do NavDisplay. [onCategoriesClick] e
+ * [onPaymentMethodsClick] abrem as telas "Áreas" e "Formas" (quem navega é o app).
  */
-fun EntryProviderScope<NavKey>.settingsEntry(onCategoriesClick: () -> Unit) {
-    entry<SettingsKey> { SettingsScreen(onCategoriesClick = onCategoriesClick) }
+fun EntryProviderScope<NavKey>.settingsEntry(
+    onCategoriesClick: () -> Unit,
+    onPaymentMethodsClick: () -> Unit,
+) {
+    entry<SettingsKey> {
+        SettingsScreen(
+            onCategoriesClick = onCategoriesClick,
+            onPaymentMethodsClick = onPaymentMethodsClick,
+        )
+    }
 }
 
 /** Registra a tela "Áreas". [onBack] volta para as Configurações. */
 fun EntryProviderScope<NavKey>.categoriesEntry(onBack: () -> Unit) {
     entry<CategoriesKey> { CategoriesScreen(onBack = onBack) }
+}
+
+/** Registra a tela "Formas". [onBack] volta para as Configurações. */
+fun EntryProviderScope<NavKey>.paymentMethodsEntry(onBack: () -> Unit) {
+    entry<PaymentMethodsKey> { PaymentMethodsScreen(onBack = onBack) }
 }
