@@ -168,6 +168,8 @@ internal fun AddExpenseContent(
                     onValueChange = onAmountChanged,
                     isError = uiState.amountError != null,
                     supportingText = uiState.amountError,
+                    // Vazio, o campo fica em branco (sem o "0,00").
+                    showEmptyMask = false,
                     imeAction = ImeAction.Next,
                     onImeAction = {
                         // Fecha o teclado e abre o menu da Área.

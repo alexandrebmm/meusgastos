@@ -36,7 +36,7 @@ private val AmountFontSize = 36.sp
  * cada dígito digitado entra pela direita e empurra os anteriores para a esquerda.
  * Ex.: digitando 1, 3, 5 e 3 o campo mostra 0,01 → 0,13 → 1,35 → 13,53.
  *
- * - Vazio, o campo exibe "0,00" e [value] é "".
+ * - Vazio, o campo exibe "0,00" (ou nada, com [showEmptyMask] false) e [value] é "".
  * - O apagar remove o último dígito (13,53 → 1,35).
  * - O máximo é € 9.999,99; dígitos além disso são ignorados.
  * - O cursor fica sempre no fim, para os dígitos entrarem sempre pela direita.
@@ -48,6 +48,10 @@ private val AmountFontSize = 36.sp
  * [placeholder] (ex.: "1,50") é uma sugestão exibida em cinza enquanto o campo está vazio
  * e sem foco. Não é um valor: [value] continua "" e, ao tocar no campo, a sugestão some e
  * aparece a máscara "0,00" para digitar.
+ *
+ * [showEmptyMask] false deixa o campo vazio sem a máscara "0,00" (ex.: tela Adicionar); o
+ * primeiro dígito já aparece formatado ("0,05"). Nesse modo o "€" vai à esquerda, como
+ * ícone, para ficar sempre visível: o prefixo do campo só aparece com foco ou com texto.
  *
  * [trailingIcon] é um conteúdo opcional no fim do campo (ex.: um botão).
  *
@@ -65,12 +69,15 @@ fun CurrencyTextField(
     imeAction: ImeAction = ImeAction.Default,
     onImeAction: () -> Unit = {},
     placeholder: String? = null,
+    showEmptyMask: Boolean = true,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val showPlaceholder = placeholder != null && value.isEmpty() && !isFocused
     val display = if (showPlaceholder) {
         placeholder.orEmpty()
+    } else if (value.isEmpty() && !showEmptyMask) {
+        ""
     } else {
         formatCents(value.toCentDigits(), withThousandsSeparator = true)
     }
@@ -87,7 +94,16 @@ fun CurrencyTextField(
             onValueChange(if (digits.isEmpty()) "" else formatCents(digits, withThousandsSeparator = false))
         },
         label = { Text(label) },
-        prefix = { Text("€ ", fontSize = AmountFontSize) },
+        prefix = if (showEmptyMask) {
+            { Text("€ ", fontSize = AmountFontSize) }
+        } else {
+            null
+        },
+        leadingIcon = if (showEmptyMask) {
+            null
+        } else {
+            { Text("€", fontSize = AmountFontSize) }
+        },
         trailingIcon = trailingIcon,
         textStyle = LocalTextStyle.current.copy(fontSize = AmountFontSize, color = textColor),
         singleLine = true,
@@ -137,6 +153,7 @@ private fun CurrencyTextFieldPreview(
             isError = data.supportingText != null,
             supportingText = data.supportingText,
             placeholder = data.placeholder,
+            showEmptyMask = data.showEmptyMask,
         )
     }
 }
