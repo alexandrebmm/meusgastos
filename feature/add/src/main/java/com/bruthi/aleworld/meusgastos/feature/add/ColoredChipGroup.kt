@@ -195,7 +195,7 @@ internal fun ExpandChip(
 }
 
 /** Opacidade das opções não escolhidas (com alguma escolhida). */
-private const val DIMMED_ALPHA = 0.5f
+private const val DIMMED_ALPHA = 0.35f
 
 // region Preview
 
