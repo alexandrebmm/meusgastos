@@ -17,11 +17,14 @@ App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  �
   mesclada com C1 e com a fórmula `=SUM(B3:B)`).
 - Cada linha das abas dos meses tem um ID na coluna **H** (título `ID`, oculta): um número
   inteiro sequencial (1, 2, 3...), único na planilha toda, sempre gerado pelo script. Ao
-  gravar um gasto, o script devolve o ID ao app; linhas antigas, digitadas à mão ou com um
-  ID que não é número ganham um na próxima leitura da aba. O próximo número fica nas
-  propriedades do documento (`NEXT_ROW_ID`, em Configurações do projeto do Apps Script);
-  se ela sumir, o script recomeça depois do maior ID que encontrar. A edição de um gasto
-  (ação `updateExpenses`) acha a linha por esse ID. Não apague nem altere a coluna H.
+  gravar um gasto, o script devolve o ID ao app. Uma linha digitada ou colada à mão no
+  navegador ganha o ID na hora em que a coluna A recebe uma data (gatilho `onEdit`; se a
+  colagem trouxer junto um ID repetido, ele é trocado por um novo). Linhas antigas,
+  gravadas por outro script ou com um ID que não é número ganham um na próxima leitura da
+  aba. O próximo número fica nas propriedades do documento (`NEXT_ROW_ID`, em
+  Configurações do projeto do Apps Script); se ela sumir, o script recomeça depois do
+  maior ID que encontrar. A edição de um gasto (ação `updateExpenses`) acha a linha por
+  esse ID. Não apague nem altere a coluna H.
 - O Apps Script roda com a identidade do dono da planilha (`Executar como: Eu`), então o
   app não autentica com o Google: ele só faz requisições HTTP comuns.
 - Toda requisição leva, como `token`, a **senha da célula B2 da aba "Configurações"**. A

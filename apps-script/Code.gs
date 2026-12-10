@@ -418,7 +418,7 @@ function isRowId(value) {
 /**
  * Próximo ID (e já reserva o seguinte). Se a propriedade não existir (primeira vez ou
  * apagada), recomeça depois do maior ID que já está nas abas dos meses. Quem chama já
- * segura o LockService (doPost/doGet), então dois pedidos não pegam o mesmo número.
+ * segura o LockService (doPost/doGet/onEdit), então dois pedidos não pegam o mesmo número.
  */
 function nextRowId(spreadsheet) {
   var properties = PropertiesService.getDocumentProperties();
@@ -867,15 +867,24 @@ function setList(spec, rawItems) {
 }
 
 /**
- * Gatilho simples do Google Planilhas: roda sozinho a cada edição feita à mão. Quando a
- * edição é nas colunas de uma das listas (Áreas: C a E; Formas: F a J) da aba
- * Configurações, repinta os nomes e refaz as cores da coluna correspondente no modelo e
- * nas abas dos meses. As listas suspensas não precisam: elas leem a aba diretamente.
+ * Gatilho simples do Google Planilhas: roda sozinho a cada edição feita à mão.
+ * - Aba de mês: dá um ID (coluna H) às linhas editadas que têm data na coluna A e ainda
+ *   não têm ID. Vale também para várias linhas coladas de uma vez.
+ * - Aba Configurações: quando a edição é nas colunas de uma das listas (Áreas: C a E;
+ *   Formas: F a J), repinta os nomes e refaz as cores da coluna correspondente no modelo
+ *   e nas abas dos meses. As listas suspensas não precisam: elas leem a aba diretamente.
+ * Gatilhos simples não rodam para gravações feitas por script ou pela API; as linhas que
+ * escaparem daqui ganham ID na próxima leitura da aba (doGet).
  */
 function onEdit(e) {
   if (!e || !e.range) return;
   var range = e.range;
-  if (range.getSheet().getName() !== CONFIG_SHEET_NAME) return;
+  var sheetName = range.getSheet().getName();
+  if (MONTH_SHEET_NAME_PATTERN.test(sheetName)) {
+    assignIdsOnEdit(e.source, range);
+    return;
+  }
+  if (sheetName !== CONFIG_SHEET_NAME) return;
   if (range.getLastRow() < CONFIG_FIRST_DATA_ROW) return;
   CONFIG_LISTS.forEach(function (spec) {
     var firstColumn = spec.configColumn;
@@ -884,6 +893,67 @@ function onEdit(e) {
       applyListToSheets(e.source, spec, readList(spec), true);
     }
   });
+}
+
+/**
+ * Dá IDs às linhas da área editada numa aba de mês: linha com data na coluna A e sem ID
+ * válido na H recebe o próximo número. Se a colagem trouxe a coluna H junto (ex.: linha
+ * inteira copiada de outra), um ID repetido também é trocado por um novo, para que cada
+ * linha continue com um ID só dela. Segura o mesmo lock do doPost/doGet, então o número
+ * não colide com um envio do app que chegue ao mesmo tempo.
+ */
+function assignIdsOnEdit(spreadsheet, range) {
+  var sheet = range.getSheet();
+  var firstRow = Math.max(range.getRow(), HEADER_ROWS + 1);
+  var lastRow = range.getLastRow();
+  if (lastRow < firstRow) return;
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return; // Sem lock, deixa para o próximo doGet.
+  try {
+    ensureIdColumn(sheet);
+    var count = lastRow - firstRow + 1;
+    var dates = sheet.getRange(firstRow, 1, count, 1).getValues();
+    var idRange = sheet.getRange(firstRow, ID_COLUMN, count, 1);
+    var ids = idRange.getValues();
+
+    // Só procura repetidos quando a edição alcançou a coluna H (colagem de linha inteira).
+    var usedIds = range.getLastColumn() >= ID_COLUMN
+      ? idsOutsideRows(spreadsheet, sheet, firstRow, lastRow)
+      : null;
+
+    var changed = false;
+    for (var i = 0; i < count; i++) {
+      if (!parseDate(dates[i][0])) continue;
+      var current = ids[i][0];
+      var valid = isRowId(current);
+      var duplicated = valid && usedIds !== null && usedIds[String(Number(current))] === true;
+      if (!valid || duplicated) {
+        ids[i][0] = nextRowId(spreadsheet);
+        changed = true;
+      }
+      if (usedIds !== null) usedIds[String(Number(ids[i][0]))] = true;
+    }
+    if (changed) idRange.setValues(ids);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** IDs (coluna H) de todas as abas dos meses, menos as linhas firstRow..lastRow de [sheet]. */
+function idsOutsideRows(spreadsheet, sheet, firstRow, lastRow) {
+  var used = {};
+  monthSheets(spreadsheet).forEach(function (monthSheet) {
+    var last = monthSheet.getLastRow();
+    if (last <= HEADER_ROWS || monthSheet.getMaxColumns() < ID_COLUMN) return;
+    var values = monthSheet.getRange(HEADER_ROWS + 1, ID_COLUMN, last - HEADER_ROWS, 1).getValues();
+    values.forEach(function (row, index) {
+      var rowNumber = HEADER_ROWS + 1 + index;
+      if (monthSheet.getSheetId() === sheet.getSheetId() && rowNumber >= firstRow && rowNumber <= lastRow) return;
+      if (isRowId(row[0])) used[String(Number(row[0]))] = true;
+    });
+  });
+  return used;
 }
 
 /**
