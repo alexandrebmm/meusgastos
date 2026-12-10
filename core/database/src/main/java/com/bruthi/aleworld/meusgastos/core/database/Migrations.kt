@@ -280,3 +280,54 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         db.execSQL("ALTER TABLE `expenses` ADD COLUMN `editPending` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * Versão 8 → 9: a coluna `date` de `expenses` passa de epoch-day (INTEGER, ex.: 20797) para
+ * texto "yyyy-MM-dd" (ex.: "2026-12-10"). O SQLite não muda o tipo de uma coluna, então a
+ * tabela é recriada: cria `expenses_new` com a estrutura nova, copia os gastos convertendo a
+ * data, apaga a antiga e renomeia. Os ids são mantidos, então as ligações de ressarcimento
+ * (`reimbursementOfId`) continuam valendo. As chaves estrangeiras ficam desligadas durante
+ * as migrações (o Room só as liga ao abrir o banco).
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `expenses_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `date` TEXT NOT NULL,
+                `amount` TEXT,
+                `paymentMethod` TEXT,
+                `category` TEXT NOT NULL,
+                `place` TEXT NOT NULL,
+                `description` TEXT NOT NULL,
+                `synced` INTEGER NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                `reimbursementOfId` INTEGER,
+                `remoteId` TEXT,
+                `editPending` INTEGER NOT NULL,
+                FOREIGN KEY(`reimbursementOfId`) REFERENCES `expenses`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        // date(epochDay * 86400, 'unixepoch') devolve "yyyy-MM-dd".
+        db.execSQL(
+            """
+            INSERT INTO `expenses_new` (`id`, `date`, `amount`, `paymentMethod`, `category`,
+                `place`, `description`, `synced`, `createdAt`, `reimbursementOfId`, `remoteId`,
+                `editPending`)
+            SELECT `id`, date(`date` * 86400, 'unixepoch'), `amount`, `paymentMethod`,
+                `category`, `place`, `description`, `synced`, `createdAt`, `reimbursementOfId`,
+                `remoteId`, `editPending`
+            FROM `expenses`
+            """.trimIndent(),
+        )
+        db.execSQL("DROP TABLE `expenses`")
+        db.execSQL("ALTER TABLE `expenses_new` RENAME TO `expenses`")
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_expenses_reimbursementOfId` " +
+                "ON `expenses` (`reimbursementOfId`)",
+        )
+    }
+}

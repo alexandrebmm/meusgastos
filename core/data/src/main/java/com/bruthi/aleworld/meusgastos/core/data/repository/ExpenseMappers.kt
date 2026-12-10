@@ -16,7 +16,7 @@ import java.util.Locale
 
 /** Gasto novo: o ID da linha ([ExpenseEntity.remoteId]) vem da planilha, no envio. */
 fun Expense.toEntity(): ExpenseEntity = ExpenseEntity(
-    date = date.toEpochDay(),
+    date = date,
     amount = amount?.toPlainString(),
     paymentMethod = paymentMethod?.name,
     category = category.name,
@@ -34,7 +34,7 @@ fun ExpenseEntity.toDomain(
     paymentMethods: Map<String, PaymentMethod>,
 ): Expense = Expense(
     id = id,
-    date = LocalDate.ofEpochDay(date),
+    date = date,
     // Linhas sem preço (ex.: ressarcimento) têm amount null ou vazio.
     amount = amount?.takeIf { it.isNotEmpty() }?.let(::BigDecimal),
     paymentMethod = paymentMethod?.takeIf { it.isNotEmpty() }?.let { name ->
@@ -56,7 +56,7 @@ fun ExpenseEntity.toDomain(
  * valor continua guardado com ponto (formato do BigDecimal).
  */
 fun ExpenseEntity.toSheetRow(): List<String> = listOf(
-    LocalDate.ofEpochDay(date).toSheetDate(),
+    date.toSheetDate(),
     amount.orEmpty().replace('.', ','),
     paymentMethod.orEmpty(),
     category,
@@ -85,7 +85,7 @@ fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
 
     return ExpenseEntity(
         remoteId = id?.trim()?.takeIf { it.isNotEmpty() },
-        date = parsedDate.toEpochDay(),
+        date = parsedDate,
         amount = amount?.let {
             BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).toPlainString()
         },

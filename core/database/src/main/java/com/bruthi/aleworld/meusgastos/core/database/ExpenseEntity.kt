@@ -4,12 +4,13 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.time.LocalDate
 
 /**
- * Linha de despesa persistida localmente. [date] é armazenada como epoch-day
- * e [amount] como string decimal (ex. "12.50") para evitar perda de precisão -
- * a conversão para os tipos de domínio (LocalDate/BigDecimal) acontece na
- * camada de mapeamento do repository.
+ * Linha de despesa persistida localmente. [date] é gravada como texto "yyyy-MM-dd"
+ * (ex.: "2026-12-10", ver [LocalDateConverter]) e [amount] como string decimal (ex.
+ * "12.50") para evitar perda de precisão - a conversão do valor para BigDecimal acontece
+ * na camada de mapeamento do repository.
  *
  * [reimbursementOfId] liga uma linha de ressarcimento ao gasto que a originou (chave
  * estrangeira para a própria tabela). Com ela, o ressarcimento fica sempre logo abaixo do
@@ -35,7 +36,7 @@ import androidx.room.PrimaryKey
 )
 data class ExpenseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val date: Long,
+    val date: LocalDate,
     val amount: String?,
     val paymentMethod: String?,
     val category: String,

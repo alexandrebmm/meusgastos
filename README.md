@@ -148,6 +148,10 @@ para o guia do primeiro acesso copiá-lo para o usuário.
   sempre em **inglês**, no app e no `Code.gs`. As constantes de enum gravadas no Room
   (`ExpenseCategory`, `PaymentMethod`) só mudam de nome com uma migração que converta os
   valores já gravados (ex.: `MIGRATION_3_4`); os rótulos em pt-BR continuam os mesmos.
+- Datas no Room são `LocalDate` no código e texto `yyyy-MM-dd` no banco (ex.:
+  `2026-12-10`), pelo `LocalDateConverter` do `:core:database`. Nesse formato a ordem do
+  texto é a das datas, então `ORDER BY` e `BETWEEN` funcionam direto, e o mês é
+  `substr(date, 1, 7)`.
 - Forma e Área aparecem sempre como etiquetas coloridas (`PaymentMethodTag` /
   `CategoryTag`, no `:core:ui`), com o fundo e a cor da letra da planilha, em qualquer
   tela ou popup; nunca como texto simples.

@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 @Dao
 abstract class ExpenseDao {
@@ -19,25 +20,25 @@ abstract class ExpenseDao {
     abstract fun observeAll(): Flow<List<ExpenseEntity>>
 
     /**
-     * Gastos do período entre [fromDay] e [toDay] (epoch-day), por data e, no mesmo dia,
+     * Gastos do período entre [fromDate] e [toDate] (inclusive), por data e, no mesmo dia,
      * por ordem de inclusão. Um ressarcimento ligado a um gasto ([ExpenseEntity.reimbursementOfId])
      * conta como do mês do gasto original e vem sempre logo abaixo dele, qualquer que seja
      * a sua própria data.
      */
     @Query(
         "SELECT e.* FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id " +
-            "WHERE COALESCE(p.date, e.date) BETWEEN :fromDay AND :toDay " +
+            "WHERE COALESCE(p.date, e.date) BETWEEN :fromDate AND :toDate " +
             "ORDER BY COALESCE(p.date, e.date) ASC, COALESCE(p.id, e.id) ASC, e.id ASC",
     )
-    abstract fun observeBetween(fromDay: Long, toDay: Long): Flow<List<ExpenseEntity>>
+    abstract fun observeBetween(fromDate: LocalDate, toDate: LocalDate): Flow<List<ExpenseEntity>>
 
     /**
      * Meses ("yyyy-MM") que têm pelo menos um gasto, do mais recente para o mais antigo. O
      * ressarcimento ligado conta no mês do gasto original. [ExpenseEntity.date] é
-     * epoch-day, por isso a conversão para segundos (* 86400).
+     * "yyyy-MM-dd", então o mês são os 7 primeiros caracteres.
      */
     @Query(
-        "SELECT DISTINCT strftime('%Y-%m', COALESCE(p.date, e.date) * 86400, 'unixepoch') AS month " +
+        "SELECT DISTINCT substr(COALESCE(p.date, e.date), 1, 7) AS month " +
             "FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id " +
             "ORDER BY month DESC",
     )
@@ -49,7 +50,7 @@ abstract class ExpenseDao {
      * soma fica para o Kotlin (com BigDecimal), porque o SUM do SQLite usa ponto flutuante.
      */
     @Query(
-        "SELECT strftime('%Y-%m', COALESCE(p.date, e.date) * 86400, 'unixepoch') AS month, " +
+        "SELECT substr(COALESCE(p.date, e.date), 1, 7) AS month, " +
             "e.amount AS amount " +
             "FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id",
     )
@@ -58,12 +59,12 @@ abstract class ExpenseDao {
     @Query("SELECT * FROM expenses WHERE id = :id")
     abstract suspend fun getById(id: Long): ExpenseEntity?
 
-    /** Marca um ressarcimento como ressarcido: nova data (epoch-day), preço e forma. */
+    /** Marca um ressarcimento como ressarcido: nova data, preço e forma. */
     @Query(
         "UPDATE expenses SET date = :date, amount = :amount, paymentMethod = :paymentMethod " +
             "WHERE id = :id",
     )
-    abstract suspend fun settle(id: Long, date: Long, amount: String, paymentMethod: String)
+    abstract suspend fun settle(id: Long, date: LocalDate, amount: String, paymentMethod: String)
 
     /**
      * Grava a edição de um gasto. Se ele já estava na planilha (`synced = 1`), fica marcado
@@ -77,7 +78,7 @@ abstract class ExpenseDao {
     )
     abstract suspend fun updateEdited(
         id: Long,
-        date: Long,
+        date: LocalDate,
         amount: String?,
         paymentMethod: String?,
         category: String,
@@ -115,19 +116,19 @@ abstract class ExpenseDao {
      */
     @Query(
         "DELETE FROM expenses WHERE synced = 1 AND editPending = 0 AND reimbursementOfId IN (" +
-            "SELECT id FROM expenses WHERE synced = 1 AND date BETWEEN :fromDay AND :toDay)",
+            "SELECT id FROM expenses WHERE synced = 1 AND date BETWEEN :fromDate AND :toDate)",
     )
-    abstract suspend fun deleteSyncedReimbursementsOfPeriod(fromDay: Long, toDay: Long)
+    abstract suspend fun deleteSyncedReimbursementsOfPeriod(fromDate: LocalDate, toDate: LocalDate)
 
     /**
-     * Apaga os gastos já sincronizados, não ligados, com data entre [fromDay] e [toDay]. Os
+     * Apaga os gastos já sincronizados, não ligados, com data entre [fromDate] e [toDate]. Os
      * com edição pendente ficam.
      */
     @Query(
         "DELETE FROM expenses WHERE synced = 1 AND editPending = 0 AND reimbursementOfId IS NULL " +
-            "AND date BETWEEN :fromDay AND :toDay",
+            "AND date BETWEEN :fromDate AND :toDate",
     )
-    abstract suspend fun deleteSyncedBetween(fromDay: Long, toDay: Long)
+    abstract suspend fun deleteSyncedBetween(fromDate: LocalDate, toDate: LocalDate)
 
     /**
      * Substitui os gastos já sincronizados de um período (um mês) pelo conteúdo atual da
@@ -142,12 +143,16 @@ abstract class ExpenseDao {
      * enviada. Um ressarcimento logo abaixo de um deles continua ligado a ele.
      */
     @Transaction
-    open suspend fun replaceSyncedBetween(fromDay: Long, toDay: Long, fromSheet: List<SyncedRow>) {
+    open suspend fun replaceSyncedBetween(
+        fromDate: LocalDate,
+        toDate: LocalDate,
+        fromSheet: List<SyncedRow>,
+    ) {
         val pendingEdits = getPendingEdits()
             .mapNotNull { entity -> entity.remoteId?.let { it to entity.id } }
             .toMap()
-        deleteSyncedReimbursementsOfPeriod(fromDay, toDay)
-        deleteSyncedBetween(fromDay, toDay)
+        deleteSyncedReimbursementsOfPeriod(fromDate, toDate)
+        deleteSyncedBetween(fromDate, toDate)
         var lastOriginalId: Long? = null
         fromSheet.forEach { row ->
             val keptId = row.entity.remoteId?.let(pendingEdits::get)

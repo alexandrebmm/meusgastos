@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.core.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 
 /**
  * Versões:
@@ -12,7 +13,8 @@ import androidx.room.RoomDatabase
  * - 5: Áreas configuráveis, na tabela `categories` — ver [MIGRATION_4_5];
  * - 6: Formas configuráveis, na tabela `payment_methods` — ver [MIGRATION_5_6];
  * - 7: abas de mês da planilha, na tabela `sheet_months` — ver [MIGRATION_6_7];
- * - 8: ID da linha na planilha e edição pendente nos gastos — ver [MIGRATION_7_8].
+ * - 8: ID da linha na planilha e edição pendente nos gastos — ver [MIGRATION_7_8];
+ * - 9: data dos gastos como texto "yyyy-MM-dd" em vez de epoch-day — ver [MIGRATION_8_9].
  */
 @Database(
     entities = [
@@ -22,9 +24,10 @@ import androidx.room.RoomDatabase
         PaymentMethodEntity::class,
         SheetMonthEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
+@TypeConverters(LocalDateConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
     abstract fun credentialsDao(): CredentialsDao

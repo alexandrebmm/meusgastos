@@ -79,7 +79,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             if (sheetResult != SettleReimbursementResult.Success) return@withContext sheetResult
         }
 
-        dao.settle(expenseId, today.toEpochDay(), amountText, paymentMethod.name)
+        dao.settle(expenseId, today, amountText, paymentMethod.name)
         SettleReimbursementResult.Success
     }
 
@@ -100,7 +100,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             return SettleReimbursementResult.Failure("Configure a senha da planilha nas Configurações.")
         }
 
-        val date = LocalDate.ofEpochDay(entity.date)
+        val date = entity.date
         val response = try {
             appsScriptApiService.settleReimbursement(
                 SettleReimbursementRequest(
@@ -149,14 +149,14 @@ class ExpenseRepositoryImpl @Inject constructor(
     override suspend fun editExpense(expense: Expense): EditExpenseResult = withContext(ioDispatcher) {
         val entity = dao.getById(expense.id)
             ?: return@withContext EditExpenseResult.Failure("Gasto não encontrado no celular.")
-        val originalMonth = YearMonth.from(LocalDate.ofEpochDay(entity.date))
+        val originalMonth = YearMonth.from(entity.date)
         if (YearMonth.from(expense.date) != originalMonth) {
             return@withContext EditExpenseResult.Failure("A data precisa continuar no mesmo mês do gasto.")
         }
         // Aba em que a linha está: a do gasto ou, num ressarcimento, a do gasto original.
         val sheetMonth = entity.reimbursementOfId
             ?.let { dao.getById(it)?.date }
-            ?.let { YearMonth.from(LocalDate.ofEpochDay(it)) }
+            ?.let { YearMonth.from(it) }
             ?: originalMonth
         // Já na planilha, mas sem o ID da linha (sincronizado antes da coluna de ID): a
         // leitura da aba traz o ID; até lá, não há como achar a linha para editar.
@@ -169,7 +169,7 @@ class ExpenseRepositoryImpl @Inject constructor(
         }
         dao.updateEdited(
             id = entity.id,
-            date = expense.date.toEpochDay(),
+            date = expense.date,
             amount = expense.amount?.setScale(2, RoundingMode.HALF_UP)?.toPlainString(),
             paymentMethod = expense.paymentMethod?.name,
             category = expense.category.name,
@@ -209,7 +209,7 @@ class ExpenseRepositoryImpl @Inject constructor(
 
     override fun observeExpenses(month: YearMonth): Flow<List<Expense>> =
         combine(
-            dao.observeBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay()),
+            dao.observeBetween(month.atDay(1), month.atEndOfMonth()),
             categoryDao.observeAll(),
             paymentMethodDao.observeAll(),
         ) { entities, categories, paymentMethods ->

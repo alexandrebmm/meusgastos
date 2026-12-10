@@ -195,7 +195,7 @@ class SheetsSyncWorker @AssistedInject constructor(
      */
     private suspend fun sheetNameOf(entity: ExpenseEntity): String {
         val originalDate = entity.reimbursementOfId?.let { dao.getById(it)?.date }
-        return LocalDate.ofEpochDay(originalDate ?: entity.date).format(SHEET_NAME_FORMATTER)
+        return (originalDate ?: entity.date).format(SHEET_NAME_FORMATTER)
     }
 
     /** Traz as Áreas da coluna C da aba Configurações e substitui a lista do celular. */
@@ -244,9 +244,9 @@ class SheetsSyncWorker @AssistedInject constructor(
         if (ignored > 0) {
             Log.w("ALEXANDRE", "$ignored linha(s) da planilha ignoradas (data inválida)")
         }
-        val fromDay = month.atDay(1).toEpochDay()
-        val toDay = month.atEndOfMonth().toEpochDay()
-        dao.replaceSyncedBetween(fromDay, toDay, entities.toSyncedRows(fromDay..toDay))
+        val fromDate = month.atDay(1)
+        val toDate = month.atEndOfMonth()
+        dao.replaceSyncedBetween(fromDate, toDate, entities.toSyncedRows(fromDate..toDate))
         return StepResult.OK
     }
 
@@ -264,7 +264,7 @@ class SheetsSyncWorker @AssistedInject constructor(
      * - ressarcimentos entram se vierem logo abaixo de um gasto do mês (a data deles pode
      *   ser outra: ao ressarcir, ela passa a ser a do dia) ou se a data for do mês.
      */
-    private fun List<ExpenseEntity>.toSyncedRows(monthDays: LongRange): List<SyncedRow> {
+    private fun List<ExpenseEntity>.toSyncedRows(monthDays: ClosedRange<LocalDate>): List<SyncedRow> {
         val rows = mutableListOf<SyncedRow>()
         var followsOriginalOfMonth = false
         forEach { entity ->
@@ -308,7 +308,7 @@ class SheetsSyncWorker @AssistedInject constructor(
             ?: YearMonth.now()
 
     private fun List<ExpenseEntity>.extractSpreadsheetName(): String =
-        LocalDate.ofEpochDay(first().date).format(SHEET_NAME_FORMATTER)
+        first().date.format(SHEET_NAME_FORMATTER)
 
     companion object {
         const val WORK_NAME = "sheets_sync"
