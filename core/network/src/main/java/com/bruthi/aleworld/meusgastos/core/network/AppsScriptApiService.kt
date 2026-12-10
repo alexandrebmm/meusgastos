@@ -19,6 +19,8 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementReques
 import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.SetupCredentialsRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesResponse
+import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.VerifyPasswordRequest
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -97,4 +99,8 @@ interface AppsScriptApiService {
     /** Lê só o total (célula B1) de uma aba de mês, sem trazer os gastos. */
     @POST("exec")
     suspend fun getMonthTotal(@Body body: GetMonthTotalRequest): MonthTotalResponse
+
+    /** Grava as edições de gastos, achando cada linha pelo ID (coluna H). */
+    @POST("exec")
+    suspend fun updateExpenses(@Body body: UpdateExpensesRequest): UpdateExpensesResponse
 }

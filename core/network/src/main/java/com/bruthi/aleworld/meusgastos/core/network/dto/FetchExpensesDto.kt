@@ -16,6 +16,8 @@ data class FetchExpensesResponse(
  * mão; a validação acontece no mapeamento para a entidade do Room.
  */
 data class RemoteExpense(
+    /** ID da linha (coluna H, oculta); usado para editar o gasto. */
+    val id: String? = null,
     /** Data no formato ISO (yyyy-MM-dd). */
     val date: String? = null,
     val amount: Double? = null,

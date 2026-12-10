@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -134,6 +135,49 @@ class ExpenseRepositoryImpl @Inject constructor(
                 "A planilha recusou a operação: ${response.error ?: "erro desconhecido"}",
             )
         }
+    }
+
+    override suspend fun getExpense(id: Long): Expense? = withContext(ioDispatcher) {
+        val entity = dao.getById(id) ?: return@withContext null
+        val categoriesByName = categoryDao.observeAll().first().map { it.toDomain() }.byLowercaseName()
+        val paymentMethodsByName = paymentMethodDao.observeAll().first()
+            .map { it.toDomain() }
+            .paymentMethodsByLowercaseName()
+        entity.toDomain(categoriesByName, paymentMethodsByName)
+    }
+
+    override suspend fun editExpense(expense: Expense): EditExpenseResult = withContext(ioDispatcher) {
+        val entity = dao.getById(expense.id)
+            ?: return@withContext EditExpenseResult.Failure("Gasto não encontrado no celular.")
+        val originalMonth = YearMonth.from(LocalDate.ofEpochDay(entity.date))
+        if (YearMonth.from(expense.date) != originalMonth) {
+            return@withContext EditExpenseResult.Failure("A data precisa continuar no mesmo mês do gasto.")
+        }
+        // Aba em que a linha está: a do gasto ou, num ressarcimento, a do gasto original.
+        val sheetMonth = entity.reimbursementOfId
+            ?.let { dao.getById(it)?.date }
+            ?.let { YearMonth.from(LocalDate.ofEpochDay(it)) }
+            ?: originalMonth
+        // Já na planilha, mas sem o ID da linha (sincronizado antes da coluna de ID): a
+        // leitura da aba traz o ID; até lá, não há como achar a linha para editar.
+        if (entity.synced && entity.remoteId.isNullOrEmpty()) {
+            requestSync(sheetMonth)
+            return@withContext EditExpenseResult.Failure(
+                "Este gasto ainda não tem a identificação da planilha. Aguarde a " +
+                    "sincronização do mês (com internet) e tente de novo.",
+            )
+        }
+        dao.updateEdited(
+            id = entity.id,
+            date = expense.date.toEpochDay(),
+            amount = expense.amount?.setScale(2, RoundingMode.HALF_UP)?.toPlainString(),
+            paymentMethod = expense.paymentMethod?.name,
+            category = expense.category.name,
+            place = expense.place,
+            description = expense.description,
+        )
+        requestSync(sheetMonth)
+        EditExpenseResult.Success
     }
 
     override val isSyncing: Flow<Boolean> =

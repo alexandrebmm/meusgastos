@@ -16,13 +16,20 @@ import kotlinx.serialization.Serializable
 data class ListKey(val month: String? = null) : NavKey
 
 /**
- * Registra a tela "Listar" no `entryProvider` do NavDisplay. [protectedContent] embrulha a
- * tela (o app a usa para pedir a biometria); por padrão, só a exibe.
+ * Registra a tela "Listar" no `entryProvider` do NavDisplay. [onEditExpense] abre a edição
+ * de um gasto (quem navega é o app). [protectedContent] embrulha a tela (o app a usa para
+ * pedir a biometria); por padrão, só a exibe.
  */
 fun EntryProviderScope<NavKey>.listEntry(
+    onEditExpense: (Long) -> Unit = {},
     protectedContent: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
 ) {
     entry<ListKey> { key ->
-        protectedContent { ListScreen(requestedMonth = key.month?.let(YearMonth::parse)) }
+        protectedContent {
+            ListScreen(
+                requestedMonth = key.month?.let(YearMonth::parse),
+                onEditExpense = onEditExpense,
+            )
+        }
     }
 }

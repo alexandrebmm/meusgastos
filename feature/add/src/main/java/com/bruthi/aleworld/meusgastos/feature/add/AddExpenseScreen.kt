@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -50,6 +54,7 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.AddExpenseUiStatePreviewParameterProvider
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -103,6 +108,11 @@ fun AddExpenseScreen(
  * - "Próximo" no teclado passa de Valor para as etiquetas (fecha o teclado), de Local para
  *   Descrição, e "Concluir" na Descrição já salva quando tudo está preenchido;
  * - o botão "Salvar" fica fixo embaixo, sempre visível (acima do teclado).
+ *
+ * A mesma tela serve para editar um gasto ([EditExpenseScreen]): [title], [saveLabel] e o
+ * botão de voltar ([onBack]) mudam, o Valor não abre sozinho ([autoFocusAmount]), a Data
+ * fica presa ao mês do gasto ([allowedMonth]) e não há "Requer ressarcimento?"
+ * ([showsReimbursementField]).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -120,6 +130,12 @@ internal fun AddExpenseContent(
     onSaveClicked: () -> Unit,
     amountFocusRequester: FocusRequester = remember { FocusRequester() },
     today: LocalDate = LocalDate.now(),
+    title: String = "Nova despesa",
+    saveLabel: String = "Salvar",
+    onBack: (() -> Unit)? = null,
+    autoFocusAmount: Boolean = true,
+    allowedMonth: YearMonth? = null,
+    showsReimbursementField: Boolean = true,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -130,17 +146,29 @@ internal fun AddExpenseContent(
 
     // Ao abrir a tela com o Valor vazio, já começa por ele.
     LaunchedEffect(Unit) {
-        if (uiState.amountText.isEmpty()) {
+        if (autoFocusAmount && uiState.amountText.isEmpty()) {
             amountFocusRequester.requestFocus()
             keyboardController?.show()
         }
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Nova despesa") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    onBack?.let {
+                        IconButton(onClick = it) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        }
+                    }
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             SaveBar(
+                label = saveLabel,
                 enabled = uiState.isFormValid && !uiState.isSaving,
                 isSaving = uiState.isSaving,
                 onClick = onSaveClicked,
@@ -163,6 +191,7 @@ internal fun AddExpenseContent(
                 date = uiState.date,
                 onDateSelected = onDateChanged,
                 today = today,
+                allowedMonth = allowedMonth,
             )
 
             CurrencyTextField(
@@ -189,7 +218,7 @@ internal fun AddExpenseContent(
                 errorText = uiState.paymentMethodError,
             )
 
-            if (uiState.showsReimbursement) {
+            if (showsReimbursementField && uiState.showsReimbursement) {
                 ReimbursementField(
                     requiresReimbursement = uiState.requiresReimbursement,
                     onRequiresReimbursementChanged = onRequiresReimbursementChanged,
@@ -263,6 +292,7 @@ internal fun AddExpenseContent(
 /** Barra fixa embaixo com o botão "Salvar"; sobe junto com o teclado. */
 @Composable
 internal fun SaveBar(
+    label: String,
     enabled: Boolean,
     isSaving: Boolean,
     onClick: () -> Unit,
@@ -288,7 +318,7 @@ internal fun SaveBar(
                         .size(18.dp),
                 )
             }
-            Text("Salvar")
+            Text(label)
         }
     }
 }
@@ -324,7 +354,7 @@ private fun SaveBarPreview(
     @PreviewParameter(AddExpenseUiStatePreviewParameterProvider::class) uiState: AddExpenseUiState,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        SaveBar(enabled = uiState.isFormValid, isSaving = uiState.isSaving, onClick = {})
+        SaveBar(label = "Salvar", enabled = uiState.isFormValid, isSaving = uiState.isSaving, onClick = {})
     }
 }
 

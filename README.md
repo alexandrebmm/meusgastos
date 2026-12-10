@@ -46,6 +46,11 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, a
   Forma só pode ser uma das marcadas como "Aceita ressarcimento", e a data passa a ser a de hoje (no
   celular e na planilha).
+- Nos detalhes de um gasto com valor, **Editar** abre a tela "Editar despesa" (o mesmo
+  formulário de Adicionar, já preenchido). A Data só pode mudar dentro do mesmo mês. A
+  edição vale no celular na hora; se o gasto já estava na planilha, ela vai para lá na
+  próxima sincronização (sem internet, fica na fila). A linha é achada pelo ID da coluna H
+  (oculta) das abas dos meses.
 
 **Detalhes**
 - Resumo mês a mês: uma linha por mês ("Janeiro/2026" e o total do mês), do mais recente
@@ -89,6 +94,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 2. O `SheetsSyncWorker` (WorkManager) envia os pendentes num único POST; o script grava
    cada um no fim da aba do mês (`dezembro/2026`), criando a aba a partir do modelo se
    preciso.
+   Em seguida, envia as edições pendentes (gastos já na planilha editados no celular),
+   achando cada linha pelo ID da coluna H.
 3. Depois, lê as Áreas (colunas C a E) e as Formas (colunas F a J) da aba "Configurações"
    e substitui as tabelas de Áreas e de Formas do Room.
 4. Por fim, lê a aba do mês e substitui, no Room, os gastos já sincronizados daquele mês.

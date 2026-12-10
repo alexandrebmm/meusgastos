@@ -27,6 +27,19 @@ interface ExpenseRepository {
         paymentMethod: PaymentMethod,
     ): SettleReimbursementResult
 
+    /**
+     * Um gasto do celular, ou null se não existir mais. Forma e Área vêm com as cores das
+     * listas das Configurações.
+     */
+    suspend fun getExpense(id: Long): Expense?
+
+    /**
+     * Grava a edição de [expense] (achado pelo [Expense.id]) no celular na hora. Se ele já
+     * estava na planilha, a edição vai para lá na próxima sincronização (que já fica
+     * agendada; sem internet, espera ela voltar). A data precisa continuar no mesmo mês.
+     */
+    suspend fun editExpense(expense: Expense): EditExpenseResult
+
     /** Gastos de [month] guardados no celular, por data. Atualiza sozinho a cada mudança. */
     fun observeExpenses(month: YearMonth): Flow<List<Expense>>
 

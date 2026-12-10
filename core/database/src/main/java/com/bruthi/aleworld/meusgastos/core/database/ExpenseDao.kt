@@ -65,6 +65,36 @@ abstract class ExpenseDao {
     )
     abstract suspend fun settle(id: Long, date: Long, amount: String, paymentMethod: String)
 
+    /**
+     * Grava a edição de um gasto. Se ele já estava na planilha (`synced = 1`), fica marcado
+     * com [ExpenseEntity.editPending] até a edição ser enviada; se ainda não tinha sido
+     * enviado, vai para a planilha já editado, no envio normal.
+     */
+    @Query(
+        "UPDATE expenses SET date = :date, amount = :amount, paymentMethod = :paymentMethod, " +
+            "category = :category, place = :place, description = :description, " +
+            "editPending = CASE WHEN synced = 1 THEN 1 ELSE editPending END WHERE id = :id",
+    )
+    abstract suspend fun updateEdited(
+        id: Long,
+        date: Long,
+        amount: String?,
+        paymentMethod: String?,
+        category: String,
+        place: String,
+        description: String,
+    )
+
+    /** Gastos já sincronizados com edição ainda não enviada à planilha. */
+    @Query("SELECT * FROM expenses WHERE synced = 1 AND editPending = 1 ORDER BY id ASC")
+    abstract suspend fun getPendingEdits(): List<ExpenseEntity>
+
+    @Query("UPDATE expenses SET reimbursementOfId = :originalId WHERE id = :id")
+    abstract suspend fun setReimbursementOf(id: Long, originalId: Long?)
+
+    @Query("UPDATE expenses SET editPending = 0 WHERE id = :id")
+    abstract suspend fun markEditSent(id: Long)
+
     @Query("SELECT * FROM expenses WHERE synced = 0 ORDER BY id ASC")
     abstract suspend fun getPendingSync(): List<ExpenseEntity>
 
@@ -73,17 +103,20 @@ abstract class ExpenseDao {
 
     /**
      * Apaga os ressarcimentos já sincronizados ligados a gastos sincronizados do período
-     * (mesmo que a data do ressarcimento seja de outro mês).
+     * (mesmo que a data do ressarcimento seja de outro mês). Os com edição pendente ficam.
      */
     @Query(
-        "DELETE FROM expenses WHERE synced = 1 AND reimbursementOfId IN (" +
+        "DELETE FROM expenses WHERE synced = 1 AND editPending = 0 AND reimbursementOfId IN (" +
             "SELECT id FROM expenses WHERE synced = 1 AND date BETWEEN :fromDay AND :toDay)",
     )
     abstract suspend fun deleteSyncedReimbursementsOfPeriod(fromDay: Long, toDay: Long)
 
-    /** Apaga os gastos já sincronizados, não ligados, com data entre [fromDay] e [toDay]. */
+    /**
+     * Apaga os gastos já sincronizados, não ligados, com data entre [fromDay] e [toDay]. Os
+     * com edição pendente ficam.
+     */
     @Query(
-        "DELETE FROM expenses WHERE synced = 1 AND reimbursementOfId IS NULL " +
+        "DELETE FROM expenses WHERE synced = 1 AND editPending = 0 AND reimbursementOfId IS NULL " +
             "AND date BETWEEN :fromDay AND :toDay",
     )
     abstract suspend fun deleteSyncedBetween(fromDay: Long, toDay: Long)
@@ -95,17 +128,28 @@ abstract class ExpenseDao {
      *
      * [fromSheet] vem na ordem da aba: cada linha de ressarcimento é ligada ao último gasto
      * comum inserido antes dela (o imediatamente acima na planilha).
+     *
+     * Gastos com edição ainda não enviada ([ExpenseEntity.editPending]) não são apagados, e
+     * a versão da planilha deles (mesmo ID) é ignorada: a edição do celular vale até ser
+     * enviada. Um ressarcimento logo abaixo de um deles continua ligado a ele.
      */
     @Transaction
     open suspend fun replaceSyncedBetween(fromDay: Long, toDay: Long, fromSheet: List<SyncedRow>) {
+        val pendingEdits = getPendingEdits()
+            .mapNotNull { entity -> entity.remoteId?.let { it to entity.id } }
+            .toMap()
         deleteSyncedReimbursementsOfPeriod(fromDay, toDay)
         deleteSyncedBetween(fromDay, toDay)
         var lastOriginalId: Long? = null
         fromSheet.forEach { row ->
-            if (row.isReimbursement) {
-                insert(row.entity.copy(reimbursementOfId = lastOriginalId))
-            } else {
-                lastOriginalId = insert(row.entity)
+            val keptId = row.entity.remoteId?.let(pendingEdits::get)
+            when {
+                // Ressarcimento mantido: o gasto de cima foi apagado e inserido de novo
+                // (novo id), então a ligação é refeita.
+                keptId != null && row.isReimbursement -> setReimbursementOf(keptId, lastOriginalId)
+                keptId != null -> lastOriginalId = keptId
+                row.isReimbursement -> insert(row.entity.copy(reimbursementOfId = lastOriginalId))
+                else -> lastOriginalId = insert(row.entity)
             }
         }
     }

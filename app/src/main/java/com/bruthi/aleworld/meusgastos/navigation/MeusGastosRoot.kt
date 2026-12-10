@@ -22,7 +22,9 @@ import androidx.navigation3.ui.NavDisplay
 import com.bruthi.aleworld.meusgastos.biometric.BiometricGate
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.AddExpenseKey
+import com.bruthi.aleworld.meusgastos.feature.add.navigation.EditExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.addExpenseEntry
+import com.bruthi.aleworld.meusgastos.feature.add.navigation.editExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
@@ -82,7 +84,15 @@ fun MeusGastosRoot() {
             entryProvider = entryProvider<NavKey> {
                 addExpenseEntry()
                 // "Listar" e "Detalhes" pedem a biometria, se ela estiver ligada.
-                listEntry(protectedContent = { content -> BiometricGate(content = content) })
+                listEntry(
+                    onEditExpense = { id -> backStack.add(EditExpenseKey(id)) },
+                    protectedContent = { content -> BiometricGate(content = content) },
+                )
+                // "Editar despesa" abre por cima da "Listar" e também pede a biometria.
+                editExpenseEntry(
+                    onBack = { backStack.removeLastOrNull() },
+                    protectedContent = { content -> BiometricGate(content = content) },
+                )
                 detailsEntry(
                     onMonthClick = { month ->
                         backStack.navigateToTopLevel(ListKey(month = month.toString()))

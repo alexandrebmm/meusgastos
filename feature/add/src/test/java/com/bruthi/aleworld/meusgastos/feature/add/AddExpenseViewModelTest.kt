@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.add
 
 import com.bruthi.aleworld.meusgastos.core.data.repository.ConfigListChangeResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.EditExpenseResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
@@ -49,6 +50,10 @@ class AddExpenseViewModelTest {
         ): SettleReimbursementResult = SettleReimbursementResult.Success
 
         override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> = flowOf(emptyList())
+
+        override suspend fun getExpense(id: Long): Expense? = added.firstOrNull { it.id == id }
+
+        override suspend fun editExpense(expense: Expense): EditExpenseResult = EditExpenseResult.Success
     }
 
     private class FakeCategoryRepository : CategoryRepository {

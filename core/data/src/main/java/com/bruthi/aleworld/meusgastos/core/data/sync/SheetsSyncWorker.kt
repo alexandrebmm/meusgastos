@@ -24,7 +24,9 @@ import com.bruthi.aleworld.meusgastos.core.network.AppsScriptHtmlResponseExcepti
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetPaymentMethodsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.RemoteExpenseEdit
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.toCategoryEntities
 import com.bruthi.aleworld.meusgastos.core.data.repository.toPaymentMethodEntities
@@ -40,9 +42,11 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Sincroniza o celular com a planilha, via Web App do Google Apps Script configurado em
- * [AppsScriptConfig] (ver `apps-script/Code.gs`), em três etapas:
+ * [AppsScriptConfig] (ver `apps-script/Code.gs`), em quatro etapas:
  *
  * 1. **Envio (POST):** as despesas ainda não sincronizadas vão num único POST.
+ * 1b. **Edições (POST):** os gastos editados no celular depois de enviados têm a linha
+ *    atualizada na planilha (achada pelo ID da coluna H).
  * 2. **Áreas e Formas (POST):** as listas das colunas C a E (Áreas) e F a J (Formas) da aba
  *    Configurações substituem as do celular.
  * 3. **Leitura (GET):** as linhas da aba do mês pedido ([KEY_MONTH], padrão: mês atual)
@@ -77,6 +81,11 @@ class SheetsSyncWorker @AssistedInject constructor(
             val token = credentialsRepository.currentPassword()
             if (token.isEmpty()) return Result.success()
             when (pushPending(token)) {
+                StepResult.OK -> Unit
+                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.ERROR -> return retryOrFail()
+            }
+            when (pushEdits(token)) {
                 StepResult.OK -> Unit
                 StepResult.UNAUTHORIZED -> return Result.failure()
                 StepResult.ERROR -> return retryOrFail()
@@ -125,6 +134,53 @@ class SheetsSyncWorker @AssistedInject constructor(
         }
         pending.forEach { dao.markAsSynced(it.id) }
         return StepResult.OK
+    }
+
+    /**
+     * Envia as edições feitas no celular em gastos que já estavam na planilha. Uma linha
+     * que não existe mais lá (ex.: apagada à mão) também deixa de ser pendente: a próxima
+     * leitura da aba manda.
+     */
+    private suspend fun pushEdits(token: String): StepResult {
+        val edited = dao.getPendingEdits()
+        if (edited.isEmpty()) return StepResult.OK
+
+        // Sem ID não há como achar a linha (não deveria acontecer: a edição só é aceita
+        // com o ID conhecido). A edição é descartada e a planilha volta a mandar.
+        val (withId, withoutId) = edited.partition { !it.remoteId.isNullOrEmpty() }
+        withoutId.forEach { dao.markEditSent(it.id) }
+        if (withId.isEmpty()) return StepResult.OK
+
+        val response = appsScriptApiService.updateExpenses(
+            UpdateExpensesRequest(
+                token = token,
+                edits = withId.map { entity ->
+                    RemoteExpenseEdit(
+                        id = entity.remoteId.orEmpty(),
+                        month = sheetNameOf(entity),
+                        row = entity.toSheetRow(withId = false),
+                    )
+                },
+            ),
+        )
+        if (!response.ok) {
+            Log.e(TAG, "Erro ao enviar as edições: ${response.error}")
+            return response.code.toFailure()
+        }
+        response.notFound.orEmpty().takeIf { it.isNotEmpty() }?.let {
+            Log.w(TAG, "${it.size} edição(ões) sem a linha na planilha")
+        }
+        withId.forEach { dao.markEditSent(it.id) }
+        return StepResult.OK
+    }
+
+    /**
+     * Aba em que a linha está: a do mês do gasto ou, num ressarcimento, a do gasto original
+     * (ele fica logo abaixo dele, mesmo com a data de outro mês).
+     */
+    private suspend fun sheetNameOf(entity: ExpenseEntity): String {
+        val originalDate = entity.reimbursementOfId?.let { dao.getById(it)?.date }
+        return LocalDate.ofEpochDay(originalDate ?: entity.date).format(SHEET_NAME_FORMATTER)
     }
 
     /** Traz as Áreas da coluna C da aba Configurações e substitui a lista do celular. */

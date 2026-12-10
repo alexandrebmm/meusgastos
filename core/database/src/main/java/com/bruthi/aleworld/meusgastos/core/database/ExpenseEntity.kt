@@ -14,6 +14,11 @@ import androidx.room.PrimaryKey
  * [reimbursementOfId] liga uma linha de ressarcimento ao gasto que a originou (chave
  * estrangeira para a própria tabela). Com ela, o ressarcimento fica sempre logo abaixo do
  * gasto original na lista e no mesmo mês dele, mesmo que a data do ressarcimento mude.
+ *
+ * [remoteId] é o ID da linha na planilha (coluna H, oculta), usado para editar o gasto.
+ * Gastos novos já nascem com ele; os sincronizados antes da coluna existir o recebem na
+ * próxima leitura da aba. [editPending] marca um gasto já sincronizado que foi editado no
+ * celular e ainda não teve a edição enviada à planilha.
  */
 @Entity(
     tableName = "expenses",
@@ -39,4 +44,6 @@ data class ExpenseEntity(
     val createdAt: Long = System.currentTimeMillis(),
     /** Id do gasto original, se esta for uma linha de ressarcimento. */
     val reimbursementOfId: Long? = null,
+    val remoteId: String? = null,
+    val editPending: Boolean = false,
 )

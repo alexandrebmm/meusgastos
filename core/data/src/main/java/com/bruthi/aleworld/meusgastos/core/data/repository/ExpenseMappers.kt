@@ -13,8 +13,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import java.util.UUID
 
+/** Gasto novo: já nasce com o ID da linha da planilha ([ExpenseEntity.remoteId]). */
 fun Expense.toEntity(): ExpenseEntity = ExpenseEntity(
+    remoteId = UUID.randomUUID().toString(),
     date = date.toEpochDay(),
     amount = amount?.toPlainString(),
     paymentMethod = paymentMethod?.name,
@@ -47,18 +50,20 @@ fun ExpenseEntity.toDomain(
 )
 
 /**
- * Linha na ordem das colunas da planilha: Data, Valor, Forma, Área, Local, Descrição.
+ * Linha na ordem das colunas da planilha: Data, Valor, Forma, Área, Local, Descrição e,
+ * com [withId], o ID (coluna H; vazio para o script gerar um).
  * Data e valor seguem o padrão pt-BR: mês abreviado em português do Brasil e vírgula decimal
  * ("12,34"), que a planilha com localidade Brasil entende como número. Na base local o
  * valor continua guardado com ponto (formato do BigDecimal).
  */
-fun ExpenseEntity.toSheetRow(): List<String> = listOf(
+fun ExpenseEntity.toSheetRow(withId: Boolean = true): List<String> = listOfNotNull(
     LocalDate.ofEpochDay(date).toSheetDate(),
     amount.orEmpty().replace('.', ','),
     paymentMethod.orEmpty(),
     category,
     place,
     description,
+    if (withId) remoteId.orEmpty() else null,
 )
 
 /** Data no formato enviado à planilha: "08/dez/2026" (mês abreviado em pt-BR). */
@@ -81,6 +86,7 @@ fun RemoteExpense.toSyncedEntityOrNull(): ExpenseEntity? {
     } ?: return null
 
     return ExpenseEntity(
+        remoteId = id?.trim()?.takeIf { it.isNotEmpty() },
         date = parsedDate.toEpochDay(),
         amount = amount?.let {
             BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).toPlainString()

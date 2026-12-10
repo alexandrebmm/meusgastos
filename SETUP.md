@@ -15,6 +15,10 @@ App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  �
 - A tela "Detalhes" pede a lista de abas de mês (ação `getMonthSheets`) e, para os meses
   que não estão no celular, só o total da aba (ação `getMonthTotal`, que lê a célula B1,
   mesclada com C1 e com a fórmula `=SUM(B3:B)`).
+- Cada linha das abas dos meses tem um ID na coluna **H** (título `ID`, oculta). O app
+  gera o ID dos gastos novos; linhas antigas ou digitadas à mão ganham um na próxima
+  leitura da aba. A edição de um gasto (ação `updateExpenses`) acha a linha por esse ID.
+  Não apague nem altere a coluna H.
 - O Apps Script roda com a identidade do dono da planilha (`Executar como: Eu`), então o
   app não autentica com o Google: ele só faz requisições HTTP comuns.
 - Toda requisição leva, como `token`, a **senha da célula B2 da aba "Configurações"**. A

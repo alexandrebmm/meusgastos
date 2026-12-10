@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +35,7 @@ import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.DateShortcutsPrev
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.DateShortcutsPreviewParameterProvider
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -43,7 +47,10 @@ private val ShortDateFormatter = DateTimeFormatter.ofPattern("dd/MM", PtBr)
 /**
  * Data em um toque: "Hoje" e "Ontem" (os casos mais comuns) e um terceiro botão que abre o
  * calendário para qualquer outra data (e passa a mostrá-la, ex.: "03/12"). Acima, a data
- * escolhida por extenso, para conferir. Botões maiores que o padrão (48 dp de altura,
+ * escolhida por extenso, para conferir.
+ *
+ * Com [allowedMonth] (edição de um gasto), só dá para escolher dias desse mês: "Hoje" e
+ * "Ontem" só aparecem se forem dele, e o calendário só aceita dias dele. Botões maiores que o padrão (48 dp de altura,
  * texto maior), para acertar o toque com facilidade.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -53,10 +60,13 @@ internal fun DateShortcuts(
     onDateSelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
+    allowedMonth: YearMonth? = null,
 ) {
     var showCalendar by rememberSaveable { mutableStateOf(false) }
     val yesterday = today.minusDays(1)
-    val isOtherDate = date != today && date != yesterday
+    val showsToday = allowedMonth == null || YearMonth.from(today) == allowedMonth
+    val showsYesterday = allowedMonth == null || YearMonth.from(yesterday) == allowedMonth
+    val isOtherDate = !(showsToday && date == today) && !(showsYesterday && date == yesterday)
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -68,18 +78,22 @@ internal fun DateShortcuts(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = date == today,
-                onClick = { onDateSelected(today) },
-                label = { DateChipLabel("Hoje") },
-                modifier = Modifier.height(DATE_CHIP_HEIGHT),
-            )
-            FilterChip(
-                selected = date == yesterday,
-                onClick = { onDateSelected(yesterday) },
-                label = { DateChipLabel("Ontem") },
-                modifier = Modifier.height(DATE_CHIP_HEIGHT),
-            )
+            if (showsToday) {
+                FilterChip(
+                    selected = date == today,
+                    onClick = { onDateSelected(today) },
+                    label = { DateChipLabel("Hoje") },
+                    modifier = Modifier.height(DATE_CHIP_HEIGHT),
+                )
+            }
+            if (showsYesterday) {
+                FilterChip(
+                    selected = date == yesterday,
+                    onClick = { onDateSelected(yesterday) },
+                    label = { DateChipLabel("Ontem") },
+                    modifier = Modifier.height(DATE_CHIP_HEIGHT),
+                )
+            }
             FilterChip(
                 selected = isOtherDate,
                 onClick = { showCalendar = true },
@@ -97,8 +111,10 @@ internal fun DateShortcuts(
     }
 
     if (showCalendar) {
+        val selectableDates = remember(allowedMonth) { allowedMonth.toSelectableDates() }
         val state = rememberDatePickerState(
             initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = selectableDates,
         )
         DatePickerDialog(
             onDismissRequest = { showCalendar = false },
@@ -118,6 +134,18 @@ internal fun DateShortcuts(
         ) {
             DatePicker(state = state)
         }
+    }
+}
+
+/** Sem mês: qualquer dia. Com mês: só os dias dele. */
+@OptIn(ExperimentalMaterial3Api::class)
+private fun YearMonth?.toSelectableDates(): SelectableDates {
+    val month = this ?: return DatePickerDefaults.AllDates
+    return object : SelectableDates {
+        override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+            YearMonth.from(Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC)) == month
+
+        override fun isSelectableYear(year: Int): Boolean = year == month.year
     }
 }
 
@@ -142,7 +170,12 @@ private fun DateShortcutsPreview(
     @PreviewParameter(DateShortcutsPreviewParameterProvider::class) data: DateShortcutsPreviewData,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        DateShortcuts(date = data.date, onDateSelected = {}, today = data.today)
+        DateShortcuts(
+            date = data.date,
+            onDateSelected = {},
+            today = data.today,
+            allowedMonth = data.allowedMonth,
+        )
     }
 }
 

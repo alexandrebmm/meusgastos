@@ -54,11 +54,14 @@ import java.time.YearMonth
  * [requestedMonth] é o mês tocado na tela "Detalhes": ele é selecionado uma única vez,
  * quando a tela abre. A marca fica num rememberSaveable, para que girar o celular não
  * desfaça uma troca de mês feita depois pelo usuário.
+ *
+ * [onEditExpense] abre a tela "Editar despesa" do gasto (botão "Editar" dos detalhes).
  */
 @Composable
 fun ListScreen(
     modifier: Modifier = Modifier,
     requestedMonth: YearMonth? = null,
+    onEditExpense: (Long) -> Unit = {},
     viewModel: ListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +91,10 @@ fun ListScreen(
         onDetailPaymentMethodChange = viewModel::onDetailPaymentMethodChange,
         onDetailDismiss = viewModel::onDetailDismiss,
         onSettleReimbursement = viewModel::onSettleReimbursement,
+        onEditExpense = { id ->
+            viewModel.onDetailDismiss()
+            onEditExpense(id)
+        },
         modifier = modifier,
     )
 }
@@ -120,6 +127,7 @@ internal fun ListContent(
     onDetailDismiss: () -> Unit,
     onSettleReimbursement: () -> Unit,
     modifier: Modifier = Modifier,
+    onEditExpense: (Long) -> Unit = {},
 ) {
     var monthMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
@@ -219,6 +227,7 @@ internal fun ListContent(
             onPaymentMethodChange = onDetailPaymentMethodChange,
             onDismiss = onDetailDismiss,
             onSettle = onSettleReimbursement,
+            onEdit = { onEditExpense(detailState.expense.id) },
         )
     }
 }

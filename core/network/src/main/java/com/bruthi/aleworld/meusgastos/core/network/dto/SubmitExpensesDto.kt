@@ -1,6 +1,9 @@
 package com.bruthi.aleworld.meusgastos.core.network.dto
 
-/** Cada item de [rows] é uma linha na ordem: Data, Valor, Forma, Área, Local, Descrição. */
+/**
+ * Cada item de [rows] é uma linha na ordem: Data, Valor, Forma, Área, Local, Descrição e ID
+ * (gravado na coluna H, oculta).
+ */
 data class SubmitExpensesRequest(
     val token: String,
     val month: String,

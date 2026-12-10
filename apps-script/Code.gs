@@ -45,6 +45,12 @@ var ERROR_CODE_ALREADY_CONFIGURED = 'ALREADY_CONFIGURED';
 // não é encontrada.
 var ERROR_CODE_NOT_FOUND = 'NOT_FOUND';
 
+// Coluna oculta (H) com o ID de cada linha das abas dos meses. O app usa o ID para
+// achar a linha ao editar um gasto. Linhas sem ID (antigas ou digitadas à mão) ganham um
+// na próxima leitura da aba.
+var ID_COLUMN = 8;
+var ID_HEADER = 'ID';
+
 // Célula (mesclada com C1) que guarda o total da aba do mês: =SUM(B3:B).
 var MONTH_TOTAL_CELL = 'B1';
 
@@ -202,6 +208,10 @@ function doPost(e) {
       return getMonthTotal(data.month);
     }
 
+    if (data.action === 'updateExpenses') {
+      return updateExpenses(data.edits);
+    }
+
     var month = String(data.month || '').trim().toLowerCase();
     if (!month) {
       return jsonResponse({ ok: false, error: 'campo month ausente (formato MMMM/yyyy, ex.: dezembro/2026)' });
@@ -212,12 +222,17 @@ function doPost(e) {
 
     var rows = data.rows || [];
     rows.forEach(function (row) {
+      // Colunas A-F: Data, Preço, Forma, Área, Local, Descrição. O 7º item (opcional) é o
+      // ID gerado pelo app; sem ele, o script gera um.
       // O app envia o preço como texto ("13,56"); gravamos como número para o formato
       // em euro e a soma do total funcionarem. Preço vazio (ex.: linha de ressarcimento)
       // fica com a célula vazia, e não € 0,00.
-      var values = row.slice();
+      var values = row.slice(0, 6);
       var amount = parseAmount(values[1]);
       values[1] = amount === null ? '' : amount;
+      var id = String(row[6] || '').trim() || Utilities.getUuid();
+      // G (Companhia) fica vazia; H recebe o ID.
+      values.push('', id);
       appendFormattedRow(sheet, values);
     });
 
@@ -235,7 +250,8 @@ function doPost(e) {
  *   { ok: true, password: "..." }
  * GET com ?token=...&month=novembro/2026: devolve os gastos da aba com esse nome
  * (formato MMMM/yyyy, em português do Brasil), em JSON:
- *   { ok: true, month: "novembro/2026", expenses: [{ date: "yyyy-MM-dd", amount: 12.34, paymentMethod, category, place, description }] }
+ *   { ok: true, month: "novembro/2026", expenses: [{ id, date: "yyyy-MM-dd", amount: 12.34, paymentMethod, category, place, description }] }
+ * Linhas de gasto sem ID na coluna H (antigas ou digitadas à mão) ganham um agora.
  * Se a aba não existir, devolve a lista vazia. Linhas sem uma data válida na coluna A
  * (cabeçalhos, totais, linhas vazias) são ignoradas.
  */
@@ -250,6 +266,9 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.TEXT);
   }
 
+  // A leitura também grava (IDs das linhas que ainda não têm): evita disputar com um envio.
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
   try {
     if (!isAuthorized(params.token)) {
       return unauthorizedResponse();
@@ -270,13 +289,21 @@ function doGet(e) {
     var expenses = [];
     var lastRow = sheet.getLastRow();
     if (lastRow >= 1) {
-      // Colunas A-F: Data, Valor, Forma, Área, Local, Descrição.
-      var values = sheet.getRange(1, 1, lastRow, 6).getValues();
-      values.forEach(function (row) {
+      ensureIdColumn(sheet);
+      // Colunas A-F: Data, Valor, Forma, Área, Local, Descrição; H: ID.
+      var values = sheet.getRange(1, 1, lastRow, ID_COLUMN).getValues();
+      values.forEach(function (row, index) {
         var date = parseDate(row[0]);
         if (!date) return;
 
+        var id = String(row[ID_COLUMN - 1]).trim();
+        if (!id) {
+          id = Utilities.getUuid();
+          sheet.getRange(index + 1, ID_COLUMN).setValue(id);
+        }
+
         expenses.push({
+          id: id,
           date: Utilities.formatDate(date, timeZone, 'yyyy-MM-dd'),
           amount: parseAmount(row[1]),
           paymentMethod: String(row[2]).trim(),
@@ -290,6 +317,8 @@ function doGet(e) {
     return jsonResponse({ ok: true, month: month, expenses: expenses });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -326,6 +355,69 @@ function getMonthTotal(rawMonth) {
   }
   var total = parseAmount(sheet.getRange(MONTH_TOTAL_CELL).getValue());
   return jsonResponse({ ok: true, month: month, total: total === null ? null : total.toFixed(2) });
+}
+
+// endregion
+
+// region Edição de gastos (coluna de ID)
+
+/**
+ * Garante a coluna H (ID) na aba do mês: cria a coluna se a aba terminar em G (o modelo
+ * tem só A-G), põe o título "ID" em H2 e deixa a coluna oculta.
+ */
+function ensureIdColumn(sheet) {
+  if (sheet.getMaxColumns() < ID_COLUMN) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), ID_COLUMN - sheet.getMaxColumns());
+  }
+  var header = sheet.getRange(HEADER_ROWS, ID_COLUMN);
+  if (String(header.getValue()).trim() === '') header.setValue(ID_HEADER);
+  sheet.hideColumns(ID_COLUMN);
+}
+
+/**
+ * POST { token, action: "updateExpenses", edits: [{ id, month: "dezembro/2026", row: [Data, Preço, Forma, Área, Local, Descrição] }] }
+ * Grava as colunas A-F de cada linha achada pelo ID (coluna H). Procura primeiro na aba de
+ * "month" e, se não achar, em todas as abas dos meses. Resposta:
+ *   { ok: true, updated: 2, notFound: ["id..."] }
+ * IDs não encontrados (ex.: linha apagada à mão) só voltam em notFound.
+ */
+function updateExpenses(edits) {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var updated = 0;
+  var notFound = [];
+  (edits || []).forEach(function (edit) {
+    var id = String(edit.id || '').trim();
+    var location = id ? findRowById(spreadsheet, id, String(edit.month || '').trim().toLowerCase()) : null;
+    if (!location) {
+      notFound.push(id);
+      return;
+    }
+    var values = (edit.row || []).slice(0, 6);
+    while (values.length < 6) values.push('');
+    var amount = parseAmount(values[1]);
+    values[1] = amount === null ? '' : amount;
+    location.sheet.getRange(location.row, 1, 1, 6).setValues([values]);
+    location.sheet.getRange(location.row, 2).setNumberFormat(EURO_FORMAT);
+    updated++;
+  });
+  return jsonResponse({ ok: true, updated: updated, notFound: notFound });
+}
+
+/** { sheet, row } da linha com o ID na coluna H, ou null. Começa pela aba [monthHint]. */
+function findRowById(spreadsheet, id, monthHint) {
+  var hinted = monthHint ? findSheetByMonth(spreadsheet, monthHint) : null;
+  var sheets = monthSheets(spreadsheet).filter(function (sheet) { return sheet !== hinted; });
+  if (hinted) sheets.unshift(hinted);
+  for (var s = 0; s < sheets.length; s++) {
+    var sheet = sheets[s];
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 1 || sheet.getMaxColumns() < ID_COLUMN) continue;
+    var ids = sheet.getRange(1, ID_COLUMN, lastRow, 1).getValues();
+    for (var r = 0; r < ids.length; r++) {
+      if (String(ids[r][0]).trim() === id) return { sheet: sheet, row: r + 1 };
+    }
+  }
+  return null;
 }
 
 // endregion
@@ -943,6 +1035,7 @@ function applyTemplateColumnWidths() {
 /** Aba do mês; se não existir, é criada a partir do modelo. */
 function getOrCreateMonthSheet(spreadsheet, month) {
   var sheet = findSheetByMonth(spreadsheet, month) || createMonthSheet(spreadsheet, month);
+  ensureIdColumn(sheet);
   // Abas antigas, criadas antes do modelo, ganham as cores e as listas suspensas das
   // colunas Forma e Área.
   CONFIG_LISTS.forEach(function (spec) {

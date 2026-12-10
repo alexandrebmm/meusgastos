@@ -268,3 +268,15 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         )
     }
 }
+
+/**
+ * Versão 7 → 8: colunas `remoteId` (ID da linha na planilha, coluna H) e `editPending`
+ * (edição ainda não enviada) em `expenses`. Os gastos já sincronizados recebem o ID na
+ * próxima leitura da aba do mês.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `expenses` ADD COLUMN `remoteId` TEXT")
+        db.execSQL("ALTER TABLE `expenses` ADD COLUMN `editPending` INTEGER NOT NULL DEFAULT 0")
+    }
+}

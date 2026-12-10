@@ -11,7 +11,8 @@ import androidx.room.RoomDatabase
  * - 4: nomes das Áreas e Formas gravados em inglês — ver [MIGRATION_3_4];
  * - 5: Áreas configuráveis, na tabela `categories` — ver [MIGRATION_4_5];
  * - 6: Formas configuráveis, na tabela `payment_methods` — ver [MIGRATION_5_6];
- * - 7: abas de mês da planilha, na tabela `sheet_months` — ver [MIGRATION_6_7].
+ * - 7: abas de mês da planilha, na tabela `sheet_months` — ver [MIGRATION_6_7];
+ * - 8: ID da linha na planilha e edição pendente nos gastos — ver [MIGRATION_7_8].
  */
 @Database(
     entities = [
@@ -21,7 +22,7 @@ import androidx.room.RoomDatabase
         PaymentMethodEntity::class,
         SheetMonthEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
