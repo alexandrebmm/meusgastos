@@ -14,11 +14,13 @@ class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddEx
         AddExpenseUiState(
             date = date,
             paymentMethods = DefaultPaymentMethods.all,
+            categories = DefaultCategories.all,
             paymentMethod = DefaultPaymentMethods.ACTIVOBANK,
         ),
         AddExpenseUiState(
             date = date,
             paymentMethods = DefaultPaymentMethods.all,
+            categories = DefaultCategories.all,
             amountText = "13,56",
             paymentMethod = DefaultPaymentMethods.COVERFLEX,
             category = DefaultCategories.FOOD,
@@ -30,6 +32,7 @@ class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddEx
         AddExpenseUiState(
             date = date,
             paymentMethods = DefaultPaymentMethods.all,
+            categories = DefaultCategories.all,
             amountText = "0",
             paymentMethod = null,
             amountError = "Informe um valor válido",
@@ -39,6 +42,7 @@ class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddEx
         AddExpenseUiState(
             date = date,
             paymentMethods = DefaultPaymentMethods.all,
+            categories = DefaultCategories.all,
             amountText = "25,00",
             paymentMethod = DefaultPaymentMethods.REVOLUT,
             category = DefaultCategories.GIFT,

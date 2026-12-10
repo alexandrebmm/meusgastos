@@ -1,0 +1,177 @@
+package com.bruthi.aleworld.meusgastos.feature.add
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
+import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipGroupPreviewData
+import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipGroupPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipPreviewData
+import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipPreviewParameterProvider
+
+/**
+ * Escolha única entre etiquetas coloridas (Formas ou Áreas), todas visíveis de uma vez:
+ * um toque escolhe, sem abrir menu. Cada opção tem as cores da planilha; a escolhida ganha
+ * o contorno e o ✓, e as outras ficam mais apagadas.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun <T> ColoredChipGroup(
+    label: String,
+    options: List<T>,
+    selected: T?,
+    optionLabel: (T) -> String,
+    optionColors: @Composable (T) -> FieldColors,
+    onSelected: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    errorText: String? = null,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (errorText != null) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.forEach { option ->
+                ColoredChip(
+                    label = optionLabel(option),
+                    colors = optionColors(option),
+                    isSelected = option == selected,
+                    isDimmed = selected != null && option != selected,
+                    onClick = { onSelected(option) },
+                )
+            }
+        }
+        errorText?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+/**
+ * Uma opção: etiqueta com as cores da Forma ou Área. Escolhida ([isSelected]), ganha o ✓ e
+ * um contorno; com outra escolhida ([isDimmed]), fica mais apagada.
+ */
+@Composable
+internal fun ColoredChip(
+    label: String,
+    colors: FieldColors,
+    isSelected: Boolean,
+    isDimmed: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = colors.container,
+        contentColor = colors.content,
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
+        modifier = modifier
+            .alpha(if (isDimmed) DIMMED_ALPHA else 1f)
+            .semantics {
+                role = Role.RadioButton
+                selected = isSelected
+            },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .heightIn(min = 40.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            if (isSelected) {
+                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Opacidade das opções não escolhidas (com alguma escolhida). */
+private const val DIMMED_ALPHA = 0.5f
+
+// region Preview
+
+@Preview(showBackground = true, widthDp = 400)
+@Composable
+private fun ColoredChipGroupPreview(
+    @PreviewParameter(ColoredChipGroupPreviewParameterProvider::class) data: ColoredChipGroupPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ColoredChipGroup(
+            label = data.label,
+            options = data.options,
+            selected = data.selected,
+            optionLabel = { it.name },
+            optionColors = { it.colors },
+            onSelected = {},
+            errorText = data.errorText,
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ColoredChipPreview(
+    @PreviewParameter(ColoredChipPreviewParameterProvider::class) data: ColoredChipPreviewData,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ColoredChip(
+            label = data.option.name,
+            colors = data.option.colors,
+            isSelected = data.isSelected,
+            isDimmed = data.isDimmed,
+            onClick = {},
+        )
+    }
+}
+
+// endregion

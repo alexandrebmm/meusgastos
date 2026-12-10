@@ -16,14 +16,19 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   login e senha.
 
 **Adicionar**
-- Data (padrão: hoje), Valor em euro com máscara de caixa registradora (até € 9.999,99),
-  Forma de pagamento, Área, Local e Descrição.
-- Forma e Área usam as mesmas cores da planilha. As opções de Forma e de Área são as do
-  usuário (Configurações); a Forma inicial é a primeira da lista.
+- Feita para preencher rápido: o Valor já abre com o cursor e o teclado numérico, em euro
+  com máscara de caixa registradora (até € 9.999,99), sem o "0,00" com o campo vazio.
+- Data em um toque: "Hoje" (padrão), "Ontem" ou "Outra data" (calendário).
+- Forma e Área aparecem todas à vista, como etiquetas coloridas (as cores da planilha): um
+  toque escolhe, sem abrir menu. A Forma inicial é a primeira da lista; escolher a Área
+  leva o cursor direto para o Local.
 - "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
   (Local "ressarcimento <nome>", Descrição com o Local do gasto). O campo some quando a
   Forma escolhida está marcada como "Esconde ressarcimento".
-- "Salvar" só fica ativo com todos os campos obrigatórios preenchidos.
+- O botão "Salvar" fica fixo embaixo (acima do teclado) e só ativa com tudo preenchido;
+  "Concluir" no teclado da Descrição também salva.
+- Depois de salvar, o formulário é limpo, mas a Data e a Forma continuam (para lançar
+  vários gastos seguidos), e o cursor volta para o Valor.
 
 **Listar**
 - Menu com os meses que têm gastos no celular ou uma aba na planilha (escolher um mês

@@ -138,11 +138,14 @@ class AddExpenseViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             repository.addExpense(expense)
+            // Limpa o gasto, mas mantém a Data e a Forma: quem lança vários gastos seguidos
+            // costuma repetir as duas.
             _uiState.update {
                 AddExpenseUiState(
+                    date = it.date,
                     categories = it.categories,
                     paymentMethods = it.paymentMethods,
-                    paymentMethod = it.paymentMethods.firstOrNull(),
+                    paymentMethod = it.paymentMethod ?: it.paymentMethods.firstOrNull(),
                 ).withReimbursementVisibility()
             }
             _events.send(AddExpenseEvent.Saved)

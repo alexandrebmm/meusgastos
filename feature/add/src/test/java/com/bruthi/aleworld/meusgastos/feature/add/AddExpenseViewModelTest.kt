@@ -162,6 +162,23 @@ class AddExpenseViewModelTest {
         assertTrue(viewModel.uiState.value.isFormValid)
     }
 
+    @Test
+    fun `after saving the form is cleared but keeps date and payment method`() {
+        viewModel.onDateChanged(LocalDate.of(2026, 11, 3))
+        viewModel.onPaymentMethodChanged(DefaultPaymentMethods.REVOLUT)
+        fillValidForm()
+
+        viewModel.onSaveClicked()
+
+        val state = viewModel.uiState.value
+        assertEquals(LocalDate.of(2026, 11, 3), state.date)
+        assertEquals(DefaultPaymentMethods.REVOLUT, state.paymentMethod)
+        assertEquals("", state.amountText)
+        assertEquals(null, state.category)
+        assertEquals("", state.place)
+        assertEquals("", state.description)
+    }
+
     private fun fillValidForm() {
         viewModel.onAmountChanged("12,34")
         viewModel.onCategoryChanged(DefaultCategories.FOOD)
