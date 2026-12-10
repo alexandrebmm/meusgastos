@@ -27,6 +27,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -94,8 +97,9 @@ fun AddExpenseScreen(
  * Feita para preencher rápido, quase sem digitar:
  * - o Valor já abre com o cursor e o teclado numérico (se estiver vazio);
  * - a Data é "Hoje" e muda em um toque ("Ontem" ou o calendário);
- * - Forma e Área ficam todas à vista, como etiquetas coloridas: um toque escolhe, sem
- *   abrir menu. Escolher a Área já leva o cursor para o Local;
+ * - Forma e Área aparecem como etiquetas coloridas: um toque escolhe, sem abrir menu. A
+ *   Área começa só com as 5 mais usadas ([DEFAULT_VISIBLE_CATEGORY_NAMES]) e "Ver mais"
+ *   mostra as outras. Escolher a Área já leva o cursor para o Local;
  * - "Próximo" no teclado passa de Valor para as etiquetas (fecha o teclado), de Local para
  *   Descrição, e "Concluir" na Descrição já salva quando tudo está preenchido;
  * - o botão "Salvar" fica fixo embaixo, sempre visível (acima do teclado).
@@ -121,6 +125,8 @@ internal fun AddExpenseContent(
     val keyboardController = LocalSoftwareKeyboardController.current
     val placeFocusRequester = remember { FocusRequester() }
     val descriptionFocusRequester = remember { FocusRequester() }
+    // Área: começa só com as 5 mais usadas; "Ver mais" mostra as outras.
+    var showAllCategories by rememberSaveable { mutableStateOf(false) }
 
     // Ao abrir a tela com o Valor vazio, já começa por ele.
     LaunchedEffect(Unit) {
@@ -194,7 +200,10 @@ internal fun AddExpenseContent(
 
             ColoredChipGroup(
                 label = "Área",
-                options = uiState.categories,
+                options = uiState.orderedCategories,
+                collapsedOptions = uiState.shortcutCategories,
+                expanded = showAllCategories,
+                onExpandedChange = { showAllCategories = it },
                 selected = uiState.category,
                 optionLabel = ExpenseCategory::label,
                 optionColors = { it.colors() },

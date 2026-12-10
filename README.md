@@ -18,10 +18,13 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 **Adicionar**
 - Feita para preencher rápido: o Valor já abre com o cursor e o teclado numérico, em euro
   com máscara de caixa registradora (até € 9.999,99), sem o "0,00" com o campo vazio.
-- Data em um toque: "Hoje" (padrão), "Ontem" ou "Outra data" (calendário).
-- Forma e Área aparecem todas à vista, como etiquetas coloridas (as cores da planilha): um
-  toque escolhe, sem abrir menu. A Forma inicial é a primeira da lista; escolher a Área
-  leva o cursor direto para o Local.
+- Data em um toque, com botões grandes: "Hoje" (padrão), "Ontem" ou "Outra data"
+  (calendário).
+- Forma e Área aparecem como etiquetas coloridas (as cores da planilha): um toque escolhe,
+  sem abrir menu. A Forma inicial é a primeira da lista. A Área mostra só Alimentação,
+  Lazer, Outro, Moradia e Transporte (as que existirem na lista) e "Ver mais" mostra as
+  outras; uma Área escolhida fora dessas continua visível. Escolher a Área leva o cursor
+  direto para o Local.
 - "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
   (Local "ressarcimento <nome>", Descrição com o Local do gasto). O campo some quando a
   Forma escolhida está marcada como "Esconde ressarcimento".

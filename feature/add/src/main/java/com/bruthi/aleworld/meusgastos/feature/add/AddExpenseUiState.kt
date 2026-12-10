@@ -58,6 +58,28 @@ const val DEFAULT_REIMBURSEMENT_PERSON = "Thiago"
 val AddExpenseUiState.showsReimbursement: Boolean
     get() = paymentMethod?.hidesReimbursement != true
 
+/**
+ * Áreas exibidas no campo Área antes de "Ver mais", nesta ordem. As que não existirem na
+ * lista do usuário (ex.: renomeadas nas Configurações) são ignoradas.
+ */
+val DEFAULT_VISIBLE_CATEGORY_NAMES = listOf("Alimentação", "Lazer", "Outro", "Moradia", "Transporte")
+
+/** As Áreas de [DEFAULT_VISIBLE_CATEGORY_NAMES] que existem na lista do usuário. */
+val AddExpenseUiState.shortcutCategories: List<ExpenseCategory>
+    get() = DEFAULT_VISIBLE_CATEGORY_NAMES.mapNotNull { name ->
+        categories.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    }
+
+/**
+ * Todas as Áreas, com as de [shortcutCategories] primeiro: ao tocar em "Ver mais", as já
+ * exibidas não mudam de lugar e as outras aparecem depois delas, na ordem da planilha.
+ */
+val AddExpenseUiState.orderedCategories: List<ExpenseCategory>
+    get() {
+        val shortcuts = shortcutCategories
+        return shortcuts + categories.filterNot { it in shortcuts }
+    }
+
 sealed interface AddExpenseEvent {
     data object Saved : AddExpenseEvent
 }

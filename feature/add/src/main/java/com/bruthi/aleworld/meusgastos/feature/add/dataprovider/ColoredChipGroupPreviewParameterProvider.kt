@@ -26,15 +26,43 @@ data class ColoredChipGroupPreviewData(
     val options: List<ColoredOptionPreview>,
     val selected: ColoredOptionPreview?,
     val errorText: String? = null,
+    val collapsedOptions: List<ColoredOptionPreview>? = null,
+    val expanded: Boolean = true,
 )
 
-/** Formas com uma escolhida, Áreas sem escolha e Áreas com o erro. */
+private val COLLAPSED_CATEGORY_OPTIONS = CATEGORY_OPTIONS.take(5)
+
+/**
+ * Formas com uma escolhida, Áreas sem escolha, Áreas com o erro e Áreas recolhidas (só 5,
+ * sem e com uma escolhida de fora) e expandidas.
+ */
 class ColoredChipGroupPreviewParameterProvider :
     PreviewParameterProvider<ColoredChipGroupPreviewData> {
     override val values: Sequence<ColoredChipGroupPreviewData> = sequenceOf(
         ColoredChipGroupPreviewData("Forma", PAYMENT_METHOD_OPTIONS, PAYMENT_METHOD_OPTIONS[1]),
         ColoredChipGroupPreviewData("Área", CATEGORY_OPTIONS, null),
         ColoredChipGroupPreviewData("Área", CATEGORY_OPTIONS, null, errorText = "Selecione a área"),
+        ColoredChipGroupPreviewData(
+            "Área",
+            CATEGORY_OPTIONS,
+            null,
+            collapsedOptions = COLLAPSED_CATEGORY_OPTIONS,
+            expanded = false,
+        ),
+        ColoredChipGroupPreviewData(
+            "Área",
+            CATEGORY_OPTIONS,
+            CATEGORY_OPTIONS.last(),
+            collapsedOptions = COLLAPSED_CATEGORY_OPTIONS,
+            expanded = false,
+        ),
+        ColoredChipGroupPreviewData(
+            "Área",
+            CATEGORY_OPTIONS,
+            null,
+            collapsedOptions = COLLAPSED_CATEGORY_OPTIONS,
+            expanded = true,
+        ),
     )
 }
 
@@ -52,4 +80,9 @@ class ColoredChipPreviewParameterProvider : PreviewParameterProvider<ColoredChip
         ColoredChipPreviewData(CATEGORY_OPTIONS[0], isSelected = false, isDimmed = false),
         ColoredChipPreviewData(CATEGORY_OPTIONS[0], isSelected = false, isDimmed = true),
     )
+}
+
+/** "Ver mais" e "Ver menos". */
+class ExpandChipPreviewParameterProvider : PreviewParameterProvider<Boolean> {
+    override val values: Sequence<Boolean> = sequenceOf(false, true)
 }

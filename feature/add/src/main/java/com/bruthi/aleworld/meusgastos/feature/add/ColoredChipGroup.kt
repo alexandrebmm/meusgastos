@@ -6,12 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,11 +38,16 @@ import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipGroupP
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipGroupPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipPreviewData
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ColoredChipPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ExpandChipPreviewParameterProvider
 
 /**
  * Escolha única entre etiquetas coloridas (Formas ou Áreas), todas visíveis de uma vez:
  * um toque escolhe, sem abrir menu. Cada opção tem as cores da planilha; a escolhida ganha
  * o contorno e o ✓, e as outras ficam mais apagadas.
+ *
+ * Com [collapsedOptions], o grupo começa só com elas (e com a escolhida, se for outra) e
+ * um botão "Ver mais (n)" no fim; tocado, mostra todas as [options] ([expanded]) e vira
+ * "Ver menos".
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -51,7 +60,22 @@ internal fun <T> ColoredChipGroup(
     onSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     errorText: String? = null,
+    collapsedOptions: List<T>? = null,
+    expanded: Boolean = true,
+    onExpandedChange: (Boolean) -> Unit = {},
 ) {
+    // Só recolhe se sobrar alguma opção de fora (senão, o botão não teria o que mostrar).
+    val canCollapse = collapsedOptions != null &&
+        collapsedOptions.isNotEmpty() &&
+        options.any { it !in collapsedOptions }
+    val visibleOptions = if (!canCollapse || expanded) {
+        options
+    } else {
+        // A escolhida continua visível mesmo fora das recolhidas.
+        collapsedOptions.orEmpty() + listOfNotNull(selected?.takeIf { it !in collapsedOptions.orEmpty() })
+    }
+    val hiddenCount = options.size - visibleOptions.size
+
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
@@ -69,13 +93,20 @@ internal fun <T> ColoredChipGroup(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            options.forEach { option ->
+            visibleOptions.forEach { option ->
                 ColoredChip(
                     label = optionLabel(option),
                     colors = optionColors(option),
                     isSelected = option == selected,
                     isDimmed = selected != null && option != selected,
                     onClick = { onSelected(option) },
+                )
+            }
+            if (canCollapse) {
+                ExpandChip(
+                    expanded = expanded,
+                    hiddenCount = hiddenCount,
+                    onClick = { onExpandedChange(!expanded) },
                 )
             }
         }
@@ -135,6 +166,34 @@ internal fun ColoredChip(
     }
 }
 
+/** "Ver mais (n)" / "Ver menos": mostra ou esconde as opções além das recolhidas. */
+@Composable
+internal fun ExpandChip(
+    expanded: Boolean,
+    hiddenCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(
+                text = if (expanded) "Ver menos" else "Ver mais ($hiddenCount)",
+                style = MaterialTheme.typography.labelLarge,
+            )
+        },
+        trailingIcon = {
+            Icon(
+                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        },
+        // Mesma altura das etiquetas.
+        modifier = modifier.height(40.dp),
+    )
+}
+
 /** Opacidade das opções não escolhidas (com alguma escolhida). */
 private const val DIMMED_ALPHA = 0.5f
 
@@ -154,6 +213,8 @@ private fun ColoredChipGroupPreview(
             optionColors = { it.colors },
             onSelected = {},
             errorText = data.errorText,
+            collapsedOptions = data.collapsedOptions,
+            expanded = data.expanded,
         )
     }
 }
@@ -171,6 +232,16 @@ private fun ColoredChipPreview(
             isDimmed = data.isDimmed,
             onClick = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ExpandChipPreview(
+    @PreviewParameter(ExpandChipPreviewParameterProvider::class) expanded: Boolean,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        ExpandChip(expanded = expanded, hiddenCount = 11, onClick = {})
     }
 }
 
