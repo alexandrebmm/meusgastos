@@ -13,11 +13,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
-import java.util.UUID
 
-/** Gasto novo: já nasce com o ID da linha da planilha ([ExpenseEntity.remoteId]). */
+/** Gasto novo: o ID da linha ([ExpenseEntity.remoteId]) vem da planilha, no envio. */
 fun Expense.toEntity(): ExpenseEntity = ExpenseEntity(
-    remoteId = UUID.randomUUID().toString(),
     date = date.toEpochDay(),
     amount = amount?.toPlainString(),
     paymentMethod = paymentMethod?.name,
@@ -51,20 +49,19 @@ fun ExpenseEntity.toDomain(
 )
 
 /**
- * Linha na ordem das colunas da planilha: Data, Valor, Forma, Área, Local, Descrição e,
- * com [withId], o ID (coluna H; vazio para o script gerar um).
+ * Linha na ordem das colunas da planilha: Data, Valor, Forma, Área, Local, Descrição (o
+ * ID da coluna H é sempre gerado pelo script).
  * Data e valor seguem o padrão pt-BR: mês abreviado em português do Brasil e vírgula decimal
  * ("12,34"), que a planilha com localidade Brasil entende como número. Na base local o
  * valor continua guardado com ponto (formato do BigDecimal).
  */
-fun ExpenseEntity.toSheetRow(withId: Boolean = true): List<String> = listOfNotNull(
+fun ExpenseEntity.toSheetRow(): List<String> = listOf(
     LocalDate.ofEpochDay(date).toSheetDate(),
     amount.orEmpty().replace('.', ','),
     paymentMethod.orEmpty(),
     category,
     place,
     description,
-    if (withId) remoteId.orEmpty() else null,
 )
 
 /** Data no formato enviado à planilha: "08/dez/2026" (mês abreviado em pt-BR). */

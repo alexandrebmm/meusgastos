@@ -45,11 +45,14 @@ var ERROR_CODE_ALREADY_CONFIGURED = 'ALREADY_CONFIGURED';
 // não é encontrada.
 var ERROR_CODE_NOT_FOUND = 'NOT_FOUND';
 
-// Coluna oculta (H) com o ID de cada linha das abas dos meses. O app usa o ID para
-// achar a linha ao editar um gasto. Linhas sem ID (antigas ou digitadas à mão) ganham um
-// na próxima leitura da aba.
+// Coluna oculta (H) com o ID de cada linha das abas dos meses: um número inteiro
+// sequencial (1, 2, 3...), único na planilha toda. O app usa o ID para achar a linha ao
+// editar um gasto. Quem gera é sempre o script (ao gravar uma linha nova); linhas sem ID
+// válido (antigas, digitadas à mão ou com o ID antigo em texto) ganham um na próxima
+// leitura da aba. O próximo número fica nas propriedades do documento (NEXT_ROW_ID).
 var ID_COLUMN = 8;
 var ID_HEADER = 'ID';
+var NEXT_ROW_ID_PROPERTY = 'NEXT_ROW_ID';
 
 // Célula (mesclada com C1) que guarda o total da aba do mês: =SUM(B3:B).
 var MONTH_TOTAL_CELL = 'B1';
@@ -221,22 +224,24 @@ function doPost(e) {
     var sheet = getOrCreateMonthSheet(spreadsheet, month);
 
     var rows = data.rows || [];
+    var ids = [];
     rows.forEach(function (row) {
-      // Colunas A-F: Data, Preço, Forma, Área, Local, Descrição. O 7º item (opcional) é o
-      // ID gerado pelo app; sem ele, o script gera um.
+      // Colunas A-F: Data, Preço, Forma, Área, Local, Descrição. O ID (coluna H) é
+      // gerado aqui e devolvido ao app, na mesma ordem das linhas.
       // O app envia o preço como texto ("13,56"); gravamos como número para o formato
       // em euro e a soma do total funcionarem. Preço vazio (ex.: linha de ressarcimento)
       // fica com a célula vazia, e não € 0,00.
       var values = row.slice(0, 6);
       var amount = parseAmount(values[1]);
       values[1] = amount === null ? '' : amount;
-      var id = String(row[6] || '').trim() || Utilities.getUuid();
+      var id = nextRowId(spreadsheet);
       // G (Companhia) fica vazia; H recebe o ID.
       values.push('', id);
       appendFormattedRow(sheet, values);
+      ids.push(String(id));
     });
 
-    return jsonResponse({ ok: true, inserted: rows.length });
+    return jsonResponse({ ok: true, inserted: rows.length, ids: ids });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
   } finally {
@@ -251,7 +256,7 @@ function doPost(e) {
  * GET com ?token=...&month=novembro/2026: devolve os gastos da aba com esse nome
  * (formato MMMM/yyyy, em português do Brasil), em JSON:
  *   { ok: true, month: "novembro/2026", expenses: [{ id, date: "yyyy-MM-dd", amount: 12.34, paymentMethod, category, place, description }] }
- * Linhas de gasto sem ID na coluna H (antigas ou digitadas à mão) ganham um agora.
+ * Linhas de gasto sem ID válido na coluna H (antigas ou digitadas à mão) ganham um agora.
  * Se a aba não existir, devolve a lista vazia. Linhas sem uma data válida na coluna A
  * (cabeçalhos, totais, linhas vazias) são ignoradas.
  */
@@ -296,11 +301,12 @@ function doGet(e) {
         var date = parseDate(row[0]);
         if (!date) return;
 
-        var id = String(row[ID_COLUMN - 1]).trim();
-        if (!id) {
-          id = Utilities.getUuid();
+        var id = row[ID_COLUMN - 1];
+        if (!isRowId(id)) {
+          id = nextRowId(spreadsheet);
           sheet.getRange(index + 1, ID_COLUMN).setValue(id);
         }
+        id = String(Number(id));
 
         expenses.push({
           id: id,
@@ -403,6 +409,38 @@ function updateExpenses(edits) {
   return jsonResponse({ ok: true, updated: updated, notFound: notFound });
 }
 
+/** true se o valor é um ID válido: número inteiro maior que zero. */
+function isRowId(value) {
+  var text = String(value).trim();
+  return /^[0-9]+$/.test(text) && Number(text) > 0;
+}
+
+/**
+ * Próximo ID (e já reserva o seguinte). Se a propriedade não existir (primeira vez ou
+ * apagada), recomeça depois do maior ID que já está nas abas dos meses. Quem chama já
+ * segura o LockService (doPost/doGet), então dois pedidos não pegam o mesmo número.
+ */
+function nextRowId(spreadsheet) {
+  var properties = PropertiesService.getDocumentProperties();
+  var next = parseInt(properties.getProperty(NEXT_ROW_ID_PROPERTY), 10);
+  if (!(next > 0)) next = maxRowId(spreadsheet) + 1;
+  properties.setProperty(NEXT_ROW_ID_PROPERTY, String(next + 1));
+  return next;
+}
+
+/** Maior ID (coluna H) em todas as abas dos meses; 0 se não houver nenhum. */
+function maxRowId(spreadsheet) {
+  var max = 0;
+  monthSheets(spreadsheet).forEach(function (sheet) {
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 1 || sheet.getMaxColumns() < ID_COLUMN) return;
+    sheet.getRange(1, ID_COLUMN, lastRow, 1).getValues().forEach(function (row) {
+      if (isRowId(row[0])) max = Math.max(max, Number(row[0]));
+    });
+  });
+  return max;
+}
+
 /** { sheet, row } da linha com o ID na coluna H, ou null. Começa pela aba [monthHint]. */
 function findRowById(spreadsheet, id, monthHint) {
   var hinted = monthHint ? findSheetByMonth(spreadsheet, monthHint) : null;
@@ -414,7 +452,7 @@ function findRowById(spreadsheet, id, monthHint) {
     if (lastRow < 1 || sheet.getMaxColumns() < ID_COLUMN) continue;
     var ids = sheet.getRange(1, ID_COLUMN, lastRow, 1).getValues();
     for (var r = 0; r < ids.length; r++) {
-      if (String(ids[r][0]).trim() === id) return { sheet: sheet, row: r + 1 };
+      if (isRowId(ids[r][0]) && String(Number(ids[r][0])) === id) return { sheet: sheet, row: r + 1 };
     }
   }
   return null;

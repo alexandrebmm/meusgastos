@@ -105,8 +105,9 @@ abstract class ExpenseDao {
     @Query("SELECT * FROM expenses WHERE synced = 0 ORDER BY id ASC")
     abstract suspend fun getPendingSync(): List<ExpenseEntity>
 
-    @Query("UPDATE expenses SET synced = 1 WHERE id = :id")
-    abstract suspend fun markAsSynced(id: Long)
+    /** Gasto enviado: passa a sincronizado, com o ID que a planilha deu à linha (se veio). */
+    @Query("UPDATE expenses SET synced = 1, remoteId = COALESCE(:remoteId, remoteId) WHERE id = :id")
+    abstract suspend fun markAsSynced(id: Long, remoteId: String?)
 
     /**
      * Apaga os ressarcimentos já sincronizados ligados a gastos sincronizados do período

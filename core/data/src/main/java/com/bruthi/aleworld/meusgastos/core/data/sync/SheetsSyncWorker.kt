@@ -145,7 +145,9 @@ class SheetsSyncWorker @AssistedInject constructor(
             Log.e("ALEXANDRE", "ERRO no envio: ${response.error}")
             return response.code.toFailure()
         }
-        pending.forEach { dao.markAsSynced(it.id) }
+        // Cada linha gravada ganhou um ID (número inteiro) na planilha, na mesma ordem.
+        val ids = response.ids.orEmpty()
+        pending.forEachIndexed { index, entity -> dao.markAsSynced(entity.id, ids.getOrNull(index)) }
         return StepResult.OK
     }
 
@@ -171,7 +173,7 @@ class SheetsSyncWorker @AssistedInject constructor(
                     RemoteExpenseEdit(
                         id = entity.remoteId.orEmpty(),
                         month = sheetNameOf(entity),
-                        row = entity.toSheetRow(withId = false),
+                        row = entity.toSheetRow(),
                     )
                 },
             ),

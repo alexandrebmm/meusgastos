@@ -15,9 +15,10 @@ import androidx.room.PrimaryKey
  * estrangeira para a própria tabela). Com ela, o ressarcimento fica sempre logo abaixo do
  * gasto original na lista e no mesmo mês dele, mesmo que a data do ressarcimento mude.
  *
- * [remoteId] é o ID da linha na planilha (coluna H, oculta), usado para editar o gasto.
- * Gastos novos já nascem com ele; os sincronizados antes da coluna existir o recebem na
- * próxima leitura da aba. [editPending] marca um gasto já sincronizado que foi editado no
+ * [remoteId] é o ID da linha na planilha (coluna H, oculta): um número inteiro sequencial
+ * dado pelo script, guardado como texto ("42"). Usado para editar o gasto. Fica null até o
+ * gasto ser enviado (o envio devolve o ID) ou, nos sincronizados antes da coluna existir,
+ * até a próxima leitura da aba. [editPending] marca um gasto já sincronizado que foi editado no
  * celular e ainda não teve a edição enviada à planilha.
  */
 @Entity(
