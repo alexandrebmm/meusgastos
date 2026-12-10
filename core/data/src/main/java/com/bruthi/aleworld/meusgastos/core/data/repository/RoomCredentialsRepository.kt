@@ -2,8 +2,6 @@ package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import android.util.Log
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
-import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
-import com.bruthi.aleworld.meusgastos.core.database.CredentialsEntity
 import com.bruthi.aleworld.meusgastos.core.model.Credentials
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
@@ -20,34 +18,33 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
- * Implementação com Room. Enquanto nada tiver sido salvo, login e senha são strings
- * vazias. Toda requisição à planilha e a gravação no Room rodam em [ioDispatcher].
+ * Implementação com Room, por meio do [CredentialsStore] (senha cifrada com o Android
+ * Keystore). Enquanto nada tiver sido salvo, login e senha são strings vazias. Toda requisição à planilha e a gravação no Room rodam em [ioDispatcher].
  */
 @Singleton
 class RoomCredentialsRepository @Inject constructor(
-    private val dao: CredentialsDao,
+    private val store: CredentialsStore,
     private val appsScriptConfig: AppsScriptConfig,
     private val appsScriptApiService: AppsScriptApiService,
     private val expenseRepository: ExpenseRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CredentialsRepository {
 
-    override val credentials: Flow<Credentials> = dao.observe().map { it.toCredentials() }
+    override val credentials: Flow<Credentials> = store.credentials
 
-    override suspend fun currentPassword(): String = dao.get().toCredentials().password
+    override suspend fun currentPassword(): String = store.get().password
 
     override suspend fun updateLogin(login: String): ChangeLoginResult = withContext(ioDispatcher) {
         val newLogin = login.trim()
-        val current = dao.get().toCredentials()
+        val current = store.get()
 
         // Sem senha salva não há como se autenticar na planilha: só guarda no celular
         // (caso de quem está informando à mão as credenciais que já estão na planilha).
         if (!current.hasPassword) {
-            dao.upsert(CredentialsEntity(login = newLogin, password = current.password))
+            store.saveLogin(newLogin)
             return@withContext ChangeLoginResult.Success
         }
 
@@ -63,7 +60,7 @@ class RoomCredentialsRepository @Inject constructor(
 
         when {
             response.ok -> {
-                dao.upsert(CredentialsEntity(login = newLogin, password = current.password))
+                store.saveLogin(newLogin)
                 ChangeLoginResult.Success
             }
             response.code == ERROR_CODE_UNAUTHORIZED -> ChangeLoginResult.WrongPassword
@@ -87,7 +84,7 @@ class RoomCredentialsRepository @Inject constructor(
 
         when {
             response.ok -> {
-                dao.upsert(CredentialsEntity(login = login.trim(), password = password))
+                store.save(login = login.trim(), password = password)
                 // Com a senha configurada, os gastos pendentes já podem ir para a planilha.
                 expenseRepository.requestSync()
                 SetupCredentialsResult.Success
@@ -113,7 +110,7 @@ class RoomCredentialsRepository @Inject constructor(
 
         when {
             response.ok -> {
-                savePassword(newPassword)
+                store.savePassword(newPassword)
                 ChangePasswordResult.Success
             }
             response.code == ERROR_CODE_UNAUTHORIZED -> ChangePasswordResult.WrongCurrentPassword
@@ -133,7 +130,7 @@ class RoomCredentialsRepository @Inject constructor(
 
             when {
                 response.ok -> {
-                    savePassword(password)
+                    store.savePassword(password)
                     expenseRepository.requestSync()
                     ChangePasswordResult.Success
                 }
@@ -172,16 +169,8 @@ class RoomCredentialsRepository @Inject constructor(
         data class Error(val message: String) : CallOutcome
     }
 
-    private suspend fun savePassword(password: String) {
-        val current = dao.get().toCredentials()
-        dao.upsert(CredentialsEntity(login = current.login, password = password))
-    }
-
     private fun CredentialsActionResponse.refusalMessage(): String =
         "A planilha recusou a operação: ${error ?: "erro desconhecido"}"
-
-    private fun CredentialsEntity?.toCredentials(): Credentials =
-        if (this != null) Credentials(login = login, password = password) else Credentials()
 
     private companion object {
         const val TAG = "CredentialsRepository"

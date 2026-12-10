@@ -177,8 +177,13 @@ em **Executar**):
 
 Proteção pensada para uso pessoal, não para um app distribuído publicamente:
 
-- A senha fica em texto puro na célula B2 e no banco do celular, porque precisa ser
-  enviada em cada requisição.
+- A senha fica em texto puro na célula B2, porque o script compara com ela a cada
+  requisição. No celular ela é gravada **cifrada** (AES-256-GCM) com uma chave do Android
+  Keystore, que não sai do aparelho; uma senha salva por uma versão anterior do app é
+  cifrada na primeira leitura.
+- Se o banco do app for restaurado noutro celular (ou a chave for apagada), a senha salva
+  não pode ser decifrada: o app passa a tratá-la como não configurada. Em
+  **Configurações**, use "Alterar Senha" com a senha da célula B2 para salvá-la de novo.
 - `GET ?login=<login>` devolve a senha para quem souber a URL e o login. Trate os dois
   como segredos.
 - A configuração inicial funciona sem senha, mas só enquanto a aba "Configurações" não

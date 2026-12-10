@@ -130,7 +130,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas e abas de mês da planilha, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
-| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script) |
+| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore) |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, ícones) |
 | `:feature:add` | Tela "Adicionar" |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
@@ -170,6 +170,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês), `feature/add`, `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha), `feature/add`, `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês) e `feature/settings`
 (regras de senha e configuração inicial).

@@ -6,7 +6,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
-import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
@@ -37,7 +36,7 @@ import kotlinx.coroutines.withContext
 class ExpenseRepositoryImpl @Inject constructor(
     private val dao: ExpenseDao,
     private val workManager: WorkManager,
-    private val credentialsDao: CredentialsDao,
+    private val credentialsStore: CredentialsStore,
     private val categoryDao: CategoryDao,
     private val paymentMethodDao: PaymentMethodDao,
     private val appsScriptApiService: AppsScriptApiService,
@@ -95,7 +94,7 @@ class ExpenseRepositoryImpl @Inject constructor(
                 "Informe a URL do Apps Script nas Configurações.",
             )
         }
-        val password = credentialsDao.get()?.password.orEmpty()
+        val password = credentialsStore.get().password
         if (password.isEmpty()) {
             return SettleReimbursementResult.Failure("Configure a senha da planilha nas Configurações.")
         }
