@@ -14,7 +14,7 @@ fun BigDecimal.toEuroLabel(): String = "€ " + toAmountLabel()
 fun BigDecimal.toEuroLabel(hidden: Boolean): String = if (hidden) HIDDEN_AMOUNT else toEuroLabel()
 
 /** Exibido no lugar dos valores com "Ocultar valores" ligado (como a senha). */
-const val HIDDEN_AMOUNT = "€ -,--"
+const val HIDDEN_AMOUNT = "€ •,••"
 
 /** "1.234,56": o valor sem o símbolo do euro. */
 fun BigDecimal.toAmountLabel(): String =

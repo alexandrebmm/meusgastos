@@ -225,7 +225,7 @@ internal fun ListContent(
 
 /**
  * "€ 123,45 (12,3%)" com filtro ativo; null sem filtro. Com "Ocultar valores", o valor
- * vira "€ -,--" e fica só o percentual.
+ * vira "€ •,••" e fica só o percentual.
  */
 private fun ListUiState.filteredSummary(): String? {
     if (!filter.isActive) return null

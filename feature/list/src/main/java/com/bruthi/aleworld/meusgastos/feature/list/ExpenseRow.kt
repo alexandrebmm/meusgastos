@@ -44,7 +44,7 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewP
  * Sem forma (ex.: linha de ressarcimento), só a Área aparece; sem descrição, só o local;
  * sem preço, "—". Tocar no cartão chama [onClick] (abre os detalhes).
  *
- * Com [hideAmount] ("Ocultar valores"), o preço aparece como "€ -,--".
+ * Com [hideAmount] ("Ocultar valores"), o preço aparece como "€ •,••".
  *
  * Linhas de ressarcimento têm um fundo levemente diferente (cor secundária suave do tema),
  * para se distinguirem dos gastos comuns.

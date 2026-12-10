@@ -76,7 +76,7 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   confirmação, botão "Nova Forma"), nas colunas F, G e H. "Nova Forma" tem duas opções a
   mais: "Aceita ressarcimento" (coluna I) e "Esconde ressarcimento" (coluna J). Uma Forma
   usada em algum gasto não pode ser removida.
-- "Exibir valores": desligado, os valores exibidos aparecem como `€ -,--`.
+- "Exibir valores": desligado, os valores exibidos aparecem como `€ •,••`.
 - "Biometria": ligada, "Listar" e "Detalhes" mostram uma tela de bloqueio e pedem a
   biometria (digital ou rosto) ou o bloqueio de tela do celular (PIN, padrão ou senha).
   O desbloqueio vale para as duas telas até o app sair da tela (Home, outro app, tela

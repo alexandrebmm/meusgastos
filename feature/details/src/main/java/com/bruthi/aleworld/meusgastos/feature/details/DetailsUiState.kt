@@ -10,7 +10,7 @@ data class DetailsUiState(
      * planilha que não estão no celular.
      */
     val monthlyTotals: List<MonthlyTotal> = emptyList(),
-    /** "Ocultar valores" (Configurações): valores exibidos como "€ -,--". */
+    /** "Ocultar valores" (Configurações): valores exibidos como "€ •,••". */
     val hideAmounts: Boolean = false,
     /** Meses cujo total (célula B1) está sendo trazido da planilha. */
     val syncingMonths: Set<YearMonth> = emptySet(),

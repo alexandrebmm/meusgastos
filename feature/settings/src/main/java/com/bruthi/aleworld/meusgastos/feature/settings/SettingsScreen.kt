@@ -245,7 +245,7 @@ internal fun ThemeModeSetting(
 
 /**
  * Linha "Exibir valores   [switch]": mesma proporção das demais (metade para o título).
- * Desligado, os valores exibidos no app (lista, totais, detalhes) aparecem como "€ -,--";
+ * Desligado, os valores exibidos no app (lista, totais, detalhes) aparecem como "€ •,••";
  * os campos de digitação de valor continuam normais. É o inverso da preferência guardada
  * ("ocultar valores"), que também é alternada pelo olho da tela de listagem.
  */

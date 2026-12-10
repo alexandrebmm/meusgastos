@@ -24,7 +24,7 @@ data class ListUiState(
     val filterDialog: ExpenseFilter? = null,
     /** Popup de detalhes do gasto tocado; null com o popup fechado. */
     val detail: ExpenseDetailState? = null,
-    /** "Ocultar valores" (Configurações): valores exibidos como "€ -,--". */
+    /** "Ocultar valores" (Configurações): valores exibidos como "€ •,••". */
     val hideAmounts: Boolean = false,
     /** Áreas do usuário (Configurações): as opções de Área do filtro. */
     val categories: List<ExpenseCategory> = emptyList(),
