@@ -5,12 +5,15 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * Linha de despesa persistida localmente. [date] é gravada como texto "yyyy-MM-dd"
  * (ex.: "2026-12-10", ver [LocalDateConverter]) e [amount] como string decimal (ex.
  * "12.50") para evitar perda de precisão - a conversão do valor para BigDecimal acontece
- * na camada de mapeamento do repository.
+ * na camada de mapeamento do repository. [createdAt] (quando o gasto foi gravado no
+ * celular) é gravado como texto "yyyy-MM-dd HH:mm:ss.SSS", na hora local (ver
+ * [LocalDateTimeConverter]).
  *
  * [reimbursementOfId] liga uma linha de ressarcimento ao gasto que a originou (chave
  * estrangeira para a própria tabela). Com ela, o ressarcimento fica sempre logo abaixo do
@@ -43,7 +46,7 @@ data class ExpenseEntity(
     val place: String,
     val description: String,
     val synced: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: LocalDateTime = LocalDateTime.now(),
     /** Id do gasto original, se esta for uma linha de ressarcimento. */
     val reimbursementOfId: Long? = null,
     val remoteId: String? = null,

@@ -14,7 +14,9 @@ import androidx.room.TypeConverters
  * - 6: Formas configuráveis, na tabela `payment_methods` — ver [MIGRATION_5_6];
  * - 7: abas de mês da planilha, na tabela `sheet_months` — ver [MIGRATION_6_7];
  * - 8: ID da linha na planilha e edição pendente nos gastos — ver [MIGRATION_7_8];
- * - 9: data dos gastos como texto "yyyy-MM-dd" em vez de epoch-day — ver [MIGRATION_8_9].
+ * - 9: data dos gastos como texto "yyyy-MM-dd" em vez de epoch-day — ver [MIGRATION_8_9];
+ * - 10: `createdAt` dos gastos como texto "yyyy-MM-dd HH:mm:ss.SSS" em vez de
+ *   milissegundos — ver [MIGRATION_9_10].
  */
 @Database(
     entities = [
@@ -24,10 +26,10 @@ import androidx.room.TypeConverters
         PaymentMethodEntity::class,
         SheetMonthEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
-@TypeConverters(LocalDateConverter::class)
+@TypeConverters(LocalDateConverter::class, LocalDateTimeConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
     abstract fun credentialsDao(): CredentialsDao

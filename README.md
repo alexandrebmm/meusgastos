@@ -152,6 +152,9 @@ para o guia do primeiro acesso copiá-lo para o usuário.
   `2026-12-10`), pelo `LocalDateConverter` do `:core:database`. Nesse formato a ordem do
   texto é a das datas, então `ORDER BY` e `BETWEEN` funcionam direto, e o mês é
   `substr(date, 1, 7)`.
+- Data e hora no Room são `LocalDateTime` no código e texto `yyyy-MM-dd HH:mm:ss.SSS` no
+  banco, na hora local (ex.: `createdAt` = `2026-12-10 01:13:05.123`), pelo
+  `LocalDateTimeConverter`.
 - Forma e Área aparecem sempre como etiquetas coloridas (`PaymentMethodTag` /
   `CategoryTag`, no `:core:ui`), com o fundo e a cor da letra da planilha, em qualquer
   tela ou popup; nunca como texto simples.

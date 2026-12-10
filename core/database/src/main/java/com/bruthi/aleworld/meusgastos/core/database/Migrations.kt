@@ -331,3 +331,53 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         )
     }
 }
+
+/**
+ * Versão 9 → 10: a coluna `createdAt` de `expenses` passa de milissegundos (INTEGER) para
+ * texto "yyyy-MM-dd HH:mm:ss.SSS" na hora local do celular (ex.: "2026-12-10 01:13:05.123").
+ * Mesmo esquema da [MIGRATION_8_9]: recria a tabela, copiando os gastos com a conversão.
+ * Esta migração não pode mudar depois de publicada: por isso o SQL fica todo aqui.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `expenses_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `date` TEXT NOT NULL,
+                `amount` TEXT,
+                `paymentMethod` TEXT,
+                `category` TEXT NOT NULL,
+                `place` TEXT NOT NULL,
+                `description` TEXT NOT NULL,
+                `synced` INTEGER NOT NULL,
+                `createdAt` TEXT NOT NULL,
+                `reimbursementOfId` INTEGER,
+                `remoteId` TEXT,
+                `editPending` INTEGER NOT NULL,
+                FOREIGN KEY(`reimbursementOfId`) REFERENCES `expenses`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        // %f = segundos com milissegundos ("05.123"); 'localtime' porque o app grava
+        // LocalDateTime.now(), a hora local.
+        db.execSQL(
+            """
+            INSERT INTO `expenses_new` (`id`, `date`, `amount`, `paymentMethod`, `category`,
+                `place`, `description`, `synced`, `createdAt`, `reimbursementOfId`, `remoteId`,
+                `editPending`)
+            SELECT `id`, `date`, `amount`, `paymentMethod`, `category`, `place`, `description`,
+                `synced`, strftime('%Y-%m-%d %H:%M:%f', `createdAt` / 1000.0, 'unixepoch', 'localtime'),
+                `reimbursementOfId`, `remoteId`, `editPending`
+            FROM `expenses`
+            """.trimIndent(),
+        )
+        db.execSQL("DROP TABLE `expenses`")
+        db.execSQL("ALTER TABLE `expenses_new` RENAME TO `expenses`")
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_expenses_reimbursementOfId` " +
+                "ON `expenses` (`reimbursementOfId`)",
+        )
+    }
+}

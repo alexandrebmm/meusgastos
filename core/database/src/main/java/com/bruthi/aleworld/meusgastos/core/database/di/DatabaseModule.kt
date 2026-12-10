@@ -16,6 +16,7 @@ import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_5_6
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_6_7
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_7_8
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_8_9
+import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_9_10
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.SheetMonthDao
 import com.bruthi.aleworld.meusgastos.core.database.insertDefaultCategories
@@ -44,6 +45,7 @@ object DatabaseModule {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
+                MIGRATION_9_10,
             )
             // Instalação nova: começa com as Áreas e Formas iniciais, até a primeira
             // sincronização.
