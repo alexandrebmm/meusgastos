@@ -53,6 +53,8 @@ internal object SampleExpenses {
             description = "",
             requiresReimbursement = false,
             reimbursementPerson = null,
+            // Ainda não enviado: aparece com a nuvem.
+            isPendingSync = true,
         ),
     )
 }

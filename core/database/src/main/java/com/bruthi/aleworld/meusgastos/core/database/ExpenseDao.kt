@@ -95,6 +95,13 @@ abstract class ExpenseDao {
     @Query("UPDATE expenses SET editPending = 0 WHERE id = :id")
     abstract suspend fun markEditSent(id: Long)
 
+    /** Quantos gastos (novos ou editados) ainda não foram enviados à planilha. */
+    @Query("SELECT COUNT(*) FROM expenses WHERE synced = 0 OR editPending = 1")
+    abstract fun observePendingCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM expenses WHERE synced = 0 OR editPending = 1")
+    abstract suspend fun countPending(): Int
+
     @Query("SELECT * FROM expenses WHERE synced = 0 ORDER BY id ASC")
     abstract suspend fun getPendingSync(): List<ExpenseEntity>
 

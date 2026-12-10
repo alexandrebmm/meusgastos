@@ -184,6 +184,29 @@ class ExpenseRepositoryImpl @Inject constructor(
         workManager.getWorkInfosForUniqueWorkFlow(SheetsSyncWorker.WORK_NAME)
             .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
 
+    override val syncStatus: Flow<SyncStatus> = combine(
+        dao.observePendingCount(),
+        workManager.getWorkInfosForUniqueWorkFlow(SheetsSyncWorker.WORK_NAME),
+    ) { pendingCount, infos ->
+        val state = when {
+            infos.any { it.state == WorkInfo.State.RUNNING } -> SyncState.RUNNING
+            infos.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED } ->
+                SyncState.WAITING
+            infos.lastOrNull()?.state == WorkInfo.State.FAILED -> SyncState.FAILED
+            else -> SyncState.IDLE
+        }
+        SyncStatus(
+            pendingCount = pendingCount,
+            state = state,
+            errorMessage = if (state == SyncState.FAILED) {
+                infos.lastOrNull()?.outputData?.getString(SheetsSyncWorker.KEY_ERROR)
+                    ?: UNEXPECTED_ERROR_MESSAGE
+            } else {
+                null
+            },
+        )
+    }
+
     override fun observeExpenses(month: YearMonth): Flow<List<Expense>> =
         combine(
             dao.observeBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay()),

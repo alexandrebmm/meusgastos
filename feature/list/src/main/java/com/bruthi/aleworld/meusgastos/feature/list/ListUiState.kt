@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.list
 
+import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
@@ -18,6 +19,8 @@ data class ListUiState(
     val expenses: List<Expense> = emptyList(),
     /** true enquanto a sincronização com a planilha está rodando. */
     val isSyncing: Boolean = false,
+    /** Gastos esperando envio e falhas da sincronização (aviso acima da lista). */
+    val syncStatus: SyncStatus = SyncStatus(),
     /** Filtro aplicado à lista. */
     val filter: ExpenseFilter = ExpenseFilter(),
     /** Rascunho do popup de filtro; null com o popup fechado. */

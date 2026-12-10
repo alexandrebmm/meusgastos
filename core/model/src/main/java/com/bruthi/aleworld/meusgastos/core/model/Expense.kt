@@ -13,4 +13,9 @@ data class Expense(
     val description: String,
     val requiresReimbursement: Boolean,
     val reimbursementPerson: String?,
+    /**
+     * true enquanto o gasto (ou a edição dele) ainda não foi enviado à planilha. Só vale
+     * para os gastos lidos do celular; um gasto novo ainda nem foi gravado.
+     */
+    val isPendingSync: Boolean = false,
 )

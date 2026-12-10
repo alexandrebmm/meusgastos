@@ -166,6 +166,14 @@ internal fun ListContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
+            if (uiState.syncStatus.needsAttention) {
+                SyncStatusBanner(
+                    status = uiState.syncStatus,
+                    onRetryClick = onSyncClick,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+
             if (uiState.visibleExpenses.isEmpty()) {
                 Box(
                     contentAlignment = Alignment.Center,

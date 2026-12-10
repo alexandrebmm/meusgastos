@@ -28,12 +28,18 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.RemoteExpenseEdit
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.HTML_RESPONSE_MESSAGE
+import com.bruthi.aleworld.meusgastos.core.data.repository.NO_CONNECTION_MESSAGE
+import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.data.repository.UNEXPECTED_ERROR_MESSAGE
 import com.bruthi.aleworld.meusgastos.core.data.repository.toCategoryEntities
 import com.bruthi.aleworld.meusgastos.core.data.repository.toPaymentMethodEntities
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSheetRow
 import com.bruthi.aleworld.meusgastos.core.data.repository.toSyncedEntityOrNull
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -75,43 +81,50 @@ class SheetsSyncWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        if (!appsScriptConfig.isConfigured) return Result.success()
+        if (!appsScriptConfig.isConfigured) {
+            return failIfPending("Informe a URL do Apps Script nas Configurações.")
+        }
 
         return try {
             val token = credentialsRepository.currentPassword()
-            if (token.isEmpty()) return Result.success()
+            if (token.isEmpty()) return failIfPending("Configure a senha da planilha nas Configurações.")
             when (pushPending(token)) {
                 StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.UNAUTHORIZED -> return unauthorized()
                 StepResult.ERROR -> return retryOrFail()
             }
             when (pushEdits(token)) {
                 StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.UNAUTHORIZED -> return unauthorized()
                 StepResult.ERROR -> return retryOrFail()
             }
             when (pullCategories(token)) {
                 StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.UNAUTHORIZED -> return unauthorized()
                 StepResult.ERROR -> return retryOrFail()
             }
             when (pullPaymentMethods(token)) {
                 StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return Result.failure()
+                StepResult.UNAUTHORIZED -> return unauthorized()
                 StepResult.ERROR -> return retryOrFail()
             }
             when (pullFromSheet(requestedMonth(), token)) {
                 StepResult.OK -> Result.success()
-                StepResult.UNAUTHORIZED -> Result.failure()
+                StepResult.UNAUTHORIZED -> unauthorized()
                 StepResult.ERROR -> retryOrFail()
             }
         } catch (e: AppsScriptHtmlResponseException) {
             // Página em vez de dados (implantação sem acesso público, URL errada...): tentar
             // de novo não resolve, então a sincronização para até o usuário corrigir.
             Log.e(TAG, "A planilha respondeu com HTML em vez de JSON", e)
-            Result.failure()
+            failure(HTML_RESPONSE_MESSAGE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.e(TAG, "Falha de rede na sincronização", e)
+            retryOrFail(NO_CONNECTION_MESSAGE)
         } catch (e: Exception) {
-            Log.e("ALEXANDRE", "ERRO: ${e.message}")
+            Log.e(TAG, "Erro na sincronização", e)
             retryOrFail()
         }
     }
@@ -265,8 +278,26 @@ class SheetsSyncWorker @AssistedInject constructor(
         return rows
     }
 
-    private fun retryOrFail(): Result =
-        if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+    /**
+     * Tenta de novo mais tarde; depois de [MAX_ATTEMPTS] tentativas, falha de vez com
+     * [message] (exibida no aviso da tela "Listar").
+     */
+    private fun retryOrFail(message: String = UNEXPECTED_ERROR_MESSAGE): Result =
+        if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else failure(message)
+
+    /** Falha de vez, guardando [message] para o aviso da tela "Listar" ([KEY_ERROR]). */
+    private fun failure(message: String): Result = Result.failure(workDataOf(KEY_ERROR to message))
+
+    /** A planilha recusou a senha: tentar de novo com a mesma senha não adianta. */
+    private fun unauthorized(): Result =
+        failure("A senha salva no app não confere com a da planilha. Atualize-a nas Configurações.")
+
+    /**
+     * Sem URL ou sem senha não há como sincronizar. Só é uma falha (com aviso) se houver
+     * gastos esperando envio; senão, não há nada a fazer.
+     */
+    private suspend fun failIfPending(message: String): Result =
+        if (dao.countPending() > 0) failure(message) else Result.success()
 
     /** Mês pedido em [KEY_MONTH] (yyyy-MM); se ausente ou inválido, o mês atual. */
     private fun requestedMonth(): YearMonth =
@@ -280,6 +311,9 @@ class SheetsSyncWorker @AssistedInject constructor(
     companion object {
         const val WORK_NAME = "sheets_sync"
         const val KEY_MONTH = "month"
+
+        /** Motivo da falha, no resultado do trabalho (ver [SyncStatus]). */
+        const val KEY_ERROR = "error"
         private const val MAX_ATTEMPTS = 5
         private const val TAG = "SheetsSyncWorker"
 

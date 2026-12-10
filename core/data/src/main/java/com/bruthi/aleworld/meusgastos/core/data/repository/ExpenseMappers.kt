@@ -47,6 +47,7 @@ fun ExpenseEntity.toDomain(
     description = description,
     requiresReimbursement = false,
     reimbursementPerson = null,
+    isPendingSync = !synced || editPending,
 )
 
 /**

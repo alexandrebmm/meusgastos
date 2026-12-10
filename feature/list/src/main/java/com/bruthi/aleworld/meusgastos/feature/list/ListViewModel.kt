@@ -7,6 +7,7 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
+import com.bruthi.aleworld.meusgastos.core.data.repository.SyncState
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
@@ -91,15 +92,16 @@ class ListViewModel @Inject constructor(
         selectedMonth,
         monthsWithExpenses,
         selectedMonth.flatMapLatest { expenseRepository.observeExpenses(it) },
-        expenseRepository.isSyncing,
+        expenseRepository.syncStatus,
         screenState,
-    ) { month, months, expenses, syncing, (dialogs, hideAmounts, categories, paymentMethods) ->
+    ) { month, months, expenses, syncStatus, (dialogs, hideAmounts, categories, paymentMethods) ->
         val (appliedFilter, dialog, detailState) = dialogs
         ListUiState(
             selectedMonth = month,
             months = months,
             expenses = expenses,
-            isSyncing = syncing,
+            isSyncing = syncStatus.state == SyncState.RUNNING,
+            syncStatus = syncStatus,
             filter = appliedFilter,
             filterDialog = dialog,
             detail = detailState,

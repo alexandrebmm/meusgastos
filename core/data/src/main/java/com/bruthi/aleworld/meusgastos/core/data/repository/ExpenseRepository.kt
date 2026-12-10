@@ -49,6 +49,12 @@ interface ExpenseRepository {
      */
     val isSyncing: Flow<Boolean>
 
+    /**
+     * Gastos ainda não enviados e situação da sincronização (rodando, esperando internet ou
+     * com falha, e o motivo), para o aviso da tela "Listar".
+     */
+    val syncStatus: Flow<SyncStatus>
+
     /** Meses com pelo menos um gasto no celular, do mais recente para o mais antigo. */
     fun observeMonthsWithExpenses(): Flow<List<YearMonth>>
 

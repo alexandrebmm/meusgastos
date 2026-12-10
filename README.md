@@ -39,6 +39,10 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   (dia, Forma, Área, Local, Descrição e Valor).
 - Ressarcimentos ficam sempre logo abaixo do gasto original, com fundo diferente.
 - Barra superior: sincronizar, mostrar/ocultar valores (olho) e filtrar.
+- Gastos (ou edições) ainda não enviados à planilha aparecem com uma nuvem com seta. Com
+  algum pendente, ou se a última sincronização falhou, um aviso acima da lista mostra
+  quantos são, o que está acontecendo (enviando, esperando a internet ou o motivo da falha,
+  ex.: senha errada, URL não configurada) e o botão "Tentar agora".
 - Filtro por Forma e/ou Área (várias opções) e "Ver ressarcimentos pendentes" (só os
   ressarcimentos ainda sem Valor ou sem Forma, cada um com o gasto logo acima).
 - Rodapé com o total do mês e, com filtro, a soma filtrada e o percentual do total.

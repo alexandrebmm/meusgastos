@@ -46,6 +46,9 @@ import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewP
  *
  * Com [hideAmount] ("Ocultar valores"), o preço aparece como "€ •,••".
  *
+ * Um gasto (ou edição) ainda não enviado à planilha ([Expense.isPendingSync]) mostra uma
+ * nuvem com seta antes do dia.
+ *
  * Linhas de ressarcimento têm um fundo levemente diferente (cor secundária suave do tema),
  * para se distinguirem dos gastos comuns.
  */
@@ -71,6 +74,14 @@ internal fun ExpenseRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                if (expense.isPendingSync) {
+                    Icon(
+                        imageVector = ExpenseIcons.CloudUpload,
+                        contentDescription = "Aguardando envio à planilha",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
                 Text(
                     text = expense.date.toDayLabel(),
                     style = MaterialTheme.typography.titleSmall,
