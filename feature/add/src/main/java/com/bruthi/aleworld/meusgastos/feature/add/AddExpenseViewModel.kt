@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -28,6 +30,7 @@ class AddExpenseViewModel @Inject constructor(
     private val repository: ExpenseRepository,
     categoryRepository: CategoryRepository,
     paymentMethodRepository: PaymentMethodRepository,
+    placeSuggestionRepository: PlaceSuggestionRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddExpenseUiState())
@@ -66,6 +69,11 @@ class AddExpenseViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
+
+        // Locais já usados, para as sugestões do campo Local.
+        placeSuggestionRepository.observePlaceSuggestions()
+            .onEach { suggestions -> _uiState.update { it.copy(placeSuggestions = suggestions) } }
+            .launchIn(viewModelScope)
     }
 
     fun onDateChanged(date: LocalDate) {
@@ -95,7 +103,28 @@ class AddExpenseViewModel @Inject constructor(
     }
 
     fun onPlaceChanged(place: String) {
-        _uiState.update { it.copy(place = place) }
+        _uiState.update { it.copy(place = place, showPlaceSuggestions = true) }
+    }
+
+    /**
+     * Sugestão de Local escolhida: preenche o Local e troca a Área e a Forma pelas que
+     * costumam ser usadas com ele (as que a sugestão não tiver ficam como estão).
+     */
+    fun onPlaceSuggestionSelected(suggestion: PlaceSuggestion) {
+        _uiState.update { state ->
+            state.copy(
+                place = suggestion.place,
+                showPlaceSuggestions = false,
+                category = suggestion.category
+                    ?.let { suggested -> state.categories.firstOrNull { it.name == suggested.name } }
+                    ?: state.category,
+                categoryError = null,
+                paymentMethod = suggestion.paymentMethod
+                    ?.let { suggested -> state.paymentMethods.firstOrNull { it.name == suggested.name } }
+                    ?: state.paymentMethod,
+                paymentMethodError = null,
+            ).withReimbursementVisibility()
+        }
     }
 
     fun onDescriptionChanged(description: String) {
@@ -146,6 +175,7 @@ class AddExpenseViewModel @Inject constructor(
                     categories = it.categories,
                     paymentMethods = it.paymentMethods,
                     paymentMethod = it.paymentMethod ?: it.paymentMethods.firstOrNull(),
+                    placeSuggestions = it.placeSuggestions,
                 ).withReimbursementVisibility()
             }
             _events.send(AddExpenseEvent.Saved)

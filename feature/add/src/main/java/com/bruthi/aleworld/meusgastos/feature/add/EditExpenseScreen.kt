@@ -26,6 +26,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.EditExpenseUiStatePreviewParameterProvider
 import java.time.LocalDate
@@ -69,6 +70,7 @@ fun EditExpenseScreen(
         onPaymentMethodChanged = viewModel::onPaymentMethodChanged,
         onCategoryChanged = viewModel::onCategoryChanged,
         onPlaceChanged = viewModel::onPlaceChanged,
+        onPlaceSuggestionSelected = viewModel::onPlaceSuggestionSelected,
         onDescriptionChanged = viewModel::onDescriptionChanged,
         onSaveClicked = viewModel::onSaveClicked,
         onMessageShown = viewModel::onMessageShown,
@@ -89,6 +91,7 @@ internal fun EditExpenseContent(
     onPaymentMethodChanged: (PaymentMethod) -> Unit,
     onCategoryChanged: (ExpenseCategory) -> Unit,
     onPlaceChanged: (String) -> Unit,
+    onPlaceSuggestionSelected: (PlaceSuggestion) -> Unit,
     onDescriptionChanged: (String) -> Unit,
     onSaveClicked: () -> Unit,
     onMessageShown: () -> Unit,
@@ -135,6 +138,7 @@ internal fun EditExpenseContent(
             onReimbursementPersonChanged = {},
             onCategoryChanged = onCategoryChanged,
             onPlaceChanged = onPlaceChanged,
+            onPlaceSuggestionSelected = onPlaceSuggestionSelected,
             onDescriptionChanged = onDescriptionChanged,
             onSaveClicked = onSaveClicked,
             title = "Editar despesa",
@@ -163,6 +167,7 @@ private fun EditExpenseContentPreview(
             onPaymentMethodChanged = {},
             onCategoryChanged = {},
             onPlaceChanged = {},
+            onPlaceSuggestionSelected = {},
             onDescriptionChanged = {},
             onSaveClicked = {},
             onMessageShown = {},

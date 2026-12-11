@@ -5,6 +5,7 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.EditExpenseResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,7 @@ import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.PlaceSuggestion
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -83,6 +85,21 @@ class AddExpenseViewModelTest {
             ConfigListChangeResult.Success
     }
 
+
+    private class FakePlaceSuggestionRepository(
+        private val suggestions: List<PlaceSuggestion> = emptyList(),
+    ) : PlaceSuggestionRepository {
+        override fun observePlaceSuggestions(): Flow<List<PlaceSuggestion>> = flowOf(suggestions)
+    }
+
+    private val pingoDoce = PlaceSuggestion(
+        place = "Pingo Doce",
+        category = DefaultCategories.FOOD,
+        paymentMethod = DefaultPaymentMethods.REVOLUT,
+        useCount = 5,
+        lastUsed = LocalDate.of(2026, 12, 1),
+    )
+
     private val repository = FakeExpenseRepository()
     private lateinit var viewModel: AddExpenseViewModel
 
@@ -93,6 +110,7 @@ class AddExpenseViewModelTest {
             repository,
             FakeCategoryRepository(),
             FakePaymentMethodRepository(),
+            FakePlaceSuggestionRepository(listOf(pingoDoce)),
         )
     }
 
@@ -185,6 +203,49 @@ class AddExpenseViewModelTest {
         assertEquals(null, state.category)
         assertEquals("", state.place)
         assertEquals("", state.description)
+    }
+
+    @Test
+    fun `typing the place shows the matching suggestions`() {
+        assertTrue(viewModel.uiState.value.matchingPlaceSuggestions.isEmpty())
+
+        viewModel.onPlaceChanged("pin")
+
+        assertEquals(listOf(pingoDoce), viewModel.uiState.value.matchingPlaceSuggestions)
+    }
+
+    @Test
+    fun `choosing a suggestion fills place, area and payment method and hides the list`() {
+        viewModel.onCategoryChanged(DefaultCategories.LEISURE)
+        viewModel.onPlaceChanged("pin")
+
+        viewModel.onPlaceSuggestionSelected(pingoDoce)
+
+        val state = viewModel.uiState.value
+        assertEquals("Pingo Doce", state.place)
+        assertEquals(DefaultCategories.FOOD, state.category)
+        assertEquals(DefaultPaymentMethods.REVOLUT, state.paymentMethod)
+        assertTrue(state.matchingPlaceSuggestions.isEmpty())
+    }
+
+    @Test
+    fun `suggestion without area or payment method keeps the current ones`() {
+        viewModel.onCategoryChanged(DefaultCategories.LEISURE)
+        viewModel.onPaymentMethodChanged(DefaultPaymentMethods.COVERFLEX)
+
+        viewModel.onPlaceSuggestionSelected(pingoDoce.copy(category = null, paymentMethod = null))
+
+        assertEquals(DefaultCategories.LEISURE, viewModel.uiState.value.category)
+        assertEquals(DefaultPaymentMethods.COVERFLEX, viewModel.uiState.value.paymentMethod)
+    }
+
+    @Test
+    fun `suggestion with a payment method that hides reimbursement clears the reimbursement field`() {
+        viewModel.onRequiresReimbursementChanged(true)
+
+        viewModel.onPlaceSuggestionSelected(pingoDoce.copy(paymentMethod = DefaultPaymentMethods.THIAGO))
+
+        assertFalse(viewModel.uiState.value.requiresReimbursement)
     }
 
     private fun fillValidForm() {

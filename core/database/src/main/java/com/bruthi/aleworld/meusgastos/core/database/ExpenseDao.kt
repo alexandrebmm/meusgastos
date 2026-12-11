@@ -56,6 +56,18 @@ abstract class ExpenseDao {
     )
     abstract fun observeMonthlyAmounts(): Flow<List<MonthlyAmountRow>>
 
+    /**
+     * Local, Área, Forma e data dos gastos com Local preenchido, do mais recente para o mais
+     * antigo, para as sugestões de Local. As linhas de ressarcimento ligadas a um gasto ficam
+     * de fora (as outras são filtradas pelo Local, no Kotlin).
+     */
+    @Query(
+        "SELECT place, category, paymentMethod, date FROM expenses " +
+            "WHERE reimbursementOfId IS NULL AND TRIM(place) <> '' " +
+            "ORDER BY date DESC, id DESC",
+    )
+    abstract fun observePlaceUsages(): Flow<List<PlaceUsageRow>>
+
     @Query("SELECT * FROM expenses WHERE id = :id")
     abstract suspend fun getById(id: Long): ExpenseEntity?
 

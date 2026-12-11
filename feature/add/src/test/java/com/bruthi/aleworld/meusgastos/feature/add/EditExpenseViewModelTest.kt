@@ -5,6 +5,7 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.ConfigListChangeResul
 import com.bruthi.aleworld.meusgastos.core.data.repository.EditExpenseResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
@@ -12,6 +13,7 @@ import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.PlaceSuggestion
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -86,6 +88,13 @@ class EditExpenseViewModelTest {
             ConfigListChangeResult.Success
     }
 
+
+    private class FakePlaceSuggestionRepository(
+        private val suggestions: List<PlaceSuggestion> = emptyList(),
+    ) : PlaceSuggestionRepository {
+        override fun observePlaceSuggestions(): Flow<List<PlaceSuggestion>> = flowOf(suggestions)
+    }
+
     private val stored = Expense(
         id = 7L,
         date = LocalDate.of(2026, 11, 20),
@@ -109,6 +118,17 @@ class EditExpenseViewModelTest {
             repository,
             FakeCategoryRepository(),
             FakePaymentMethodRepository(),
+            FakePlaceSuggestionRepository(
+                listOf(
+                    PlaceSuggestion(
+                        place = "Pingo Doce",
+                        category = DefaultCategories.FOOD,
+                        paymentMethod = DefaultPaymentMethods.REVOLUT,
+                        useCount = 3,
+                        lastUsed = LocalDate.of(2026, 11, 20),
+                    ),
+                ),
+            ),
         )
     }
 
@@ -171,5 +191,19 @@ class EditExpenseViewModelTest {
         viewModel.onSaveClicked()
 
         assertEquals("Sem identificação", viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `opening an expense does not show place suggestions until the place is typed`() {
+        viewModel.start(7L)
+
+        assertTrue(viewModel.uiState.value.form.matchingPlaceSuggestions.isEmpty())
+
+        viewModel.onPlaceChanged("Pingo")
+
+        assertEquals(
+            listOf("Pingo Doce"),
+            viewModel.uiState.value.form.matchingPlaceSuggestions.map { it.place },
+        )
     }
 }

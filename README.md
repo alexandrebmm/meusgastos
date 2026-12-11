@@ -25,6 +25,11 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   Lazer, Outro, Moradia e Transporte (as que existirem na lista) e "Ver mais" mostra as
   outras; uma Área escolhida fora dessas continua visível. Escolher a Área leva o cursor
   direto para o Local.
+- Ao digitar o Local, aparecem os Locais já usados (sem diferenciar maiúsculas nem
+  acentos; os que começam com o texto primeiro, depois os mais usados). Cada sugestão
+  mostra a Área e a Forma mais usadas com aquele Local, e escolhê-la preenche as duas
+  (ex.: "Pingo Doce" → Alimentação e ActivoBank) e leva o cursor para a Descrição. Vale
+  também na edição de um gasto.
 - "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
   (Local "ressarcimento <nome>", Descrição com o Local do gasto). O campo some quando a
   Forma escolhida está marcada como "Esconde ressarcimento".
@@ -127,7 +132,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | Módulo | Conteúdo |
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
-| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `ThemeMode`, `Credentials`) |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas e abas de mês da planilha, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore) |
@@ -170,6 +175,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha), `feature/add`, `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local), `feature/add`, `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês) e `feature/settings`
 (regras de senha e configuração inicial).

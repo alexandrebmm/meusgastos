@@ -6,9 +6,11 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.EditExpenseResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.PlaceSuggestion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -37,6 +39,7 @@ class EditExpenseViewModel @Inject constructor(
     private val repository: ExpenseRepository,
     categoryRepository: CategoryRepository,
     paymentMethodRepository: PaymentMethodRepository,
+    placeSuggestionRepository: PlaceSuggestionRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EditExpenseUiState())
@@ -77,6 +80,10 @@ class EditExpenseViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
+
+        placeSuggestionRepository.observePlaceSuggestions()
+            .onEach { suggestions -> updateForm { it.copy(placeSuggestions = suggestions) } }
+            .launchIn(viewModelScope)
     }
 
     /** Carrega o gasto [id] e preenche os campos. Chamado sempre que a tela abre. */
@@ -87,6 +94,7 @@ class EditExpenseViewModel @Inject constructor(
                 form = AddExpenseUiState(
                     categories = state.form.categories,
                     paymentMethods = state.form.paymentMethods,
+                    placeSuggestions = state.form.placeSuggestions,
                 ),
             )
         }
@@ -138,7 +146,25 @@ class EditExpenseViewModel @Inject constructor(
     }
 
     fun onPlaceChanged(place: String) {
-        updateForm { it.copy(place = place) }
+        updateForm { it.copy(place = place, showPlaceSuggestions = true) }
+    }
+
+    /** Como na tela de adicionar: preenche o Local e usa a Área e a Forma da sugestão. */
+    fun onPlaceSuggestionSelected(suggestion: PlaceSuggestion) {
+        updateForm { form ->
+            form.copy(
+                place = suggestion.place,
+                showPlaceSuggestions = false,
+                category = suggestion.category
+                    ?.let { suggested -> form.categories.firstOrNull { it.name == suggested.name } }
+                    ?: form.category,
+                categoryError = null,
+                paymentMethod = suggestion.paymentMethod
+                    ?.let { suggested -> form.paymentMethods.firstOrNull { it.name == suggested.name } }
+                    ?: form.paymentMethod,
+                paymentMethodError = null,
+            )
+        }
     }
 
     fun onDescriptionChanged(description: String) {

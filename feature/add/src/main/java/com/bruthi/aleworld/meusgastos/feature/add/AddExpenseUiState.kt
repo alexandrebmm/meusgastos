@@ -2,7 +2,9 @@ package com.bruthi.aleworld.meusgastos.feature.add
 
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.model.PlaceSuggestion
 import java.math.BigDecimal
+import java.text.Normalizer
 import java.time.LocalDate
 
 data class AddExpenseUiState(
@@ -20,6 +22,13 @@ data class AddExpenseUiState(
     /** Opções do campo Área: as Áreas do usuário (Configurações), na ordem da planilha. */
     val categories: List<ExpenseCategory> = emptyList(),
     val place: String = "",
+    /** Todos os Locais já usados (ver [matchingPlaceSuggestions]). */
+    val placeSuggestions: List<PlaceSuggestion> = emptyList(),
+    /**
+     * true depois que o usuário digita no Local; false ao escolher uma sugestão (até ele
+     * digitar de novo) e ao abrir um gasto para editar.
+     */
+    val showPlaceSuggestions: Boolean = false,
     val description: String = "",
     val amountError: String? = null,
     val paymentMethodError: String? = null,
@@ -79,6 +88,45 @@ val AddExpenseUiState.orderedCategories: List<ExpenseCategory>
         val shortcuts = shortcutCategories
         return shortcuts + categories.filterNot { it in shortcuts }
     }
+
+/** Máximo de sugestões de Local exibidas de uma vez. */
+const val MAX_PLACE_SUGGESTIONS = 4
+
+/**
+ * Sugestões para o texto digitado no Local: os Locais que começam com ele primeiro, depois
+ * os que só o contêm, cada grupo na ordem de [AddExpenseUiState.placeSuggestions] (mais
+ * usados primeiro). Não diferencia maiúsculas nem acentos ("pingo" acha "Pingo Doce",
+ * "acougue" acha "Açougue"). Vazio com o Local vazio, com [AddExpenseUiState.showPlaceSuggestions]
+ * false ou quando a única sugestão é exatamente o que já está preenchido (Local, Área e
+ * Forma iguais).
+ */
+val AddExpenseUiState.matchingPlaceSuggestions: List<PlaceSuggestion>
+    get() {
+        if (!showPlaceSuggestions) return emptyList()
+        val query = place.normalizedForSearch()
+        if (query.isEmpty()) return emptyList()
+
+        val startsWith = placeSuggestions.filter { it.place.normalizedForSearch().startsWith(query) }
+        val contains = placeSuggestions.filter {
+            it !in startsWith && it.place.normalizedForSearch().contains(query)
+        }
+        val matches = (startsWith + contains).take(MAX_PLACE_SUGGESTIONS)
+
+        val alreadyFilled = matches.singleOrNull()?.let { suggestion ->
+            suggestion.place.normalizedForSearch() == query &&
+                (suggestion.category?.let { it.name == category?.name } ?: true) &&
+                (suggestion.paymentMethod?.let { it.name == paymentMethod?.name } ?: true)
+        } == true
+        return if (alreadyFilled) emptyList() else matches
+    }
+
+/** Sem acentos, em minúsculas e sem espaços nas pontas, para comparar na busca. */
+private fun String.normalizedForSearch(): String =
+    Normalizer.normalize(trim(), Normalizer.Form.NFD)
+        .replace(DIACRITICS, "")
+        .lowercase()
+
+private val DIACRITICS = Regex("\\p{Mn}+")
 
 sealed interface AddExpenseEvent {
     data object Saved : AddExpenseEvent
