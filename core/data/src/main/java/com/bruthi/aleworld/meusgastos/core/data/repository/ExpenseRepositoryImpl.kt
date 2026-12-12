@@ -11,6 +11,7 @@ import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
@@ -75,7 +76,9 @@ class ExpenseRepositoryImpl @Inject constructor(
     ): SettleReimbursementResult = withContext(ioDispatcher) {
         val entity = dao.getById(expenseId)
             ?: return@withContext SettleReimbursementResult.Failure("Gasto não encontrado no celular.")
-        val amountText = amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
+        // Ressarcimento é sempre negativo (dinheiro que volta), no celular e na planilha:
+        // 3,00 vira -3,00.
+        val amountText = amount.abs().negate().setScale(2, RoundingMode.HALF_UP).toPlainString()
         val today = LocalDate.now()
 
         if (entity.synced) {
@@ -171,10 +174,13 @@ class ExpenseRepositoryImpl @Inject constructor(
                     "sincronização do mês (com internet) e tente de novo.",
             )
         }
+        // Linha de ressarcimento: o valor continua negativo, mesmo editado como positivo.
+        val isReimbursement = entity.reimbursementOfId != null || isReimbursementPlace(expense.place)
+        val amount = expense.amount?.let { if (isReimbursement) it.abs().negate() else it }
         dao.updateEdited(
             id = entity.id,
             date = expense.date,
-            amount = expense.amount?.setScale(2, RoundingMode.HALF_UP)?.toPlainString(),
+            amount = amount?.setScale(2, RoundingMode.HALF_UP)?.toPlainString(),
             paymentMethod = expense.paymentMethod?.name,
             category = expense.category.name,
             place = expense.place,

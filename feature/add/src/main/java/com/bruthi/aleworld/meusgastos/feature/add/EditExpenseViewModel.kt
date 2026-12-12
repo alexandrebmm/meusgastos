@@ -111,7 +111,9 @@ class EditExpenseViewModel @Inject constructor(
                     month = YearMonth.from(expense.date),
                     form = form.copy(
                         date = expense.date,
-                        amountText = expense.amount?.toAmountText().orEmpty(),
+                        // Ressarcimento é gravado negativo; o campo mostra o valor sem o sinal
+                        // (ao salvar, o repositório põe o sinal de volta).
+                        amountText = expense.amount?.abs()?.toAmountText().orEmpty(),
                         paymentMethod = expense.paymentMethod?.let { method ->
                             form.paymentMethods.firstOrNull { it.name.equals(method.name, ignoreCase = true) }
                                 ?: method

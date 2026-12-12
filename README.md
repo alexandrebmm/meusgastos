@@ -64,7 +64,9 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Tocar num gasto abre os detalhes. Num ressarcimento sem valor, dá para informar Valor e
   Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, a
   Forma só pode ser uma das marcadas como "Aceita ressarcimento", e a data passa a ser a de hoje (no
-  celular e na planilha).
+  celular e na planilha). O valor do ressarcimento é **sempre gravado negativo** (é dinheiro
+  que volta): digitado 3,00, vai para a planilha e para o celular como -3,00, e desconta do
+  total do mês e da Área. Editar um ressarcimento mantém o sinal negativo.
 - Nos detalhes de um gasto com valor, **Editar** abre a tela "Editar despesa" (o mesmo
   formulário de Adicionar, já preenchido). A Data só pode mudar dentro do mesmo mês. A
   edição vale no celular na hora; se o gasto já estava na planilha, ela vai para lá na

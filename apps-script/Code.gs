@@ -233,7 +233,7 @@ function doPost(e) {
       // fica com a célula vazia, e não € 0,00.
       var values = row.slice(0, 6);
       var amount = parseAmount(values[1]);
-      values[1] = amount === null ? '' : amount;
+      values[1] = amount === null ? '' : signedAmountForPlace(values[4], amount);
       var id = nextRowId(spreadsheet);
       // G (Companhia) fica vazia; H recebe o ID.
       values.push('', id);
@@ -401,7 +401,7 @@ function updateExpenses(edits) {
     var values = (edit.row || []).slice(0, 6);
     while (values.length < 6) values.push('');
     var amount = parseAmount(values[1]);
-    values[1] = amount === null ? '' : amount;
+    values[1] = amount === null ? '' : signedAmountForPlace(values[4], amount);
     location.sheet.getRange(location.row, 1, 1, 6).setValues([values]);
     location.sheet.getRange(location.row, 2).setNumberFormat(EURO_FORMAT);
     updated++;
@@ -647,6 +647,8 @@ function settleReimbursement(data) {
   var month = String(data.month || '').trim().toLowerCase();
   var newDate = String(data.newDate || '').trim();
   var amount = parseAmount(data.amount);
+  // Ressarcimento entra sempre negativo (é dinheiro que volta): 3,00 ou -3,00 viram -3,00.
+  if (amount !== null) amount = -Math.abs(amount);
   var paymentMethod = String(data.paymentMethod || '').trim();
   if (!month || !newDate || amount === null || !paymentMethod) {
     return jsonResponse({
@@ -1335,6 +1337,22 @@ function parseDate(value) {
 }
 
 /** Aceita número ou texto como "12,34", "1.234,56" ou "€ 12,34". */
+/** Começo do Local de uma linha de ressarcimento (ex.: "ressarcimento Thiago"). */
+var REIMBURSEMENT_PLACE_PREFIX = 'ressarcimento';
+
+/** true se [place] é o Local de uma linha de ressarcimento, com maiúscula ou não. */
+function isReimbursementPlace(place) {
+  return String(place || '').trim().toLowerCase().indexOf(REIMBURSEMENT_PLACE_PREFIX) === 0;
+}
+
+/**
+ * Valor a gravar na coluna Preço: numa linha de ressarcimento, sempre negativo (é dinheiro
+ * que volta: 3,00 vira -3,00); nas outras, como veio.
+ */
+function signedAmountForPlace(place, amount) {
+  return isReimbursementPlace(place) ? -Math.abs(amount) : amount;
+}
+
 function parseAmount(value) {
   if (typeof value === 'number') return value;
   // Vazio vira null: no doPost a célula fica vazia e no doGet o app recebe amount = null.

@@ -137,6 +137,9 @@ letra branca, negrito):
   `Configurações!F2:F`).
 - I (`Aceita ressarcimento`): só as Formas marcadas aparecem ao marcar um ressarcimento
   como **Ressarcido**.
+- Valor de ressarcimento: o script grava sempre negativo o Preço de uma linha cujo Local
+  começa com "ressarcimento" (3,00 vira -3,00), ao inserir, ao editar e ao marcar como
+  ressarcido. Assim o total da aba (B1) já desconta o que voltou.
 - J (`Esconde ressarcimento`): com uma Forma marcada, a tela Adicionar esconde "Requer
   ressarcimento?" (ex.: a Forma de quem já vai pagar o gasto).
 - A primeira Forma da lista é a Forma inicial da tela Adicionar.
