@@ -30,9 +30,9 @@ import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.addExp
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.editExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.recurringExpenseFormEntry
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.recurringExpensesEntry
-import com.bruthi.aleworld.meusgastos.feature.details.navigation.MonthSummaryKey
-import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
-import com.bruthi.aleworld.meusgastos.feature.details.navigation.monthSummaryEntry
+import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.MonthSummaryKey
+import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.detailsEntry
+import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.monthSummaryEntry
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate

@@ -8,7 +8,6 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRep
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.MonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.DataStoreUserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepositoryImpl
@@ -17,7 +16,6 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCategoryRepositor
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomMonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.RoomReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider
 import dagger.Binds
 import dagger.Module
@@ -60,9 +58,6 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindBudgetRepository(impl: RoomBudgetRepository): BudgetRepository
-
-    @Binds
-    abstract fun bindReimbursementRepository(impl: RoomReimbursementRepository): ReimbursementRepository
 
     @Binds
     abstract fun bindBackupRepository(impl: RoomBackupRepository): BackupRepository

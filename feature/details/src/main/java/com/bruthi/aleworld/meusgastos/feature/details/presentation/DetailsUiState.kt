@@ -1,0 +1,31 @@
+package com.bruthi.aleworld.meusgastos.feature.details.presentation
+
+import com.bruthi.aleworld.meusgastos.core.model.MonthlyTotal
+import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
+import java.time.YearMonth
+
+/** Estado da tela "Detalhes". */
+data class DetailsUiState(
+    /**
+     * Total de cada mês, do mais recente para o mais antigo: os do celular e as abas da
+     * planilha que não estão no celular.
+     */
+    val monthlyTotals: List<MonthlyTotal> = emptyList(),
+    /** "Ocultar valores" (Configurações): valores exibidos como "€ •,••". */
+    val hideAmounts: Boolean = false,
+    /** Meses cujo total (célula B1) está sendo trazido da planilha. */
+    val syncingMonths: Set<YearMonth> = emptySet(),
+    /** Erro a exibir (snackbar); null sem erro. */
+    val message: String? = null,
+    /** Quem deve ressarcimentos pendentes (cartão "A receber"); vazio sem pendências. */
+    val pendingDebts: List<PersonDebt> = emptyList(),
+    /** Popup "Cobrar" (confirmar os valores antes de enviar); null fechado. */
+    val chargeDialog: ChargeDialogState? = null,
+    /** true até o Room responder, para não piscar o aviso de "nenhum gasto". */
+    val isLoading: Boolean = true,
+)
+
+sealed interface DetailsEvent {
+    /** Valores confirmados: abrir o WhatsApp com [message]. */
+    data class SendCharge(val message: String) : DetailsEvent
+}

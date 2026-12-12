@@ -36,6 +36,8 @@ kotlin {
 dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:data"))
+    // Camada data dos ressarcimentos por pessoa (DAO dos gastos).
+    implementation(project(":core:database"))
 
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
