@@ -35,8 +35,6 @@ dependencies {
     api(libs.kotlinx.coroutines.android)
     implementation(libs.work.runtime.ktx)
     implementation(libs.datastore.preferences)
-    // Arquivo de backup (JSON).
-    implementation(libs.gson)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

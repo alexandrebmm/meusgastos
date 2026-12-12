@@ -10,7 +10,7 @@ import androidx.navigation3.runtime.NavKey
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.DetailsKey
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.ListKey
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.SettingsKey
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.SettingsKey
 
 /**
  * Destinos da barra inferior, na ordem em que aparecem. Cada chave de navegação

@@ -35,17 +35,17 @@ import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.de
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.monthSummaryEntry
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.listEntry
-import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.BackupKey
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.BudgetsKey
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.CategoriesKey
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.PaymentMethodsKey
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.SettingsKey
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.backupEntry
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.budgetsEntry
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.categoriesEntry
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.paymentMethodsEntry
-import com.bruthi.aleworld.meusgastos.feature.settings.navigation.settingsEntry
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.CredentialsSetupGate
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.BackupKey
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.BudgetsKey
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.CategoriesKey
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.PaymentMethodsKey
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.SettingsKey
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.backupEntry
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.budgetsEntry
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.categoriesEntry
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.paymentMethodsEntry
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.settingsEntry
 import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinationPreviewParameterProvider
 
 /**

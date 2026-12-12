@@ -43,6 +43,8 @@ dependencies {
     // O backup (BackupContents) expõe as entidades do Room.
     implementation(project(":core:database"))
 
+    // Arquivo de backup (JSON).
+    implementation(libs.gson)
     // Seletor de arquivos do backup (exportar e importar).
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)

@@ -207,12 +207,12 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `CategoryBudget`, `BudgetProgress`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
-| `:core:data` | Camadas domain (interfaces dos repositórios, resultados e casos de uso compartilhados) e data (repositórios, mappers), `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), backup em JSON |
+| `:core:data` | Camadas domain (interfaces dos repositórios, resultados e casos de uso compartilhados) e data (repositórios, mappers), `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore) |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
 | `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário), sugestões de Local, gastos recorrentes (`RecurringExpensesWorker` diário e notificações) e detecção de gasto repetido |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Telas "Detalhes" (total de cada mês e "A receber": ressarcimentos por pessoa e cobrança) e "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) |
-| `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas", "Orçamentos" e "Backup") e popup de configuração inicial |
+| `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas", "Orçamentos" e "Backup"), popup de configuração inicial e o backup local em JSON (exportar e importar) |
 
 O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
 manualmente no editor do Apps Script. O `:feature:settings` também o empacota como asset,
@@ -262,7 +262,7 @@ Etapas da refatoração:
 2. `:feature:add` (inclui sugestões de Local e gastos recorrentes) — **feita**.
 3. `:feature:list` — **feita**. Não tem camada data própria: usa os repositórios do `:core:data`.
 4. `:feature:details` (inclui ressarcimentos por pessoa) — **feita**.
-5. `:feature:settings` (inclui backup).
+5. `:feature:settings` (inclui backup) — **feita**.
 6. `:app`.
 
 ## Convenções do código
@@ -294,6 +294,6 @@ Etapas da refatoração:
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos, arquivo de backup), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes), `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes), `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, ressarcimentos por pessoa, mensagem de cobrança) e `feature/settings`
-(regras de senha, configuração inicial e textos do backup).
+(regras de senha, configuração inicial, arquivo e textos do backup).
