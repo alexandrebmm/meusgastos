@@ -1,5 +1,8 @@
 package com.bruthi.aleworld.meusgastos.feature.details
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,6 +42,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.model.PersonDebt
 import com.bruthi.aleworld.meusgastos.core.ui.component.HideAmountsAction
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -59,11 +64,13 @@ fun DetailsScreen(
     viewModel: DetailsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     DetailsContent(
         uiState = uiState,
         onMonthClick = onMonthClick,
         onMonthSummaryClick = onMonthSummaryClick,
+        onChargeDebt = { debt -> context.sendDebtReminder(debt) },
         onSyncMonthClick = viewModel::onSyncMonthClick,
         onHideAmountsToggle = viewModel::onHideAmountsToggle,
         onMessageShown = viewModel::onMessageShown,
@@ -82,6 +89,7 @@ internal fun DetailsContent(
     uiState: DetailsUiState,
     onMonthClick: (YearMonth) -> Unit,
     onMonthSummaryClick: (YearMonth) -> Unit,
+    onChargeDebt: (PersonDebt) -> Unit,
     onSyncMonthClick: (YearMonth) -> Unit,
     onHideAmountsToggle: () -> Unit,
     onMessageShown: () -> Unit,
@@ -127,6 +135,16 @@ internal fun DetailsContent(
                     .fillMaxSize()
                     .padding(paddingValues),
             ) {
+                if (uiState.pendingDebts.isNotEmpty()) {
+                    item(key = "pending-debts") {
+                        PendingDebtsCard(
+                            debts = uiState.pendingDebts,
+                            hideAmounts = uiState.hideAmounts,
+                            onCharge = onChargeDebt,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
                 itemsIndexed(
                     items = uiState.monthlyTotals,
                     key = { _, monthlyTotal -> monthlyTotal.month.toString() },
@@ -226,6 +244,23 @@ internal fun MonthlyTotalRow(
     }
 }
 
+/**
+ * Abre o WhatsApp com a cobrança ([debtReminderMessage]) para o usuário escolher o contato.
+ * Sem WhatsApp, abre o "Compartilhar" do Android com o mesmo texto.
+ */
+private fun Context.sendDebtReminder(debt: PersonDebt) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, debtReminderMessage(debt))
+    try {
+        startActivity(Intent(send).setPackage(WHATSAPP_PACKAGE))
+    } catch (e: ActivityNotFoundException) {
+        startActivity(Intent.createChooser(send, "Enviar cobrança"))
+    }
+}
+
+private const val WHATSAPP_PACKAGE = "com.whatsapp"
+
 // region Preview
 
 @Preview(showBackground = true)
@@ -238,6 +273,7 @@ private fun DetailsContentPreview(
             uiState = uiState,
             onMonthClick = {},
             onMonthSummaryClick = {},
+            onChargeDebt = {},
             onSyncMonthClick = {},
             onHideAmountsToggle = {},
             onMessageShown = {},

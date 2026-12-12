@@ -10,6 +10,7 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepositor
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.ReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomBudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
@@ -17,6 +18,7 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.RoomMonthlyTotalRepos
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomRecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.RoomReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider
 import dagger.Binds
@@ -70,4 +72,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindBudgetRepository(impl: RoomBudgetRepository): BudgetRepository
+
+    @Binds
+    abstract fun bindReimbursementRepository(impl: RoomReimbursementRepository): ReimbursementRepository
 }

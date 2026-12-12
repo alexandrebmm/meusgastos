@@ -14,15 +14,21 @@ private val sampleTotals = listOf(
     MonthlyTotal(YearMonth.of(2025, 12), null, isOnDevice = false),
 )
 
-/** Com meses (um sincronizando), com os valores ocultos e sem nenhum mês. */
+/** Com meses (um sincronizando) e quem deve, com os valores ocultos e sem nenhum mês. */
 class DetailsUiStatePreviewParameterProvider : PreviewParameterProvider<DetailsUiState> {
     override val values: Sequence<DetailsUiState> = sequenceOf(
         DetailsUiState(
             monthlyTotals = sampleTotals,
             syncingMonths = setOf(YearMonth.of(2025, 12)),
+            pendingDebts = samplePendingDebts,
             isLoading = false,
         ),
-        DetailsUiState(monthlyTotals = sampleTotals, hideAmounts = true, isLoading = false),
+        DetailsUiState(
+            monthlyTotals = sampleTotals,
+            hideAmounts = true,
+            pendingDebts = samplePendingDebts,
+            isLoading = false,
+        ),
         DetailsUiState(isLoading = false),
     )
 }
