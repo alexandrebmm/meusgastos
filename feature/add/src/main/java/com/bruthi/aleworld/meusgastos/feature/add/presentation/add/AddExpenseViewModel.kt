@@ -15,8 +15,11 @@ import com.bruthi.aleworld.meusgastos.feature.add.domain.model.dueDate
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.FindDuplicateExpenseUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObservePlaceSuggestionsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveRecurringPrefillUseCase
+import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReadReceiptUseCase
+import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReceiptReadResult
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.TakeRecurringPrefillUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.component.toAmountText
+import com.bruthi.aleworld.meusgastos.feature.add.presentation.receipt.receiptReadMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -46,6 +49,7 @@ class AddExpenseViewModel @Inject constructor(
     private val takeRecurringPrefill: TakeRecurringPrefillUseCase,
     private val getBudgetProgress: GetBudgetProgressUseCase,
     private val observeHideAmounts: ObserveHideAmountsUseCase,
+    private val readReceipt: ReadReceiptUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddExpenseUiState())
@@ -121,6 +125,35 @@ class AddExpenseViewModel @Inject constructor(
                 description = recurring.description,
                 requiresReimbursement = false,
             ).withReimbursementVisibility()
+        }
+    }
+
+    /**
+     * Foto do recibo escolhida ("Ler recibo"): lê o total, a data e a loja e preenche Valor,
+     * Data e Local com o que encontrar (o resto fica como estava). Avisa o que foi lido.
+     */
+    fun onReceiptImagePicked(imageUri: String) {
+        if (_uiState.value.isReadingReceipt) return
+        _uiState.update { it.copy(isReadingReceipt = true) }
+        viewModelScope.launch {
+            val message = when (val result = readReceipt(imageUri)) {
+                is ReceiptReadResult.Success -> {
+                    val receipt = result.receipt
+                    _uiState.update { state ->
+                        state.copy(
+                            amountText = receipt.total?.toAmountText() ?: state.amountText,
+                            amountError = if (receipt.total != null) null else state.amountError,
+                            date = receipt.date ?: state.date,
+                            place = receipt.store ?: state.place,
+                            showPlaceSuggestions = false,
+                        )
+                    }
+                    receiptReadMessage(receipt)
+                }
+                is ReceiptReadResult.Failure -> result.message
+            }
+            _uiState.update { it.copy(isReadingReceipt = false) }
+            _events.send(AddExpenseEvent.ReceiptRead(message))
         }
     }
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,6 +66,7 @@ import com.bruthi.aleworld.meusgastos.feature.add.presentation.component.DateSho
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.component.PlaceSuggestionList
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.component.ReimbursementField
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.edit.EditExpenseScreen
+import com.bruthi.aleworld.meusgastos.feature.add.presentation.receipt.ReceiptScanAction
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.collectLatest
@@ -93,6 +95,8 @@ fun AddExpenseScreen(
                         snackbarHostState.showSnackbar("Despesa salva!")
                     }
                 }
+                is AddExpenseEvent.ReceiptRead ->
+                    snackbarHostState.showSnackbar(event.message, duration = SnackbarDuration.Long)
             }
         }
     }
@@ -114,6 +118,12 @@ fun AddExpenseScreen(
         onPlaceSuggestionSelected = viewModel::onPlaceSuggestionSelected,
         onDescriptionChanged = viewModel::onDescriptionChanged,
         onSaveClicked = viewModel::onSaveClicked,
+        topBarActions = {
+            ReceiptScanAction(
+                isReading = uiState.isReadingReceipt,
+                onImagePicked = viewModel::onReceiptImagePicked,
+            )
+        },
     )
 }
 
@@ -133,6 +143,9 @@ fun AddExpenseScreen(
  * - "Próximo" no teclado passa de Valor para as etiquetas (fecha o teclado), de Local para
  *   Descrição, e "Concluir" na Descrição já salva quando tudo está preenchido;
  * - o botão "Salvar" fica fixo embaixo, sempre visível (acima do teclado).
+ *
+ * - "Ler recibo" ([topBarActions], só em "Adicionar"): a foto do recibo preenche Valor,
+ *   Data e Local.
  *
  * A mesma tela serve para editar um gasto ([EditExpenseScreen]): [title], [saveLabel] e o
  * botão de voltar ([onBack]) mudam, o Valor não abre sozinho ([autoFocusAmount]), a Data
@@ -165,6 +178,7 @@ internal fun AddExpenseContent(
     onReimbursementAmountChanged: (String) -> Unit = {},
     onDuplicateConfirmed: () -> Unit = {},
     onDuplicateDismissed: () -> Unit = {},
+    topBarActions: @Composable RowScope.() -> Unit = {},
 ) {
     uiState.duplicateWarning?.let { message ->
         DuplicateExpenseDialog(
@@ -213,6 +227,7 @@ internal fun AddExpenseContent(
                         }
                     }
                 },
+                actions = topBarActions,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },

@@ -42,6 +42,8 @@ data class AddExpenseUiState(
      * confirmação; null sem aviso.
      */
     val duplicateWarning: String? = null,
+    /** true enquanto a foto do recibo está sendo lida ("Ler recibo"). */
+    val isReadingReceipt: Boolean = false,
 ) {
     /** true só quando todos os campos estão preenchidos; controla o botão "Salvar". */
     val isFormValid: Boolean
@@ -163,4 +165,7 @@ sealed interface AddExpenseEvent {
      * (ou passou dele); null sem aviso.
      */
     data class Saved(val budgetWarning: String? = null) : AddExpenseEvent
+
+    /** Recibo lido (ou não): [message] diz o que foi preenchido e o que faltou. */
+    data class ReceiptRead(val message: String) : AddExpenseEvent
 }

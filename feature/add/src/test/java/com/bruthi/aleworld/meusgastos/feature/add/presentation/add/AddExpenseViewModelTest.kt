@@ -27,11 +27,13 @@ import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.RecurringExpense
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.RecurringMode
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.PlaceSuggestionRepository
+import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.ReceiptTextReader
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.RecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.RecurringPrefillRequests
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.FindDuplicateExpenseUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObservePlaceSuggestionsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveRecurringPrefillUseCase
+import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReadReceiptUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.TakeRecurringPrefillUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.findDuplicateOf
 import java.math.BigDecimal
@@ -182,6 +184,13 @@ class AddExpenseViewModelTest {
         lastUsed = LocalDate.of(2026, 12, 1),
     )
 
+    /** Leitor de recibo que devolve [rows] (null: foto ilegível). */
+    private class FakeReceiptTextReader(var rows: List<String>? = null) : ReceiptTextReader {
+        override suspend fun readRows(imageUri: String): List<String>? = rows
+    }
+
+    private val receiptReader = FakeReceiptTextReader()
+
     private val repository = FakeExpenseRepository()
     private lateinit var viewModel: AddExpenseViewModel
 
@@ -200,6 +209,7 @@ class AddExpenseViewModelTest {
             takeRecurringPrefill = TakeRecurringPrefillUseCase(recurringExpenseRepository, prefillRequests),
             getBudgetProgress = GetBudgetProgressUseCase(budgetRepository),
             observeHideAmounts = ObserveHideAmountsUseCase(userPreferencesRepository),
+            readReceipt = ReadReceiptUseCase(receiptReader),
         )
     }
 
@@ -465,5 +475,39 @@ class AddExpenseViewModelTest {
         assertEquals(null, list.findDuplicateOf(saved.copy(amount = BigDecimal("12.51"))))
         assertEquals(null, list.findDuplicateOf(saved.copy(place = "Continente")))
         assertEquals(null, list.findDuplicateOf(saved.copy(date = LocalDate.of(2026, 12, 6))))
+    }
+
+    @Test
+    fun `receipt fills amount, date and place and keeps the rest`() = runTest {
+        val yesterday = LocalDate.now().minusDays(1)
+        receiptReader.rows = listOf(
+            "Pingo Doce",
+            "Data ${yesterday.format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy"))}",
+            "TOTAL A PAGAR 12,50 €",
+        )
+        viewModel.onDescriptionChanged("Compras")
+
+        viewModel.onReceiptImagePicked("content://receipt")
+
+        val state = viewModel.uiState.value
+        assertEquals("12,50", state.amountText)
+        assertEquals(yesterday, state.date)
+        assertEquals("Pingo Doce", state.place)
+        assertEquals("Compras", state.description)
+        assertFalse(state.isReadingReceipt)
+        val event = viewModel.events.first() as AddExpenseEvent.ReceiptRead
+        assertTrue(event.message.startsWith("Lido do recibo: € 12,50"))
+    }
+
+    @Test
+    fun `unreadable receipt changes nothing and says why`() = runTest {
+        receiptReader.rows = null
+        viewModel.onAmountChanged("3,00")
+
+        viewModel.onReceiptImagePicked("content://receipt")
+
+        assertEquals("3,00", viewModel.uiState.value.amountText)
+        val event = viewModel.events.first() as AddExpenseEvent.ReceiptRead
+        assertEquals("Não foi possível ler a foto. Tente de novo.", event.message)
     }
 }

@@ -50,6 +50,8 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.lifecycle.viewmodel.compose)
+    // "Ler recibo": reconhecimento de texto no celular (modelo embutido, sem internet).
+    implementation(libs.mlkit.text.recognition)
     // Worker diário dos gastos recorrentes.
     implementation(libs.work.runtime.ktx)
     implementation(libs.hilt.work)

@@ -40,6 +40,13 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   mesmo Local (sem diferenciar maiúsculas), o popup "Gasto repetido?" pergunta antes ("Parece
   repetido: já existe um gasto de € 12,50 em "Pingo Doce" hoje. Salvar mesmo assim?").
   "Cancelar" volta ao formulário sem perder nada. A comparação usa os gastos do celular.
+- "Ler recibo" (ícone de câmera na barra superior): tirar foto do recibo ou escolher uma da
+  galeria. O app lê o texto no próprio celular (ML Kit, sem internet) e preenche o Valor
+  (linha "TOTAL" / "A PAGAR"; sem ela, o maior valor, fora troco e valor entregue), a Data
+  (a primeira data do recibo que não seja futura) e o Local (o nome da loja no topo, do jeito
+  que foi lido). O que não encontrar fica como estava, e um aviso mostra o que foi lido
+  ("Lido do recibo: € 12,50 · 05/12/2026 · "Pingo Doce". Confira antes de salvar.").
+  Forma, Área e Descrição continuam por conta do usuário.
 - O botão "Salvar" fica fixo embaixo (acima do teclado) e só ativa com tudo preenchido;
   "Concluir" no teclado da Descrição também salva.
 - Depois de salvar, o formulário é limpo, mas a Data e a Forma continuam (para lançar
@@ -195,7 +202,8 @@ As linhas da planilha não têm um identificador. Por isso:
 ## Tecnologias
 
 Kotlin · Jetpack Compose (Material 3) · Navigation 3 · Hilt · Room · DataStore · Biometric ·
-Retrofit/OkHttp · WorkManager (CoroutineWorker) · Google Apps Script.
+Retrofit/OkHttp · WorkManager (CoroutineWorker) · ML Kit (reconhecimento de texto) ·
+Google Apps Script.
 
 Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 
@@ -209,7 +217,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Camadas domain (interfaces dos repositórios, resultados e casos de uso compartilhados) e data (repositórios, mappers), `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore) |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
-| `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário), sugestões de Local, gastos recorrentes (`RecurringExpensesWorker` diário e notificações) e detecção de gasto repetido |
+| `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário), sugestões de Local, gastos recorrentes (`RecurringExpensesWorker` diário e notificações), detecção de gasto repetido e leitura da foto do recibo (ML Kit) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Telas "Detalhes" (total de cada mês e "A receber": ressarcimentos por pessoa e cobrança) e "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) |
 | `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas", "Orçamentos" e "Backup"), popup de configuração inicial e o backup local em JSON (exportar e importar) |
@@ -297,6 +305,6 @@ Etapas da refatoração:
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes), `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes, leitura do recibo), `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, ressarcimentos por pessoa, mensagem de cobrança) e `feature/settings`
 (regras de senha, configuração inicial, arquivo e textos do backup).
