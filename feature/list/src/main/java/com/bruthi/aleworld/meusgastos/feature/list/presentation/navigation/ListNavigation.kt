@@ -1,9 +1,9 @@
-package com.bruthi.aleworld.meusgastos.feature.list.navigation
+package com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.bruthi.aleworld.meusgastos.feature.list.ListScreen
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.ListScreen
 import java.time.YearMonth
 import kotlinx.serialization.Serializable
 

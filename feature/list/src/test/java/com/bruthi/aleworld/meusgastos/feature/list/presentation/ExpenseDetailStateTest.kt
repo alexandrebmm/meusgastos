@@ -1,9 +1,11 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
-import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
+import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.isPendingReimbursement
+import com.bruthi.aleworld.meusgastos.feature.list.domain.usecase.suggestedReimbursement
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.Assert.assertEquals

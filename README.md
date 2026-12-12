@@ -260,7 +260,7 @@ Etapas da refatoração:
 
 1. `:core:data` em `domain` / `data` e casos de uso compartilhados — **feita**.
 2. `:feature:add` (inclui sugestões de Local e gastos recorrentes) — **feita**.
-3. `:feature:list`.
+3. `:feature:list` — **feita**. Não tem camada data própria: usa os repositórios do `:core:data`.
 4. `:feature:details` (inclui ressarcimentos por pessoa).
 5. `:feature:settings` (inclui backup).
 6. `:app`.

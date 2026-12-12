@@ -33,8 +33,8 @@ import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.recurr
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.MonthSummaryKey
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.monthSummaryEntry
-import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
-import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.ListKey
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.BackupKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.BudgetsKey

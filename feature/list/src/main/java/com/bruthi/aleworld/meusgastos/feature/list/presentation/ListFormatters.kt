@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import java.math.BigDecimal
 import java.text.DecimalFormat

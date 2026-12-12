@@ -1,9 +1,9 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.isPendingReimbursement
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 /**
  * Popup de detalhes de um gasto. Para uma linha de ressarcimento ainda sem valor
@@ -40,14 +40,4 @@ data class ExpenseDetailState(
             amount != null &&
             paymentMethod?.acceptsReimbursement == true &&
             !isSaving
-}
-
-/**
- * Metade do valor do gasto imediatamente anterior a [expense] em [expenses] (a lista do
- * mês, na ordem da tela). Null se não houver anterior ou se ele também não tiver valor.
- */
-fun suggestedReimbursement(expenses: List<Expense>, expense: Expense): BigDecimal? {
-    val index = expenses.indexOfFirst { it.id == expense.id }
-    if (index <= 0) return null
-    return expenses[index - 1].amount?.divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
 }

@@ -1,12 +1,12 @@
-package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
+package com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
-import com.bruthi.aleworld.meusgastos.feature.list.ExpenseFilter
-import com.bruthi.aleworld.meusgastos.feature.list.ListUiState
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.ExpenseFilter
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.ListUiState
 import java.time.YearMonth
 
 /**

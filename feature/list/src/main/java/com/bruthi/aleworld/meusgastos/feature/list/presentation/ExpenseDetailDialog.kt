@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,11 +37,12 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
 import com.bruthi.aleworld.meusgastos.core.ui.format.toAmountLabel
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewData
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.AmountActionPreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.DetailLinePreviewData
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.DetailLinePreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseDetailStatePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.isPendingReimbursement
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.AmountActionPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.AmountActionPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.DetailLinePreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.DetailLinePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.ExpenseDetailStatePreviewParameterProvider
 import java.math.BigDecimal
 import java.math.RoundingMode
 

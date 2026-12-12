@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +24,7 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.SyncStatusBannerPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.SyncStatusBannerPreviewParameterProvider
 
 /**
  * Aviso acima da lista quando há gastos esperando envio à planilha ou a última

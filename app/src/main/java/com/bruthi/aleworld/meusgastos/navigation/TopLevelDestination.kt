@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.DetailsKey
-import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.SettingsKey
 
 /**

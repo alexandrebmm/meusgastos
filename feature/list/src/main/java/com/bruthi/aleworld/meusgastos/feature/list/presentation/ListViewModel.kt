@@ -1,17 +1,24 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.MonthlyTotalRepository
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.category.ObserveCategoriesUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.ObserveExpensesUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.ObserveSyncStatusUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.RequestSyncUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.SettleReimbursementUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.monthlytotal.RefreshSheetMonthsUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.paymentmethod.ObservePaymentMethodsUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.ObserveHideAmountsUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.SetHideAmountsUseCase
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.ExpenseFilter
+import com.bruthi.aleworld.meusgastos.feature.list.domain.usecase.ObserveAvailableMonthsUseCase
+import com.bruthi.aleworld.meusgastos.feature.list.domain.usecase.SuggestReimbursementAmountUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
 import javax.inject.Inject
@@ -22,7 +29,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,20 +43,24 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ListViewModel @Inject constructor(
-    private val expenseRepository: ExpenseRepository,
-    private val userPreferencesRepository: UserPreferencesRepository,
-    private val monthlyTotalRepository: MonthlyTotalRepository,
-    categoryRepository: CategoryRepository,
-    paymentMethodRepository: PaymentMethodRepository,
+    private val observeExpenses: ObserveExpensesUseCase,
+    observeSyncStatus: ObserveSyncStatusUseCase,
+    private val requestSync: RequestSyncUseCase,
+    private val settleReimbursement: SettleReimbursementUseCase,
+    observeAvailableMonths: ObserveAvailableMonthsUseCase,
+    private val refreshSheetMonths: RefreshSheetMonthsUseCase,
+    observeHideAmounts: ObserveHideAmountsUseCase,
+    private val setHideAmounts: SetHideAmountsUseCase,
+    observeCategories: ObserveCategoriesUseCase,
+    observePaymentMethods: ObservePaymentMethodsUseCase,
+    private val suggestReimbursementAmount: SuggestReimbursementAmountUseCase,
 ) : ViewModel() {
 
     /** Mês escolhido no menu; null até o usuário escolher. */
     private val userSelection = MutableStateFlow<YearMonth?>(null)
 
     /** Meses do menu, do mais recente para o mais antigo: os do celular e os da planilha. */
-    private val monthsWithExpenses = monthlyTotalRepository.observeMonthlyTotals()
-        .map { totals -> totals.map { it.month } }
-        .distinctUntilChanged()
+    private val monthsWithExpenses = observeAvailableMonths()
 
     /** Filtro aplicado; vale para todos os meses enquanto a tela estiver aberta. */
     private val filter = MutableStateFlow(ExpenseFilter())
@@ -69,9 +79,9 @@ class ListViewModel @Inject constructor(
      */
     private val screenState = combine(
         dialogState,
-        userPreferencesRepository.hideAmounts,
-        categoryRepository.observeCategories(),
-        paymentMethodRepository.observePaymentMethods(),
+        observeHideAmounts(),
+        observeCategories(),
+        observePaymentMethods(),
     ) { dialogs, hideAmounts, categories, paymentMethods ->
         ScreenState(dialogs, hideAmounts, categories, paymentMethods)
     }
@@ -91,8 +101,8 @@ class ListViewModel @Inject constructor(
     val uiState: StateFlow<ListUiState> = combine(
         selectedMonth,
         monthsWithExpenses,
-        selectedMonth.flatMapLatest { expenseRepository.observeExpenses(it) },
-        expenseRepository.syncStatus,
+        selectedMonth.flatMapLatest { observeExpenses(it) },
+        observeSyncStatus(),
         screenState,
     ) { month, months, expenses, syncStatus, (dialogs, hideAmounts, categories, paymentMethods) ->
         val (appliedFilter, dialog, detailState) = dialogs
@@ -116,20 +126,20 @@ class ListViewModel @Inject constructor(
     )
 
     init {
-        expenseRepository.requestSync(YearMonth.now())
+        requestSync(YearMonth.now())
         // Sem internet, falha em silêncio: o menu fica com a última lista conhecida.
-        viewModelScope.launch { monthlyTotalRepository.refreshSheetMonths() }
+        viewModelScope.launch { refreshSheetMonths() }
     }
 
     /** Botão de olho da barra superior: liga/desliga "Ocultar valores" (o mesmo das Configurações). */
     fun onHideAmountsToggle() {
         val hide = !uiState.value.hideAmounts
-        viewModelScope.launch { userPreferencesRepository.setHideAmounts(hide) }
+        viewModelScope.launch { setHideAmounts(hide) }
     }
 
     /** Botão de sincronizar da barra superior: atualiza o mês exibido. */
     fun onSyncClick() {
-        expenseRepository.requestSync(uiState.value.selectedMonth)
+        requestSync(uiState.value.selectedMonth)
     }
 
     // region Filtro
@@ -175,7 +185,7 @@ class ListViewModel @Inject constructor(
         detail.value = ExpenseDetailState(
             expense = expense,
             suggestedAmount = if (expense.amount == null) {
-                suggestedReimbursement(uiState.value.expenses, expense)
+                suggestReimbursementAmount(uiState.value.expenses, expense)
             } else {
                 null
             },
@@ -206,7 +216,7 @@ class ListViewModel @Inject constructor(
         if (!state.canSettle) return
         detail.update { it?.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = expenseRepository.settleReimbursement(state.expense.id, amount, paymentMethod)
+            val result = settleReimbursement(state.expense.id, amount, paymentMethod)
             when (result) {
                 SettleReimbursementResult.Success -> detail.value = null
                 SettleReimbursementResult.NotFoundInSheet -> detail.update {
@@ -231,6 +241,6 @@ class ListViewModel @Inject constructor(
      */
     fun onMonthSelected(month: YearMonth) {
         userSelection.value = month
-        expenseRepository.requestSync(month)
+        requestSync(month)
     }
 }

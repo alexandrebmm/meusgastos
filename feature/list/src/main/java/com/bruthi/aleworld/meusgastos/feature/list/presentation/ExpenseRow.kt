@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,9 +28,10 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpensePreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewData
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.IconTextPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.isReimbursement
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.ExpensePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.IconTextPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.IconTextPreviewParameterProvider
 
 /**
  * Um gasto da lista, em duas linhas:

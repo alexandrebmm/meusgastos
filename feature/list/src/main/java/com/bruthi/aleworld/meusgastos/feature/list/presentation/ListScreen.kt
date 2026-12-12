@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,9 +43,9 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ListUiStatePreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.TotalBarPreviewData
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.TotalBarPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.ListUiStatePreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.TotalBarPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.TotalBarPreviewParameterProvider
 import java.time.YearMonth
 
 /**

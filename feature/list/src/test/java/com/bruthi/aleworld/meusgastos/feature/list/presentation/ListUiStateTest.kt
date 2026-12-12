@@ -1,11 +1,14 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
-import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
-import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
+import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.ExpenseFilter
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.applyFilter
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.isPendingReimbursement
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth

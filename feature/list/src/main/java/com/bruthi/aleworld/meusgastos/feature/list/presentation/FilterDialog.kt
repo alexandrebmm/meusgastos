@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.feature.list
+package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,9 +34,10 @@ import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColoredFilterChipPreviewData
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ColoredFilterChipPreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.ExpenseFilterPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.domain.model.ExpenseFilter
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.ColoredFilterChipPreviewData
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.ColoredFilterChipPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.ExpenseFilterPreviewParameterProvider
 
 /**
  * Popup "Filtrar": "Ver ressarcimentos pendentes" e as Formas ([paymentMethods]) e Áreas
