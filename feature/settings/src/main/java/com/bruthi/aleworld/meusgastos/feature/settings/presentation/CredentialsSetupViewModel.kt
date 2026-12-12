@@ -6,6 +6,7 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.model.SetupCredentialsRes
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.credentials.ObserveCredentialsUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.credentials.SetupCredentialsUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.ObserveAppsScriptUrlUseCase
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.usecase.LoadAppsScriptCodeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -116,7 +117,7 @@ class CredentialsSetupViewModel @Inject constructor(
                     showAlreadyConfigured.value = true
                 }
                 is SetupCredentialsResult.Failure -> form.update {
-                    it.copy(isSaving = false, errorMessage = result.message)
+                    it.copy(isSaving = false, errorMessage = result.error.toUiText())
                 }
             }
         }

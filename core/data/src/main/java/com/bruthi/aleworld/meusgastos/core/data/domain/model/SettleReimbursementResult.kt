@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.core.data.domain.model
 
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 
 /** Resultado de [ExpenseRepository.settleReimbursement]. */
 sealed interface SettleReimbursementResult {
@@ -12,5 +13,5 @@ sealed interface SettleReimbursementResult {
     data object NotFoundInSheet : SettleReimbursementResult
 
     /** Não deu para falar com a planilha, senha recusada ou outro erro; nada foi alterado. */
-    data class Failure(val message: String) : SettleReimbursementResult
+    data class Failure(val error: AppError) : SettleReimbursementResult
 }

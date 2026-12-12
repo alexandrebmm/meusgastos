@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.BUDGET_WARNING_PERCENT
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.BudgetProgressRow
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
@@ -83,10 +85,10 @@ internal fun BudgetsContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Orçamentos") },
+                title = { Text(stringResource(R.string.settings_budgets)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = { HideAmountsAction(hidden = uiState.hideAmounts, onClick = onHideAmountsToggle) },
@@ -102,9 +104,11 @@ internal fun BudgetsContent(
         ) {
             item {
                 Text(
-                    text = "Limite mensal por Área. As barras mostram ${uiState.month.toMonthYearLabel()}; " +
-                        "ao salvar um gasto numa Área a partir de $BUDGET_WARNING_PERCENT% do limite, " +
-                        "o app avisa. Toque numa Área para definir o limite.",
+                    text = stringResource(
+                        R.string.budgets_description,
+                        uiState.month.toMonthYearLabel(),
+                        BUDGET_WARNING_PERCENT,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -125,7 +129,7 @@ internal fun BudgetsContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.weight(1f)) { CategoryTag(category = item.category) }
                             Text(
-                                text = "Sem limite",
+                                text = stringResource(R.string.budgets_no_limit),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -140,28 +144,28 @@ internal fun BudgetsContent(
     uiState.dialog?.let { dialog ->
         AlertDialog(
             onDismissRequest = onDialogDismiss,
-            title = { Text("Orçamento mensal") },
+            title = { Text(stringResource(R.string.budgets_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CategoryTag(category = dialog.category)
                     CurrencyTextField(
-                        label = "Limite por mês",
+                        label = stringResource(R.string.budgets_limit_per_month),
                         value = dialog.amountText,
                         onValueChange = onDialogAmountChange,
                         showEmptyMask = false,
-                        supportingText = "Vazio = sem limite",
+                        supportingText = stringResource(R.string.budgets_empty_means_no_limit),
                         imeAction = ImeAction.Done,
                         onImeAction = onDialogSave,
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = onDialogSave) { Text("Salvar") } },
+            confirmButton = { TextButton(onClick = onDialogSave) { Text(stringResource(R.string.action_save)) } },
             dismissButton = {
                 Row {
                     if (dialog.hasBudget) {
-                        TextButton(onClick = onDialogRemove) { Text("Remover") }
+                        TextButton(onClick = onDialogRemove) { Text(stringResource(R.string.action_remove)) }
                     }
-                    TextButton(onClick = onDialogDismiss) { Text("Cancelar") }
+                    TextButton(onClick = onDialogDismiss) { Text(stringResource(R.string.action_cancel)) }
                 }
             },
         )

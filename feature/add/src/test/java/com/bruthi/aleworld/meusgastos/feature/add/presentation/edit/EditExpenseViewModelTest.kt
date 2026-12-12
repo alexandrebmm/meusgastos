@@ -11,6 +11,7 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.category.ObserveC
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.EditExpenseUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.GetExpenseUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.paymentmethod.ObservePaymentMethodsUseCase
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.Expense
@@ -20,6 +21,7 @@ import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.PlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObservePlaceSuggestionsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.add.matchingPlaceSuggestions
+import com.bruthi.aleworld.meusgastos.feature.add.resolveForTest
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -192,12 +194,16 @@ class EditExpenseViewModelTest {
 
     @Test
     fun `failure is shown as a message`() {
-        repository.editResult = EditExpenseResult.Failure("Sem identificação")
+        repository.editResult = EditExpenseResult.Failure(AppError.MissingSheetRowId)
         viewModel.start(7L)
 
         viewModel.onSaveClicked()
 
-        assertEquals("Sem identificação", viewModel.uiState.value.errorMessage)
+        assertEquals(
+            "Este gasto ainda não tem a identificação da planilha. Aguarde a sincronização do mês " +
+                "(com internet) e tente de novo.",
+            viewModel.uiState.value.errorMessage?.resolveForTest(),
+        )
     }
 
     @Test

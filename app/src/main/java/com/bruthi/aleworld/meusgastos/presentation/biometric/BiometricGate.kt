@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -26,6 +27,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.biometric.BiometricAuthenticator
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.core.ui.theme.dataprovider.DarkThemePreviewParameterProvider
@@ -54,11 +56,13 @@ fun BiometricGate(
         BiometricGateState.LOCKED -> if (!BiometricAuthenticator.isAvailable(context)) {
             content()
         } else {
+            val title = stringResource(R.string.biometric_prompt_title)
+            val subtitle = stringResource(R.string.biometric_prompt_subtitle)
             val authenticate = {
                 BiometricAuthenticator.authenticate(
                     context = context,
-                    title = "Desbloquear os gastos",
-                    subtitle = "Use a biometria ou o bloqueio de tela do celular",
+                    title = title,
+                    subtitle = subtitle,
                     onSuccess = viewModel::onUnlocked,
                 )
             }
@@ -92,17 +96,17 @@ internal fun LockedContent(
             modifier = Modifier.size(48.dp),
         )
         Text(
-            text = "Os gastos estão protegidos",
+            text = stringResource(R.string.biometric_locked_title),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Use a biometria ou o bloqueio de tela do celular para ver esta tela.",
+            text = stringResource(R.string.biometric_locked_message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onUnlockClick) { Text("Desbloquear") }
+        Button(onClick = onUnlockClick) { Text(stringResource(R.string.biometric_unlock)) }
     }
 }
 

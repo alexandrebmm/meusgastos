@@ -19,22 +19,13 @@ fun CategoriesScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ColoredListContent(
-        title = "Áreas",
-        description = CATEGORIES_DESCRIPTION,
-        itemLabel = "Área",
-        addLabel = "Nova Área",
+        kind = ColoredListKind.CATEGORIES,
         uiState = uiState,
         actions = viewModel.actions,
         onBack = onBack,
         modifier = modifier,
     )
 }
-
-/** Texto do topo da tela "Áreas". */
-internal const val CATEGORIES_DESCRIPTION =
-    "As Áreas ficam na aba Configurações da planilha; adicionar e remover precisam de " +
-        "internet. Arraste uma Área para a esquerda para removê-la. Áreas usadas em gastos " +
-        "não podem ser removidas."
 
 // region Preview
 

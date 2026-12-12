@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -47,12 +48,14 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.contrastingContentColor
 import com.bruthi.aleworld.meusgastos.core.model.toHexColor
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.CATEGORY_PALETTE_COLUMNS
 import com.bruthi.aleworld.meusgastos.core.ui.color.CategoryPalette
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTagDefaults
 import com.bruthi.aleworld.meusgastos.core.ui.component.ImeAwareAlertDialog
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.AddColoredItemDialogStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.CheckboxRowPreviewData
@@ -113,10 +116,10 @@ internal fun AddColoredItemDialog(
                 OutlinedTextField(
                     value = state.name,
                     onValueChange = onNameChange,
-                    label = { Text("Nome") },
+                    label = { Text(stringResource(R.string.colored_item_name)) },
                     singleLine = true,
                     isError = state.nameError != null,
-                    supportingText = state.nameError?.let { { Text(it) } },
+                    supportingText = state.nameError?.let { error -> { Text(error.asString()) } },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
                         imeAction = ImeAction.Done,
@@ -126,7 +129,7 @@ internal fun AddColoredItemDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Text(text = "Cor de fundo", style = MaterialTheme.typography.labelLarge)
+                Text(text = stringResource(R.string.colored_item_background), style = MaterialTheme.typography.labelLarge)
                 ColorPalette(
                     selected = state.backgroundColor,
                     onColorSelect = onColorSelect,
@@ -134,11 +137,11 @@ internal fun AddColoredItemDialog(
                 OutlinedTextField(
                     value = state.hexText,
                     onValueChange = onHexChange,
-                    label = { Text("Código do fundo") },
+                    label = { Text(stringResource(R.string.colored_item_background_code)) },
                     placeholder = { Text("#3d85c6") },
                     singleLine = true,
                     isError = state.hexError != null,
-                    supportingText = state.hexError?.let { { Text(it) } },
+                    supportingText = state.hexError?.let { error -> { Text(error.asString()) } },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.None,
                         keyboardType = KeyboardType.Ascii,
@@ -148,7 +151,7 @@ internal fun AddColoredItemDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Text(text = "Cor da letra", style = MaterialTheme.typography.labelLarge)
+                Text(text = stringResource(R.string.colored_item_content_color), style = MaterialTheme.typography.labelLarge)
                 ContentColorSelector(
                     selected = state.effectiveContentColor,
                     onSelect = onContentColorSelect,
@@ -156,12 +159,12 @@ internal fun AddColoredItemDialog(
 
                 if (state.showsReimbursementOptions) {
                     CheckboxRow(
-                        label = "Aceita ressarcimento",
+                        label = stringResource(R.string.colored_item_accepts_reimbursement),
                         checked = state.acceptsReimbursement,
                         onCheckedChange = onAcceptsReimbursementChange,
                     )
                     CheckboxRow(
-                        label = "Esconde o campo de ressarcimento ao adicionar",
+                        label = stringResource(R.string.colored_item_hides_reimbursement),
                         checked = state.hidesReimbursement,
                         onCheckedChange = onHidesReimbursementChange,
                     )
@@ -174,7 +177,7 @@ internal fun AddColoredItemDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(text = "Prévia:", style = MaterialTheme.typography.bodyMedium)
+                        Text(text = stringResource(R.string.colored_item_preview), style = MaterialTheme.typography.bodyMedium)
                         ColorTag(
                             label = state.name.trim().ifEmpty { title },
                             colors = FieldColors(Color(background), Color(content)),
@@ -185,7 +188,7 @@ internal fun AddColoredItemDialog(
                 }
                 state.errorMessage?.let { message ->
                     Text(
-                        text = message,
+                        text = message.asString(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -194,11 +197,11 @@ internal fun AddColoredItemDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text(if (state.isSaving) "Salvando…" else "Adicionar")
+                Text(stringResource(if (state.isSaving) R.string.saving else R.string.action_add))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text("Cancelar") }
+            TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text(stringResource(R.string.action_cancel)) }
         },
         modifier = modifier,
     )
@@ -251,6 +254,7 @@ internal fun ColorSwatch(
     } else {
         MaterialTheme.colorScheme.outlineVariant
     }
+    val description = stringResource(R.string.colored_item_color, color.toHexColor())
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -260,7 +264,7 @@ internal fun ColorSwatch(
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
                 this.selected = selected
-                contentDescription = "Cor ${color.toHexColor()}"
+                contentDescription = description
             },
     ) {
         if (selected) {
@@ -283,8 +287,8 @@ internal fun ContentColorSelector(
     modifier: Modifier = Modifier,
 ) {
     val options = listOf(
-        WHITE_CONTENT_COLOR to "Branca",
-        BLACK_CONTENT_COLOR to "Preta",
+        WHITE_CONTENT_COLOR to stringResource(R.string.content_color_white),
+        BLACK_CONTENT_COLOR to stringResource(R.string.content_color_black),
     )
     SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (color, label) ->
@@ -330,7 +334,9 @@ private fun AddColoredItemDialogPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         AddColoredItemDialog(
-            title = if (state.showsReimbursementOptions) "Nova Forma" else "Nova Área",
+            title = stringResource(
+                if (state.showsReimbursementOptions) R.string.payment_methods_add else R.string.categories_add,
+            ),
             state = state,
             onNameChange = {},
             onColorSelect = {},

@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -31,6 +32,7 @@ import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -61,7 +63,7 @@ internal fun FilterDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Filtrar") },
+        title = { Text(stringResource(R.string.list_filter)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -79,9 +81,9 @@ internal fun FilterDialog(
                         ),
                 ) {
                     Checkbox(checked = filter.showReimbursements, onCheckedChange = null)
-                    Text("Ver ressarcimentos pendentes", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.filter_pending_reimbursements), style = MaterialTheme.typography.bodyLarge)
                 }
-                Text("Forma", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.label_payment_method), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     paymentMethods.forEach { method ->
                         ColoredFilterChip(
@@ -92,7 +94,7 @@ internal fun FilterDialog(
                         )
                     }
                 }
-                Text("Área", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.label_category), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     categories.forEach { category ->
                         ColoredFilterChip(
@@ -106,12 +108,12 @@ internal fun FilterDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onApply) { Text("Aplicar") }
+            TextButton(onClick = onApply) { Text(stringResource(R.string.filter_apply)) }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onClear, enabled = filter.isActive) { Text("Limpar") }
-                TextButton(onClick = onDismiss) { Text("Cancelar") }
+                TextButton(onClick = onClear, enabled = filter.isActive) { Text(stringResource(R.string.filter_clear)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             }
         },
         modifier = modifier,

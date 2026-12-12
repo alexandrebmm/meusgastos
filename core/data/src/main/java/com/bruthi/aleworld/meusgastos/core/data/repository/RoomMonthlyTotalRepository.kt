@@ -11,6 +11,8 @@ import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.SheetMonthDao
 import com.bruthi.aleworld.meusgastos.core.database.SheetMonthEntity
+import com.bruthi.aleworld.meusgastos.core.model.AppError
+import com.bruthi.aleworld.meusgastos.core.model.AppErrorException
 import com.bruthi.aleworld.meusgastos.core.model.MonthlyTotal
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
@@ -48,7 +50,7 @@ class RoomMonthlyTotalRepository @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao listar as abas dos meses", e)
-            return@withContext SheetReadResult.Failure(e.toAppsScriptErrorMessage())
+            return@withContext SheetReadResult.Failure(e.toAppsScriptError())
         }
         if (!response.ok) return@withContext response.code.toFailure(response.error)
 
@@ -71,7 +73,7 @@ class RoomMonthlyTotalRepository @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao ler o total de $month", e)
-                return@withContext SheetReadResult.Failure(e.toAppsScriptErrorMessage())
+                return@withContext SheetReadResult.Failure(e.toAppsScriptError())
             }
             if (!response.ok) return@withContext response.code.toFailure(response.error)
 
@@ -82,23 +84,22 @@ class RoomMonthlyTotalRepository @Inject constructor(
     /** A senha salva, ou o motivo de não dar para falar com a planilha. */
     private suspend fun tokenOrFailure(): Result<String> {
         if (!appsScriptConfig.isConfigured) {
-            return Result.failure(IllegalStateException("Informe a URL do Apps Script nas Configurações."))
+            return Result.failure(AppErrorException(AppError.MissingAppsScriptUrl))
         }
         val password = credentialsRepository.currentPassword()
         if (password.isEmpty()) {
-            return Result.failure(IllegalStateException("Configure a senha da planilha nas Configurações."))
+            return Result.failure(AppErrorException(AppError.MissingPassword))
         }
         return Result.success(password)
     }
 
-    private fun Throwable.toFailure(): SheetReadResult =
-        SheetReadResult.Failure(message ?: UNEXPECTED_ERROR_MESSAGE)
+    private fun Throwable.toFailure(): SheetReadResult = SheetReadResult.Failure(toAppsScriptError())
 
     private fun String?.toFailure(error: String?): SheetReadResult = SheetReadResult.Failure(
         when (this) {
-            ERROR_CODE_UNAUTHORIZED -> "A senha salva no app não confere com a da planilha."
-            ERROR_CODE_NOT_FOUND -> "A aba desse mês não existe mais na planilha."
-            else -> "A planilha recusou a operação: ${error ?: "erro desconhecido"}"
+            ERROR_CODE_UNAUTHORIZED -> AppError.WrongPassword
+            ERROR_CODE_NOT_FOUND -> AppError.MonthSheetNotFound
+            else -> AppError.SheetRejected(error)
         },
     )
 

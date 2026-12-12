@@ -45,8 +45,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,8 +58,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.add.dataprovider.AddExpenseUiStatePreviewParameterProvider
@@ -79,6 +83,7 @@ fun AddExpenseScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val amountFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -90,13 +95,13 @@ fun AddExpenseScreen(
                     val warning = event.budgetWarning
                     if (warning != null) {
                         // Aviso de orçamento: fica mais tempo na tela.
-                        snackbarHostState.showSnackbar(warning, duration = SnackbarDuration.Long)
+                        snackbarHostState.showSnackbar(warning.asString(context), duration = SnackbarDuration.Long)
                     } else {
-                        snackbarHostState.showSnackbar("Despesa salva!")
+                        snackbarHostState.showSnackbar(context.getString(R.string.add_saved))
                     }
                 }
                 is AddExpenseEvent.ReceiptRead ->
-                    snackbarHostState.showSnackbar(event.message, duration = SnackbarDuration.Long)
+                    snackbarHostState.showSnackbar(event.message.asString(context), duration = SnackbarDuration.Long)
             }
         }
     }
@@ -169,8 +174,8 @@ internal fun AddExpenseContent(
     onSaveClicked: () -> Unit,
     amountFocusRequester: FocusRequester = remember { FocusRequester() },
     today: LocalDate = LocalDate.now(),
-    title: String = "Nova despesa",
-    saveLabel: String = "Salvar",
+    title: String = stringResource(R.string.add_title),
+    saveLabel: String = stringResource(R.string.action_save),
     onBack: (() -> Unit)? = null,
     autoFocusAmount: Boolean = true,
     allowedMonth: YearMonth? = null,
@@ -182,7 +187,7 @@ internal fun AddExpenseContent(
 ) {
     uiState.duplicateWarning?.let { message ->
         DuplicateExpenseDialog(
-            message = message,
+            message = message.asString(),
             onConfirm = onDuplicateConfirmed,
             onDismiss = onDuplicateDismissed,
         )
@@ -223,7 +228,7 @@ internal fun AddExpenseContent(
                 navigationIcon = {
                     onBack?.let {
                         IconButton(onClick = it) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 },
@@ -260,11 +265,11 @@ internal fun AddExpenseContent(
             )
 
             CurrencyTextField(
-                label = "Valor",
+                label = stringResource(R.string.label_amount),
                 value = uiState.amountText,
                 onValueChange = onAmountChanged,
                 isError = uiState.amountError != null,
-                supportingText = uiState.amountError,
+                supportingText = uiState.amountError?.asString(),
                 // Vazio, o campo fica em branco (sem o "0,00").
                 showEmptyMask = false,
                 imeAction = ImeAction.Next,
@@ -274,13 +279,13 @@ internal fun AddExpenseContent(
             )
 
             ColoredChipGroup(
-                label = "Forma",
+                label = stringResource(R.string.label_payment_method),
                 options = uiState.paymentMethods,
                 selected = uiState.paymentMethod,
                 optionLabel = PaymentMethod::label,
                 optionColors = { it.colors() },
                 onSelected = onPaymentMethodChanged,
-                errorText = uiState.paymentMethodError,
+                errorText = uiState.paymentMethodError?.asString(),
             )
 
             if (showsReimbursementField && uiState.showsReimbursement) {
@@ -292,12 +297,12 @@ internal fun AddExpenseContent(
                     amountText = uiState.reimbursementAmountText,
                     onAmountChanged = onReimbursementAmountChanged,
                     expenseAmount = uiState.amount,
-                    amountError = uiState.reimbursementAmountError,
+                    amountError = uiState.reimbursementAmountError?.asString(),
                 )
             }
 
             ColoredChipGroup(
-                label = "Área",
+                label = stringResource(R.string.label_category),
                 options = uiState.orderedCategories,
                 collapsedOptions = uiState.shortcutCategories,
                 expanded = showAllCategories,
@@ -313,7 +318,7 @@ internal fun AddExpenseContent(
                         keyboardController?.show()
                     }
                 },
-                errorText = uiState.categoryError,
+                errorText = uiState.categoryError?.asString(),
             )
 
             Column(
@@ -323,7 +328,7 @@ internal fun AddExpenseContent(
                 OutlinedTextField(
                     value = uiState.place,
                     onValueChange = onPlaceChanged,
-                    label = { Text("Local") },
+                    label = { Text(stringResource(R.string.label_place)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -350,7 +355,7 @@ internal fun AddExpenseContent(
             OutlinedTextField(
                 value = uiState.description,
                 onValueChange = onDescriptionChanged,
-                label = { Text("Descrição") },
+                label = { Text(stringResource(R.string.label_description)) },
                 maxLines = 3,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
@@ -440,7 +445,7 @@ private fun SaveBarPreview(
     @PreviewParameter(AddExpenseUiStatePreviewParameterProvider::class) uiState: AddExpenseUiState,
 ) {
     MeusGastosTheme(dynamicColor = false) {
-        SaveBar(label = "Salvar", enabled = uiState.isFormValid, isSaving = uiState.isSaving, onClick = {})
+        SaveBar(label = stringResource(R.string.action_save), enabled = uiState.isFormValid, isSaving = uiState.isSaving, onClick = {})
     }
 }
 

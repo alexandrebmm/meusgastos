@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.presentation
 
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,12 +24,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.biometric.BiometricAuthenticator
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -68,8 +72,8 @@ fun SettingsScreen(
                 // Ligar e desligar pedem a identificação: ninguém tira a proteção sem ela.
                 BiometricAuthenticator.authenticate(
                     context = context,
-                    title = if (require) "Ligar a biometria" else "Desligar a biometria",
-                    subtitle = "Confirme que é você",
+                    title = context.getString(if (require) R.string.biometric_turn_on else R.string.biometric_turn_off),
+                    subtitle = context.getString(R.string.biometric_confirm_identity),
                     onSuccess = { viewModel.onRequireBiometricsChanged(require) },
                 )
             } else if (!require) {
@@ -136,7 +140,7 @@ internal fun SettingsContent(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Configurações") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }) },
         modifier = modifier,
     ) { paddingValues ->
         Column(
@@ -152,43 +156,43 @@ internal fun SettingsContent(
                 onSelected = onThemeModeChanged,
             )
             CredentialSetting(
-                label = "Login",
-                value = uiState.login.ifBlank { LOGIN_NOT_DEFINED },
+                label = stringResource(R.string.label_login),
+                value = uiState.login.ifBlank { stringResource(R.string.not_defined_masculine) },
                 onEditClick = onEditLoginClick,
             )
             CredentialSetting(
-                label = "Senha",
-                value = if (uiState.hasPassword) MASKED_PASSWORD else PASSWORD_NOT_DEFINED,
+                label = stringResource(R.string.label_password),
+                value = if (uiState.hasPassword) MASKED_PASSWORD else stringResource(R.string.not_defined_feminine),
                 onEditClick = onEditPasswordClick,
             )
             CredentialSetting(
-                label = "URL do Apps Script",
-                value = uiState.appsScriptUrl.ifBlank { URL_NOT_DEFINED },
+                label = stringResource(R.string.settings_apps_script_url),
+                value = uiState.appsScriptUrl.ifBlank { stringResource(R.string.not_defined_feminine) },
                 onEditClick = onEditUrlClick,
             )
             CredentialSetting(
-                label = "Áreas",
-                value = itemsSummary(uiState.categories.size, "área", "áreas"),
+                label = stringResource(R.string.categories_title),
+                value = itemsSummary(uiState.categories.size, R.plurals.settings_categories_count),
                 onEditClick = onCategoriesClick,
             )
             CredentialSetting(
-                label = "Formas",
-                value = itemsSummary(uiState.paymentMethods.size, "forma", "formas"),
+                label = stringResource(R.string.payment_methods_title),
+                value = itemsSummary(uiState.paymentMethods.size, R.plurals.settings_payment_methods_count),
                 onEditClick = onPaymentMethodsClick,
             )
             CredentialSetting(
-                label = "Gastos recorrentes",
-                value = "Lançar ou lembrar todo mês",
+                label = stringResource(R.string.recurring_title),
+                value = stringResource(R.string.settings_recurring_summary),
                 onEditClick = onRecurringExpensesClick,
             )
             CredentialSetting(
-                label = "Orçamentos",
-                value = "Limite mensal por Área",
+                label = stringResource(R.string.settings_budgets),
+                value = stringResource(R.string.settings_budgets_summary),
                 onEditClick = onBudgetsClick,
             )
             CredentialSetting(
-                label = "Backup",
-                value = "Exportar ou importar os dados do celular",
+                label = stringResource(R.string.backup_title),
+                value = stringResource(R.string.settings_backup_summary),
                 onEditClick = onBackupClick,
             )
             HorizontalDivider()
@@ -254,15 +258,16 @@ internal fun ThemeModeSetting(
         modifier = modifier,
     ) {
         Text(
-            text = "Tema do app",
+            text = stringResource(R.string.settings_theme),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(.5f)
         )
+        val context = LocalContext.current
         LabeledDropdown(
             label = null,
             options = ThemeModeOptions.keys.toList(),
             selected = selected,
-            optionLabel = { mode -> ThemeModeOptions.getValue(mode) },
+            optionLabel = { mode -> context.getString(ThemeModeOptions.getValue(mode)) },
             onSelected = onSelected,
             expanded = expanded,
             onExpandedChange = { expanded = it },
@@ -289,7 +294,7 @@ internal fun ShowAmountsSetting(
         modifier = modifier,
     ) {
         Text(
-            text = "Exibir valores",
+            text = stringResource(R.string.settings_show_amounts),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(.5f),
         )
@@ -323,7 +328,7 @@ internal fun BiometricSetting(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = "Biometria",
+                text = stringResource(R.string.settings_biometrics),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(.5f),
             )
@@ -339,42 +344,32 @@ internal fun BiometricSetting(
             }
         }
         Text(
-            text = if (available) {
-                "Pede a biometria ou o bloqueio de tela do celular para abrir Listar e Detalhes."
-            } else {
-                "Configure uma digital, o rosto ou um bloqueio de tela no celular para usar."
-            },
+            text = stringResource(
+                if (available) R.string.settings_biometrics_on else R.string.settings_biometrics_unavailable,
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/** Opções na ordem em que aparecem no menu. */
+/** Opções na ordem em que aparecem no menu (o texto de cada uma). */
 private val ThemeModeOptions = linkedMapOf(
-    ThemeMode.DARK to "Dark",
-    ThemeMode.LIGHT to "Light",
-    ThemeMode.SYSTEM to "Padrão do sistema",
+    ThemeMode.DARK to R.string.theme_dark,
+    ThemeMode.LIGHT to R.string.theme_light,
+    ThemeMode.SYSTEM to R.string.theme_system,
 )
-
-/** Exibido no lugar do login enquanto nenhum tiver sido salvo. */
-private const val LOGIN_NOT_DEFINED = "Não definido"
 
 /** A senha nunca é exibida; só a máscara. */
 private const val MASKED_PASSWORD = "••••••••"
 
-/** Exibido no lugar da URL enquanto não houver nem nas Configurações nem no local.properties. */
-private const val URL_NOT_DEFINED = "Não definida"
-
-/** Resumo das linhas "Áreas" e "Formas": "16 áreas", "1 forma" ou "Nenhuma". */
-private fun itemsSummary(count: Int, singular: String, plural: String): String = when (count) {
-    0 -> "Nenhuma"
-    1 -> "1 $singular"
-    else -> "$count $plural"
-}
-
-/** Exibido no lugar da senha enquanto nenhuma tiver sido salva. */
-private const val PASSWORD_NOT_DEFINED = "Não definida"
+/**
+ * Resumo das linhas "Áreas" e "Formas": "16 áreas", "1 forma" ou "Nenhuma" ([pluralRes]
+ * tem a forma no singular e no plural).
+ */
+@Composable
+private fun itemsSummary(count: Int, @PluralsRes pluralRes: Int): String =
+    if (count == 0) stringResource(R.string.settings_none) else pluralStringResource(pluralRes, count, count)
 
 // region Preview
 

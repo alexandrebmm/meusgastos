@@ -4,8 +4,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.HideAmountsActionPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.ui.icon.PasswordVisibilityIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -27,7 +29,7 @@ fun HideAmountsAction(
             } else {
                 PasswordVisibilityIcons.Visibility
             },
-            contentDescription = if (hidden) "Mostrar valores" else "Ocultar valores",
+            contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
         )
     }
 }

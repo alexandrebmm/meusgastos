@@ -23,12 +23,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.dataprovider.PendingDebtsCardPreviewData
@@ -58,7 +61,7 @@ internal fun PendingDebtsCard(
     ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Text(
-                text = "A receber",
+                text = stringResource(R.string.debts_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
@@ -87,12 +90,12 @@ private fun PersonDebtRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = debt.headline(hideAmounts),
+                    text = debt.headline(hideAmounts).asString(),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    text = debt.itemsSummary(),
+                    text = debt.itemsSummary().asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -105,7 +108,7 @@ private fun PersonDebtRow(
                         .padding(end = 6.dp)
                         .size(16.dp),
                 )
-                Text("Cobrar")
+                Text(stringResource(R.string.debts_charge))
             }
         }
         AnimatedVisibility(visible = expanded) {
@@ -124,10 +127,12 @@ private fun PersonDebtRow(
                         )
                         Text(
                             text = item.amount?.let { amount ->
-                                val original = item.originalAmount?.let { " de ${it.toEuroLabel(hideAmounts)}" }.orEmpty()
                                 // Na tela, o valor do ressarcimento aparece negativo.
-                                amount.abs().negate().toEuroLabel(hideAmounts) + original
-                            } ?: "a confirmar",
+                                val value = amount.abs().negate().toEuroLabel(hideAmounts)
+                                item.originalAmount?.let {
+                                    stringResource(R.string.debt_amount_of_original, value, it.toEuroLabel(hideAmounts))
+                                } ?: value
+                            } ?: stringResource(R.string.debt_to_confirm),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (item.amount == null) {
                                 MaterialTheme.colorScheme.onSurfaceVariant

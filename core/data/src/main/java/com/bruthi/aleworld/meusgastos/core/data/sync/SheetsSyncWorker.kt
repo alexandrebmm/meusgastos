@@ -18,14 +18,12 @@ import com.bruthi.aleworld.meusgastos.core.data.mapper.toCategoryEntities
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toPaymentMethodEntities
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toSheetRow
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toSyncedEntityOrNull
-import com.bruthi.aleworld.meusgastos.core.data.repository.HTML_RESPONSE_MESSAGE
-import com.bruthi.aleworld.meusgastos.core.data.repository.NO_CONNECTION_MESSAGE
-import com.bruthi.aleworld.meusgastos.core.data.repository.UNEXPECTED_ERROR_MESSAGE
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
@@ -82,12 +80,12 @@ class SheetsSyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         if (!appsScriptConfig.isConfigured) {
-            return failIfPending("Informe a URL do Apps Script nas Configurações.")
+            return failIfPending(AppError.MissingAppsScriptUrl)
         }
 
         return try {
             val token = credentialsRepository.currentPassword()
-            if (token.isEmpty()) return failIfPending("Configure a senha da planilha nas Configurações.")
+            if (token.isEmpty()) return failIfPending(AppError.MissingPassword)
             when (pushPending(token)) {
                 StepResult.OK -> Unit
                 StepResult.UNAUTHORIZED -> return unauthorized()
@@ -117,12 +115,12 @@ class SheetsSyncWorker @AssistedInject constructor(
             // Página em vez de dados (implantação sem acesso público, URL errada...): tentar
             // de novo não resolve, então a sincronização para até o usuário corrigir.
             Log.e(TAG, "A planilha respondeu com HTML em vez de JSON", e)
-            failure(HTML_RESPONSE_MESSAGE)
+            failure(AppError.HtmlResponse)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
             Log.e(TAG, "Falha de rede na sincronização", e)
-            retryOrFail(NO_CONNECTION_MESSAGE)
+            retryOrFail(AppError.NoConnection)
         } catch (e: Exception) {
             Log.e(TAG, "Erro na sincronização", e)
             retryOrFail()
@@ -282,24 +280,24 @@ class SheetsSyncWorker @AssistedInject constructor(
 
     /**
      * Tenta de novo mais tarde; depois de [MAX_ATTEMPTS] tentativas, falha de vez com
-     * [message] (exibida no aviso da tela "Listar").
+     * [error] (exibido no aviso da tela "Listar").
      */
-    private fun retryOrFail(message: String = UNEXPECTED_ERROR_MESSAGE): Result =
-        if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else failure(message)
+    private fun retryOrFail(error: AppError = AppError.Unexpected): Result =
+        if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else failure(error)
 
-    /** Falha de vez, guardando [message] para o aviso da tela "Listar" ([KEY_ERROR]). */
-    private fun failure(message: String): Result = Result.failure(workDataOf(KEY_ERROR to message))
+    /** Falha de vez, guardando [error] para o aviso da tela "Listar" ([KEY_ERROR]). */
+    private fun failure(error: AppError): Result = Result.failure(workDataOf(KEY_ERROR to error.toCode()))
 
     /** A planilha recusou a senha: tentar de novo com a mesma senha não adianta. */
     private fun unauthorized(): Result =
-        failure("A senha salva no app não confere com a da planilha. Atualize-a nas Configurações.")
+        failure(AppError.WrongPasswordUpdateInSettings)
 
     /**
      * Sem URL ou sem senha não há como sincronizar. Só é uma falha (com aviso) se houver
      * gastos esperando envio; senão, não há nada a fazer.
      */
-    private suspend fun failIfPending(message: String): Result =
-        if (dao.countPending() > 0) failure(message) else Result.success()
+    private suspend fun failIfPending(error: AppError): Result =
+        if (dao.countPending() > 0) failure(error) else Result.success()
 
     /** Mês pedido em [KEY_MONTH] (yyyy-MM); se ausente ou inválido, o mês atual. */
     private fun requestedMonth(): YearMonth =

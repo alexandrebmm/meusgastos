@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -21,6 +24,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -51,11 +55,17 @@ fun CategoryTrendChart(
     val textMeasurer = rememberTextMeasurer()
     val top = remember(trend) { chartTop(trend) }
     val bottom = remember(trend) { trend.months.mapNotNull { it.amount }.minOrNull()?.min(BigDecimal.ZERO) ?: BigDecimal.ZERO }
-    val description = remember(trend) {
-        "Gráfico de ${trend.category.name}: " + trend.months.joinToString { point ->
-            "${point.month.toShortMonthLabel()} " + (point.amount?.toPlainString() ?: "sem dados")
-        }
+    val monthLabels = stringArrayResource(R.array.month_names_short)
+    val noData = stringResource(R.string.trend_no_data)
+    val context = LocalContext.current
+    val pointsDescription = trend.months.joinToString { point ->
+        context.getString(
+            R.string.trend_chart_point,
+            monthLabels[point.month.monthValue - 1],
+            point.amount?.toPlainString() ?: noData,
+        )
     }
+    val description = stringResource(R.string.trend_chart_description, trend.category.name, pointsDescription)
 
     Canvas(
         modifier = modifier
@@ -119,7 +129,7 @@ fun CategoryTrendChart(
                 }
             }
             if ((trend.months.lastIndex - index) % labelEvery == 0) {
-                val layout = textMeasurer.measure(point.month.toShortMonthLabel(), labelStyle)
+                val layout = textMeasurer.measure(monthLabels[point.month.monthValue - 1], labelStyle)
                 drawText(
                     textLayoutResult = layout,
                     topLeft = Offset(

@@ -7,8 +7,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.ComingSoonScreenPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 
@@ -23,7 +25,7 @@ fun ComingSoonScreen(
         modifier = modifier.fillMaxSize(),
     ) {
         Text(
-            text = "$screenName - Em breve",
+            text = stringResource(R.string.coming_soon, screenName),
             style = MaterialTheme.typography.titleLarge,
         )
     }

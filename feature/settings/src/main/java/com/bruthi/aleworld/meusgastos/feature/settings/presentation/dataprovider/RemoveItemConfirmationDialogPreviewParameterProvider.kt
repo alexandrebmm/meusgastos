@@ -1,10 +1,11 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.ColoredListKind
 
 /** Dados do popup de confirmação de remoção. */
 data class RemoveItemConfirmationDialogPreviewData(
-    val itemLabel: String,
+    val kind: ColoredListKind,
     val name: String,
 )
 
@@ -12,7 +13,7 @@ data class RemoveItemConfirmationDialogPreviewData(
 class RemoveItemConfirmationDialogPreviewParameterProvider :
     PreviewParameterProvider<RemoveItemConfirmationDialogPreviewData> {
     override val values: Sequence<RemoveItemConfirmationDialogPreviewData> = sequenceOf(
-        RemoveItemConfirmationDialogPreviewData(itemLabel = "Área", name = "Lazer"),
-        RemoveItemConfirmationDialogPreviewData(itemLabel = "Área", name = "Material de escritório"),
+        RemoveItemConfirmationDialogPreviewData(kind = ColoredListKind.CATEGORIES, name = "Lazer"),
+        RemoveItemConfirmationDialogPreviewData(kind = ColoredListKind.CATEGORIES, name = "Material de escritório"),
     )
 }

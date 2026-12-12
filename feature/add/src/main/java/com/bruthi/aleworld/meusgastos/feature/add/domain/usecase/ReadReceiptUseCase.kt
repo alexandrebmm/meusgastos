@@ -11,8 +11,17 @@ sealed interface ReceiptReadResult {
     /** Pelo menos um entre total, data e loja foi encontrado. */
     data class Success(val receipt: ReceiptData) : ReceiptReadResult
 
-    /** [message] já pronta para exibir ao usuário. */
-    data class Failure(val message: String) : ReceiptReadResult
+    /** Não deu para ler a foto, ou nada foi encontrado nela ([reason]). */
+    data class Failure(val reason: ReceiptReadFailure) : ReceiptReadResult
+}
+
+/** Por que a leitura do recibo falhou. */
+enum class ReceiptReadFailure {
+    /** A foto não pôde ser aberta ou lida. */
+    UNREADABLE,
+
+    /** Nenhum entre total, data e loja foi encontrado. */
+    NOTHING_FOUND,
 }
 
 /**
@@ -24,13 +33,10 @@ class ReadReceiptUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(imageUri: String, today: LocalDate = LocalDate.now()): ReceiptReadResult {
         val rows = reader.readRows(imageUri)
-            ?: return ReceiptReadResult.Failure("Não foi possível ler a foto. Tente de novo.")
+            ?: return ReceiptReadResult.Failure(ReceiptReadFailure.UNREADABLE)
         val receipt = parseReceipt(rows, today)
         return if (receipt.isEmpty) {
-            ReceiptReadResult.Failure(
-                "Não encontrei o total, a data nem a loja nessa foto. " +
-                    "Tente uma foto mais nítida, com o recibo inteiro.",
-            )
+            ReceiptReadResult.Failure(ReceiptReadFailure.NOTHING_FOUND)
         } else {
             ReceiptReadResult.Success(receipt)
         }

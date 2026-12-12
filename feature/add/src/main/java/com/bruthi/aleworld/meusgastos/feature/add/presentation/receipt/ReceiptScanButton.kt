@@ -23,10 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.bruthi.aleworld.meusgastos.core.ui.R as UiR
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.R
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.receipt.dataprovider.ReceiptScanButtonPreviewParameterProvider
@@ -86,19 +88,19 @@ internal fun ReceiptScanButton(
             )
         } else {
             IconButton(onClick = { menuOpen = true }) {
-                Icon(painterResource(R.drawable.ic_receipt_camera), contentDescription = "Ler recibo")
+                Icon(painterResource(R.drawable.ic_receipt_camera), contentDescription = stringResource(UiR.string.receipt_scan))
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(
-                text = { Text("Tirar foto do recibo") },
+                text = { Text(stringResource(UiR.string.receipt_take_photo)) },
                 onClick = {
                     menuOpen = false
                     onTakePhoto()
                 },
             )
             DropdownMenuItem(
-                text = { Text("Escolher da galeria") },
+                text = { Text(stringResource(UiR.string.receipt_pick_from_gallery)) },
                 onClick = {
                     menuOpen = false
                     onPickFromGallery()

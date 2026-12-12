@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -25,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.core.ui.theme.dataprovider.DarkThemePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.CredentialsSetupDialogStatePreviewParameterProvider
@@ -121,7 +125,7 @@ internal fun SpreadsheetGuideDialog(
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text("Configurar planilha") },
+        title = { Text(stringResource(R.string.guide_title)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -129,16 +133,16 @@ internal fun SpreadsheetGuideDialog(
             ) {
                 Text(
                     text = when {
-                        state.appsScriptCode == null -> "Carregando o script…"
-                        copied -> "O script do app foi copiado para a área de transferência."
-                        else -> "Toque em \"Copiar script\" para copiar o script do app."
+                        state.appsScriptCode == null -> stringResource(R.string.guide_loading_script)
+                        copied -> stringResource(R.string.guide_script_copied)
+                        else -> stringResource(R.string.guide_tap_copy_script)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                SpreadsheetGuideSteps.forEachIndexed { index, step ->
+                stringArrayResource(R.array.spreadsheet_guide_steps).forEachIndexed { index, step ->
                     Text(
-                        text = "${index + 1}. $step",
+                        text = stringResource(R.string.guide_step, index + 1, step),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -146,33 +150,21 @@ internal fun SpreadsheetGuideDialog(
                     onClick = ::copyScript,
                     enabled = state.appsScriptCode != null,
                 ) {
-                    Text("Copiar script novamente")
+                    Text(stringResource(R.string.guide_copy_again))
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onOpenUrlSettings) { Text("Já tenho a URL") }
+            TextButton(onClick = onOpenUrlSettings) { Text(stringResource(R.string.guide_have_url)) }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onDismiss) { Text("Depois") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.guide_later)) }
             }
         },
         modifier = modifier,
     )
 }
-
-/** Passos do guia, na ordem em que o usuário faz no Google Drive. */
-private val SpreadsheetGuideSteps = listOf(
-    "No Google Drive, crie uma planilha nova (Novo > Planilhas Google).",
-    "Na planilha, abra Extensões > Apps Script.",
-    "Apague todo o conteúdo do arquivo Code.gs e cole o script copiado.",
-    "Salve e clique em Implantar > Nova implantação. Em tipo, escolha \"App da Web\".",
-    "Em \"Executar como\", escolha \"Eu\"; em \"Quem tem acesso\", \"Qualquer pessoa\". " +
-        "Clique em Implantar e autorize o acesso pedido.",
-    "Copie a URL do App da Web (termina em /exec).",
-    "Volte aqui, toque em \"Já tenho a URL\" e cole a URL nas Configurações.",
-)
 
 /**
  * Popup "Configurar Credenciais": Login, Senha e Confirmar senha, só com o botão
@@ -199,7 +191,7 @@ internal fun CredentialsSetupDialog(
             dismissOnBackPress = false,
             dismissOnClickOutside = false,
         ),
-        title = { Text("Configurar Credenciais") },
+        title = { Text(stringResource(R.string.setup_credentials_title)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -208,38 +200,38 @@ internal fun CredentialsSetupDialog(
                 OutlinedTextField(
                     value = state.login,
                     onValueChange = onLoginChange,
-                    label = { Text("Login") },
+                    label = { Text(stringResource(R.string.label_login)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 )
                 PasswordField(
-                    label = "Senha",
+                    label = stringResource(R.string.label_password),
                     value = state.password,
                     onValueChange = onPasswordChange,
                     passwordVisible = passwordVisible,
                     onPasswordVisibleChange = { passwordVisible = it },
                     isError = showRequirements,
                     supportingText = if (showRequirements) {
-                        "Precisa ter " + state.missingRequirements.joinToString { it.description }
+                        state.missingRequirements.missingRequirementsText()
                     } else {
                         null
                     },
                     imeAction = ImeAction.Next,
                 )
                 PasswordField(
-                    label = "Confirmar senha",
+                    label = stringResource(R.string.password_confirm),
                     value = state.confirmPassword,
                     onValueChange = onConfirmPasswordChange,
                     passwordVisible = confirmVisible,
                     onPasswordVisibleChange = { confirmVisible = it },
                     isError = showMismatch,
-                    supportingText = if (showMismatch) "As senhas não são iguais" else null,
+                    supportingText = if (showMismatch) stringResource(R.string.password_not_equal) else null,
                     imeAction = ImeAction.Done,
                     onDone = { if (state.canConfirm) onConfirm() },
                 )
                 state.errorMessage?.let { message ->
                     Text(
-                        text = message,
+                        text = message.asString(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -248,7 +240,7 @@ internal fun CredentialsSetupDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text(if (state.isSaving) "Confirmando…" else "Confirmar")
+                Text(stringResource(if (state.isSaving) R.string.confirming else R.string.action_confirm))
             }
         },
         modifier = modifier,
@@ -263,18 +255,13 @@ internal fun AlreadyConfiguredDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Credenciais já configuradas") },
+        title = { Text(stringResource(R.string.already_configured_title)) },
         text = {
-            Text(
-                "A planilha já tem a aba Configurações, então nada foi alterado. Consulte o " +
-                    "login e a senha nessa aba (células A2 e B2) e informe-os depois em " +
-                    "Configurações, aqui no app, ou apague a aba da planilha para configurar " +
-                    "as credenciais de novo.",
-            )
+            Text(stringResource(R.string.already_configured_message))
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Entendi")
+                Text(stringResource(R.string.action_understood))
             }
         },
         modifier = modifier,

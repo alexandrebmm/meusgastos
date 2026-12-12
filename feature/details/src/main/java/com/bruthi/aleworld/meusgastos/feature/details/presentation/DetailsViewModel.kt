@@ -9,6 +9,8 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.monthlytotal.Refr
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.monthlytotal.SyncSheetTotalUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.ObserveHideAmountsUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.SetHideAmountsUseCase
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
 import com.bruthi.aleworld.meusgastos.feature.details.domain.usecase.ObservePendingDebtsUseCase
 import com.bruthi.aleworld.meusgastos.feature.details.domain.usecase.SetExpectedReimbursementsUseCase
@@ -49,7 +51,7 @@ class DetailsViewModel @Inject constructor(
 
     private val syncingMonths = MutableStateFlow<Set<YearMonth>>(emptySet())
 
-    private val message = MutableStateFlow<String?>(null)
+    private val message = MutableStateFlow<UiText?>(null)
 
     private val chargeDialog = MutableStateFlow<ChargeDialogState?>(null)
 
@@ -95,7 +97,7 @@ class DetailsViewModel @Inject constructor(
         viewModelScope.launch {
             val result = syncSheetTotal(month)
             syncingMonths.update { it - month }
-            if (result is SheetReadResult.Failure) message.value = result.message
+            if (result is SheetReadResult.Failure) message.value = result.error.toUiText()
         }
     }
 

@@ -8,6 +8,7 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseReposit
 import com.bruthi.aleworld.meusgastos.core.data.domain.service.RecurringExpensesTrigger
 import com.bruthi.aleworld.meusgastos.core.database.BackupDao
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupContents
+import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupError
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupExportResult
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupReadResult
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupSummary
@@ -38,15 +39,15 @@ class RoomBackupRepository @Inject constructor(
         )
         try {
             val stream = context.contentResolver.openOutputStream(uri, "wt")
-                ?: return@withContext BackupExportResult.Failure("Não foi possível criar o arquivo.")
+                ?: return@withContext BackupExportResult.Failure(BackupError.CannotCreateFile)
             stream.bufferedWriter(Charsets.UTF_8).use { it.write(BackupSerializer.encode(contents)) }
             BackupExportResult.Success(contents.summary())
         } catch (e: IOException) {
             Log.e(TAG, "Falha ao gravar o backup", e)
-            BackupExportResult.Failure("Não foi possível gravar o arquivo de backup.")
+            BackupExportResult.Failure(BackupError.CannotWriteFile)
         } catch (e: SecurityException) {
             Log.e(TAG, "Sem permissão para gravar o backup", e)
-            BackupExportResult.Failure("Não foi possível gravar o arquivo de backup.")
+            BackupExportResult.Failure(BackupError.CannotWriteFile)
         }
     }
 
@@ -55,17 +56,17 @@ class RoomBackupRepository @Inject constructor(
             val json = context.contentResolver.openInputStream(uri)
                 ?.bufferedReader(Charsets.UTF_8)
                 ?.use { it.readText() }
-                ?: return@withContext BackupReadResult.Failure("Não foi possível abrir o arquivo.")
+                ?: return@withContext BackupReadResult.Failure(BackupError.CannotOpenFile)
             val contents = BackupSerializer.decode(json)
             BackupReadResult.Success(contents, contents.summary(unsentOnDevice = dao.countUnsent()))
         } catch (e: InvalidBackupException) {
-            BackupReadResult.Failure(e.message.orEmpty())
+            BackupReadResult.Failure(e.error)
         } catch (e: IOException) {
             Log.e(TAG, "Falha ao ler o backup", e)
-            BackupReadResult.Failure("Não foi possível ler o arquivo de backup.")
+            BackupReadResult.Failure(BackupError.CannotReadFile)
         } catch (e: SecurityException) {
             Log.e(TAG, "Sem permissão para ler o backup", e)
-            BackupReadResult.Failure("Não foi possível ler o arquivo de backup.")
+            BackupReadResult.Failure(BackupError.CannotReadFile)
         }
     }
 

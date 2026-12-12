@@ -26,7 +26,7 @@ class CategoriesViewModel @Inject constructor(
 
     private val editor = ColoredListEditor(
         scope = viewModelScope,
-        itemLabel = "Área",
+        kind = ColoredListKind.CATEGORIES,
         showsReimbursementOptions = false,
         currentNames = { uiState.value.items.map { it.name } },
         add = { state ->

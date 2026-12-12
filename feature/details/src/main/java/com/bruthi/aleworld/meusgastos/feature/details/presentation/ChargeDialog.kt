@@ -15,12 +15,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PendingReimbursement
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
@@ -43,10 +48,10 @@ data class ChargeDialogState(
         amountTexts[item.id]?.replace(',', '.')?.toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO }
 
     /** Erro do campo de [item]: acima do valor do gasto original. */
-    fun errorOf(item: PendingReimbursement): String? {
+    fun errorOf(item: PendingReimbursement): UiText? {
         val value = amountOf(item) ?: return null
         val max = item.originalAmount ?: return null
-        return if (value > max) "No máximo ${max.toEuroLabel()}" else null
+        return if (value > max) uiText(R.string.charge_amount_above_original, max.toEuroLabel()) else null
     }
 
     /** Todos os itens com valor válido: libera o "Enviar". */
@@ -89,14 +94,14 @@ internal fun ChargeDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Cobrar ${state.debt.person}") },
+        title = { Text(stringResource(R.string.charge_title, state.debt.personName().asString())) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    text = "Confirme quanto ${state.debt.person} deve devolver em cada gasto:",
+                    text = stringResource(R.string.charge_message, state.debt.personName().asString()),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 state.debt.items.forEach { item ->
@@ -107,7 +112,7 @@ internal fun ChargeDialog(
                         )
                         item.originalAmount?.let {
                             Text(
-                                text = "Gasto: ${it.toEuroLabel()}",
+                                text = stringResource(R.string.charge_expense_amount, it.toEuroLabel()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -118,12 +123,12 @@ internal fun ChargeDialog(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             CurrencyTextField(
-                                label = "Devolve",
+                                label = stringResource(R.string.charge_returns),
                                 value = state.amountTexts[item.id].orEmpty(),
                                 onValueChange = { onAmountChange(item.id, it) },
                                 showEmptyMask = false,
                                 isError = state.errorOf(item) != null,
-                                supportingText = state.errorOf(item),
+                                supportingText = state.errorOf(item)?.asString(),
                                 modifier = Modifier.weight(1f),
                             )
                             val half = item.originalAmount?.takeIf { it.signum() > 0 }
@@ -131,7 +136,7 @@ internal fun ChargeDialog(
                             if (half != null) {
                                 AssistChip(
                                     onClick = { onAmountChange(item.id, half.toAmountText()) },
-                                    label = { Text("Metade") },
+                                    label = { Text(stringResource(R.string.charge_half)) },
                                 )
                             }
                         }
@@ -139,16 +144,16 @@ internal fun ChargeDialog(
                 }
                 HorizontalDivider()
                 Text(
-                    text = "Total: ${state.total.toEuroLabel()}",
+                    text = stringResource(R.string.charge_total, state.total.toEuroLabel()),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = state.isValid) { Text("Enviar pelo WhatsApp") }
+            TextButton(onClick = onConfirm, enabled = state.isValid) { Text(stringResource(R.string.charge_send_whatsapp)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 

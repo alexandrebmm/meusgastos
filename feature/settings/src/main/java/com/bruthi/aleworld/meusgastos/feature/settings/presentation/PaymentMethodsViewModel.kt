@@ -27,7 +27,7 @@ class PaymentMethodsViewModel @Inject constructor(
 
     private val editor = ColoredListEditor(
         scope = viewModelScope,
-        itemLabel = "Forma",
+        kind = ColoredListKind.PAYMENT_METHODS,
         showsReimbursementOptions = true,
         currentNames = { uiState.value.items.map { it.name } },
         add = { state ->

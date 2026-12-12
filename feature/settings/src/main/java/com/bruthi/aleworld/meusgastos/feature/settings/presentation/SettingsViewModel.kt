@@ -23,6 +23,9 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.SetTh
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.usecase.LoadAppsScriptCodeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -228,12 +231,11 @@ class SettingsViewModel @Inject constructor(
                 ChangeLoginResult.WrongPassword -> loginDialog.update {
                     it?.copy(
                         isSaving = false,
-                        errorMessage = "A senha salva no app não confere com a da planilha. " +
-                            "Atualize a senha antes de alterar o login.",
+                        errorMessage = uiText(R.string.settings_login_wrong_password),
                     )
                 }
                 is ChangeLoginResult.Failure -> loginDialog.update {
-                    it?.copy(isSaving = false, errorMessage = result.message)
+                    it?.copy(isSaving = false, errorMessage = result.error.toUiText())
                 }
             }
         }
@@ -306,7 +308,7 @@ class SettingsViewModel @Inject constructor(
                     it?.copy(isSaving = false, isCurrentPasswordWrong = true)
                 }
                 is ChangePasswordResult.Failure -> passwordDialog.update {
-                    it?.copy(isSaving = false, errorMessage = result.message)
+                    it?.copy(isSaving = false, errorMessage = result.error.toUiText())
                 }
             }
         }

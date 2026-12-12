@@ -3,6 +3,8 @@ package com.bruthi.aleworld.meusgastos.feature.settings.data.backup
 import com.bruthi.aleworld.meusgastos.core.database.BudgetEntity
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.RecurringExpenseEntity
+import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupDamage
+import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupError
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -92,15 +94,15 @@ internal fun RecurringExpenseEntity.toBackup() = BackupRecurringExpense(
 
 internal fun BudgetEntity.toBackup() = BackupBudget(category = category, monthlyLimit = monthlyLimit)
 
-/** Falha ao ler um backup; [message] já é o texto para o usuário. */
-class InvalidBackupException(message: String) : Exception(message)
+/** Falha ao ler um backup; [error] diz o motivo. */
+class InvalidBackupException(val error: BackupError) : Exception(error.toString())
 
 internal fun BackupExpense.toEntity(): ExpenseEntity = ExpenseEntity(
-    id = id ?: invalid("gasto sem id"),
-    date = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: invalid("gasto com data inválida"),
+    id = id ?: invalid(BackupDamage.EXPENSE_WITHOUT_ID),
+    date = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: invalid(BackupDamage.EXPENSE_INVALID_DATE),
     amount = amount?.takeIf { it.toBigDecimalOrNull() != null },
     paymentMethod = paymentMethod,
-    category = category ?: invalid("gasto sem Área"),
+    category = category ?: invalid(BackupDamage.EXPENSE_WITHOUT_CATEGORY),
     place = place.orEmpty(),
     description = description.orEmpty(),
     synced = synced ?: false,
@@ -114,21 +116,21 @@ internal fun BackupExpense.toEntity(): ExpenseEntity = ExpenseEntity(
 )
 
 internal fun BackupRecurringExpense.toEntity(): RecurringExpenseEntity = RecurringExpenseEntity(
-    id = id ?: invalid("gasto recorrente sem id"),
-    dayOfMonth = dayOfMonth?.takeIf { it in 1..31 } ?: invalid("gasto recorrente com dia inválido"),
+    id = id ?: invalid(BackupDamage.RECURRING_WITHOUT_ID),
+    dayOfMonth = dayOfMonth?.takeIf { it in 1..31 } ?: invalid(BackupDamage.RECURRING_INVALID_DAY),
     amount = amount?.takeIf { it.toBigDecimalOrNull() != null },
-    paymentMethod = paymentMethod ?: invalid("gasto recorrente sem Forma"),
-    category = category ?: invalid("gasto recorrente sem Área"),
+    paymentMethod = paymentMethod ?: invalid(BackupDamage.RECURRING_WITHOUT_PAYMENT_METHOD),
+    category = category ?: invalid(BackupDamage.RECURRING_WITHOUT_CATEGORY),
     place = place.orEmpty(),
     description = description.orEmpty(),
-    mode = mode ?: invalid("gasto recorrente sem modo"),
+    mode = mode ?: invalid(BackupDamage.RECURRING_WITHOUT_MODE),
     lastHandledMonth = lastHandledMonth,
 )
 
 internal fun BackupBudget.toEntity(): BudgetEntity = BudgetEntity(
-    category = category ?: invalid("orçamento sem Área"),
-    monthlyLimit = monthlyLimit?.takeIf { it.toBigDecimalOrNull() != null } ?: invalid("orçamento sem limite"),
+    category = category ?: invalid(BackupDamage.BUDGET_WITHOUT_CATEGORY),
+    monthlyLimit = monthlyLimit?.takeIf { it.toBigDecimalOrNull() != null } ?: invalid(BackupDamage.BUDGET_WITHOUT_LIMIT),
 )
 
-private fun invalid(detail: String): Nothing =
-    throw InvalidBackupException("O arquivo de backup está danificado ($detail).")
+private fun invalid(damage: BackupDamage): Nothing =
+    throw InvalidBackupException(BackupError.Damaged(damage))

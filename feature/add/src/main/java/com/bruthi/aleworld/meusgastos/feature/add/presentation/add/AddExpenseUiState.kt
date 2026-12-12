@@ -2,7 +2,10 @@ package com.bruthi.aleworld.meusgastos.feature.add.presentation.add
 
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import java.math.BigDecimal
 import java.text.Normalizer
@@ -33,15 +36,15 @@ data class AddExpenseUiState(
      */
     val showPlaceSuggestions: Boolean = false,
     val description: String = "",
-    val amountError: String? = null,
-    val paymentMethodError: String? = null,
-    val categoryError: String? = null,
+    val amountError: UiText? = null,
+    val paymentMethodError: UiText? = null,
+    val categoryError: UiText? = null,
     val isSaving: Boolean = false,
     /**
      * Aviso de gasto repetido (mesma data, valor e Local de um já salvo) esperando a
      * confirmação; null sem aviso.
      */
-    val duplicateWarning: String? = null,
+    val duplicateWarning: UiText? = null,
     /** true enquanto a foto do recibo está sendo lida ("Ler recibo"). */
     val isReadingReceipt: Boolean = false,
 ) {
@@ -77,11 +80,11 @@ data class AddExpenseUiState(
         get() = reimbursementAmountText.replace(',', '.').toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO }
 
     /** Erro do "Quanto devolve?": acima do valor do gasto. */
-    val reimbursementAmountError: String?
+    val reimbursementAmountError: UiText?
         get() {
             val value = reimbursementAmount ?: return null
             val total = amount ?: return null
-            return if (value > total) "No máximo o valor do gasto (${total.toEuroLabel()})" else null
+            return if (value > total) uiText(R.string.error_reimbursement_above_total, total.toEuroLabel()) else null
         }
 }
 
@@ -164,8 +167,8 @@ sealed interface AddExpenseEvent {
      * Gasto salvo. [budgetWarning]: aviso de que a Área chegou a 80% do orçamento do mês
      * (ou passou dele); null sem aviso.
      */
-    data class Saved(val budgetWarning: String? = null) : AddExpenseEvent
+    data class Saved(val budgetWarning: UiText? = null) : AddExpenseEvent
 
     /** Recibo lido (ou não): [message] diz o que foi preenchido e o que faltou. */
-    data class ReceiptRead(val message: String) : AddExpenseEvent
+    data class ReceiptRead(val message: UiText) : AddExpenseEvent
 }

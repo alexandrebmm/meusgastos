@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.core.data.domain.model
 
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 
 /** Resultado de [CredentialsRepository.changePassword] e [CredentialsRepository.useExistingPassword]. */
 sealed interface ChangePasswordResult {
@@ -15,5 +16,5 @@ sealed interface ChangePasswordResult {
     data object WrongCurrentPassword : ChangePasswordResult
 
     /** Não deu para falar com a planilha (sem internet, URL não configurada, erro do script). */
-    data class Failure(val message: String) : ChangePasswordResult
+    data class Failure(val error: AppError) : ChangePasswordResult
 }

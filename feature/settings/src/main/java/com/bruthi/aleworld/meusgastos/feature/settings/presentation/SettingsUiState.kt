@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings.presentation
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.PasswordRequirement
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.missingPasswordRequirements
 
@@ -40,7 +41,7 @@ data class LoginDialogState(
     /** true enquanto o novo login está sendo enviado para a planilha. */
     val isSaving: Boolean = false,
     /** Falha ao alterar na planilha; some ao editar o campo. */
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 ) {
     val canConfirm: Boolean get() = login.isNotBlank() && !isSaving
 }
@@ -66,7 +67,7 @@ data class PasswordDialogState(
     /** true enquanto a troca está sendo enviada para a planilha. */
     val isSaving: Boolean = false,
     /** Falha ao falar com a planilha (ex.: sem internet); some ao editar qualquer campo. */
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 ) {
     /** Critérios de segurança pendentes; só valem quando é uma senha nova de verdade. */
     val missingRequirements: List<PasswordRequirement>

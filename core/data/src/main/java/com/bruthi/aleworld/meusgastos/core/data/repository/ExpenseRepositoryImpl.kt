@@ -16,10 +16,12 @@ import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toEntity
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toSheetDate
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
+import com.bruthi.aleworld.meusgastos.core.data.sync.appErrorFromCode
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
@@ -86,7 +88,7 @@ class ExpenseRepositoryImpl @Inject constructor(
         paymentMethod: PaymentMethod,
     ): SettleReimbursementResult = withContext(ioDispatcher) {
         val entity = dao.getById(expenseId)
-            ?: return@withContext SettleReimbursementResult.Failure("Gasto não encontrado no celular.")
+            ?: return@withContext SettleReimbursementResult.Failure(AppError.ExpenseNotFound)
         // Ressarcimento é sempre negativo (dinheiro que volta), no celular e na planilha:
         // 3,00 vira -3,00.
         val amountText = amount.abs().negate().setScale(2, RoundingMode.HALF_UP).toPlainString()
@@ -110,12 +112,12 @@ class ExpenseRepositoryImpl @Inject constructor(
     ): SettleReimbursementResult {
         if (!appsScriptConfig.isConfigured) {
             return SettleReimbursementResult.Failure(
-                "Informe a URL do Apps Script nas Configurações.",
+                AppError.MissingAppsScriptUrl,
             )
         }
         val password = credentialsStore.get().password
         if (password.isEmpty()) {
-            return SettleReimbursementResult.Failure("Configure a senha da planilha nas Configurações.")
+            return SettleReimbursementResult.Failure(AppError.MissingPassword)
         }
 
         val date = entity.date
@@ -137,20 +139,20 @@ class ExpenseRepositoryImpl @Inject constructor(
             throw e
         } catch (e: IOException) {
             Log.e(TAG, "Falha de rede ao atualizar o ressarcimento", e)
-            return SettleReimbursementResult.Failure(e.toAppsScriptErrorMessage())
+            return SettleReimbursementResult.Failure(e.toAppsScriptError())
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao atualizar o ressarcimento", e)
-            return SettleReimbursementResult.Failure(e.toAppsScriptErrorMessage())
+            return SettleReimbursementResult.Failure(e.toAppsScriptError())
         }
 
         return when {
             response.ok -> SettleReimbursementResult.Success
             response.code == ERROR_CODE_NOT_FOUND -> SettleReimbursementResult.NotFoundInSheet
             response.code == ERROR_CODE_UNAUTHORIZED -> SettleReimbursementResult.Failure(
-                "A senha salva no app não confere com a da planilha.",
+                AppError.WrongPassword,
             )
             else -> SettleReimbursementResult.Failure(
-                "A planilha recusou a operação: ${response.error ?: "erro desconhecido"}",
+                AppError.SheetRejected(response.error),
             )
         }
     }
@@ -166,10 +168,10 @@ class ExpenseRepositoryImpl @Inject constructor(
 
     override suspend fun editExpense(expense: Expense): EditExpenseResult = withContext(ioDispatcher) {
         val entity = dao.getById(expense.id)
-            ?: return@withContext EditExpenseResult.Failure("Gasto não encontrado no celular.")
+            ?: return@withContext EditExpenseResult.Failure(AppError.ExpenseNotFound)
         val originalMonth = YearMonth.from(entity.date)
         if (YearMonth.from(expense.date) != originalMonth) {
-            return@withContext EditExpenseResult.Failure("A data precisa continuar no mesmo mês do gasto.")
+            return@withContext EditExpenseResult.Failure(AppError.DateMustStayInMonth)
         }
         // Aba em que a linha está: a do gasto ou, num ressarcimento, a do gasto original.
         val sheetMonth = entity.reimbursementOfId
@@ -181,8 +183,7 @@ class ExpenseRepositoryImpl @Inject constructor(
         if (entity.synced && entity.remoteId.isNullOrEmpty()) {
             requestSync(sheetMonth)
             return@withContext EditExpenseResult.Failure(
-                "Este gasto ainda não tem a identificação da planilha. Aguarde a " +
-                    "sincronização do mês (com internet) e tente de novo.",
+                AppError.MissingSheetRowId,
             )
         }
         // Linha de ressarcimento: o valor continua negativo, mesmo editado como positivo.
@@ -219,9 +220,8 @@ class ExpenseRepositoryImpl @Inject constructor(
         SyncStatus(
             pendingCount = pendingCount,
             state = state,
-            errorMessage = if (state == SyncState.FAILED) {
-                infos.lastOrNull()?.outputData?.getString(SheetsSyncWorker.KEY_ERROR)
-                    ?: UNEXPECTED_ERROR_MESSAGE
+            error = if (state == SyncState.FAILED) {
+                appErrorFromCode(infos.lastOrNull()?.outputData?.getString(SheetsSyncWorker.KEY_ERROR))
             } else {
                 null
             },

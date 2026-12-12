@@ -1,0 +1,464 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Todos os textos exibidos pelo app (pt-BR). Os módulos usam
+  com.bruthi.aleworld.meusgastos.core.ui.R; ViewModels e domínio passam UiText.
+-->
+<resources>
+
+    <!-- Erros ao falar com a planilha e nas listas -->
+    <string name="error_missing_apps_script_url">Informe a URL do Apps Script nas Configurações.</string>
+    <string name="error_missing_password">Configure a senha da planilha nas Configurações.</string>
+    <string name="error_wrong_password">A senha salva no app não confere com a da planilha.</string>
+    <string name="error_wrong_password_update_in_settings">A senha salva no app não confere com a da planilha. Atualize-a nas Configurações.</string>
+    <string name="error_month_sheet_not_found">A aba desse mês não existe mais na planilha.</string>
+    <string name="error_sheet_rejected">A planilha recusou a operação: %1$s</string>
+    <string name="error_sheet_rejected_unknown">erro desconhecido</string>
+    <string name="error_html_response">A planilha respondeu com uma página em vez de dados. Verifique se a implantação do Apps Script está com acesso para \"Qualquer pessoa\" e se a URL nas Configurações é a da implantação atual.</string>
+    <string name="error_no_connection">Sem conexão com a planilha. Tente de novo.</string>
+    <string name="error_unexpected">Não foi possível falar com a planilha.</string>
+    <string name="error_expense_not_found">Gasto não encontrado no celular.</string>
+    <string name="error_date_must_stay_in_month">A data precisa continuar no mesmo mês do gasto.</string>
+    <string name="error_missing_sheet_row_id">Este gasto ainda não tem a identificação da planilha. Aguarde a sincronização do mês (com internet) e tente de novo.</string>
+    <string name="error_empty_category_name">Informe o nome da Área.</string>
+    <string name="error_category_already_exists">Já existe uma Área com esse nome.</string>
+    <string name="error_last_category">É preciso ter pelo menos uma Área.</string>
+    <string name="error_empty_payment_method_name">Informe o nome da Forma.</string>
+    <string name="error_payment_method_already_exists">Já existe uma Forma com esse nome.</string>
+    <string name="error_last_payment_method">É preciso ter pelo menos uma Forma.</string>
+
+    <!-- Comuns -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_remove">Remover</string>
+    <string name="action_add">Adicionar</string>
+    <string name="label_amount">Valor</string>
+    <string name="label_date">Data</string>
+    <string name="label_category">Área</string>
+    <string name="label_payment_method">Forma</string>
+    <string name="label_place">Local</string>
+    <string name="label_description">Descrição</string>
+    <string name="show_amounts">Mostrar valores</string>
+    <string name="hide_amounts">Ocultar valores</string>
+    <string name="percent_value">%1$s%%</string>
+    <string name="coming_soon">%1$s - Em breve</string>
+
+    <!-- Orçamentos -->
+    <string name="budget_spent_of_limit">%1$s de %2$s</string>
+    <string name="budget_exceeded_by">Passou %1$s do limite</string>
+    <string name="budget_remaining">Faltam %1$s</string>
+
+    <!-- App: nome, atalho, widget e navegação -->
+    <string name="app_name">MeusGastos</string>
+    <string name="shortcut_add_expense_short">Novo gasto</string>
+    <string name="shortcut_add_expense_long">Adicionar gasto</string>
+    <string name="widget_add_expense_label">Novo gasto</string>
+    <string name="widget_add_expense_description">Abre o MeusGastos direto em Adicionar</string>
+    <string name="nav_add">Adicionar</string>
+    <string name="nav_list">Listar</string>
+    <string name="nav_details">Detalhes</string>
+    <string name="nav_settings">Configurações</string>
+
+    <!-- Biometria -->
+    <string name="biometric_prompt_title">Desbloquear os gastos</string>
+    <string name="biometric_prompt_subtitle">Use a biometria ou o bloqueio de tela do celular</string>
+    <string name="biometric_locked_title">Os gastos estão protegidos</string>
+    <string name="biometric_locked_message">Use a biometria ou o bloqueio de tela do celular para ver esta tela.</string>
+    <string name="biometric_unlock">Desbloquear</string>
+
+    <!-- Comuns -->
+    <string name="list_and">%1$s e %2$s</string>
+    <string name="quoted">\"%1$s\"</string>
+
+    <!-- Adicionar: avisos -->
+    <string name="add_saved">Despesa salva!</string>
+    <string name="budget_warning_amounts">" (%1$s de %2$s)"</string>
+    <string name="budget_warning_near">Despesa salva. %1$s: %2$s%% do orçamento do mês%3$s.</string>
+    <string name="budget_warning_exceeded">Despesa salva. %1$s passou do orçamento do mês: %2$s%%%3$s.</string>
+    <string name="duplicate_day_today">hoje</string>
+    <string name="duplicate_day_yesterday">ontem</string>
+    <string name="duplicate_day_on">no dia %1$s</string>
+    <string name="duplicate_warning">Parece repetido: já existe um gasto de %1$s em \"%2$s\" %3$s. Salvar mesmo assim?</string>
+    <string name="duplicate_title">Gasto repetido?</string>
+    <string name="duplicate_save_anyway">Salvar mesmo assim</string>
+    <string name="receipt_read">Lido do recibo: %1$s.</string>
+    <string name="receipt_not_found">" Não encontrei %1$s."</string>
+    <string name="receipt_check_before_saving">" Confira antes de salvar."</string>
+    <string name="receipt_missing_total">o total</string>
+    <string name="receipt_missing_date">a data</string>
+    <string name="receipt_missing_store">a loja</string>
+    <string name="receipt_unreadable">Não foi possível ler a foto. Tente de novo.</string>
+    <string name="receipt_nothing_found">Não encontrei o total, a data nem a loja nessa foto. Tente uma foto mais nítida, com o recibo inteiro.</string>
+
+    <!-- Adicionar: formulário -->
+    <string name="error_invalid_amount">Informe um valor válido</string>
+    <string name="error_select_payment_method">Selecione a forma de pagamento</string>
+    <string name="error_select_category">Selecione a área</string>
+    <string name="error_reimbursement_above_total">No máximo o valor do gasto (%1$s)</string>
+    <string name="add_title">Nova despesa</string>
+
+    <!-- Editar despesa -->
+    <string name="edit_title">Editar despesa</string>
+    <string name="edit_save">Salvar alterações</string>
+    <string name="edit_not_found">Este gasto não está mais no celular. Ele pode ter sido atualizado pela sincronização; abra-o de novo pela lista.</string>
+
+    <!-- Adicionar: formulário -->
+    <string name="reimbursement_required">Requer ressarcimento?</string>
+    <string name="reimbursement_person">Quem?</string>
+    <string name="reimbursement_clear_person">Apagar o nome e digitar outro</string>
+    <string name="reimbursement_amount">Quanto devolve?</string>
+    <string name="reimbursement_half">Metade (%1$s)</string>
+    <string name="date_label_with_value">Data · %1$s</string>
+    <string name="date_today">Hoje</string>
+    <string name="date_yesterday">Ontem</string>
+    <string name="date_other">Outra data</string>
+    <string name="show_less">Ver menos</string>
+    <string name="show_more_count">Ver mais (%1$d)</string>
+
+    <!-- Gastos recorrentes -->
+    <string name="recurring_title">Gastos recorrentes</string>
+    <string name="recurring_new">Novo gasto recorrente</string>
+    <string name="recurring_edit">Gasto recorrente</string>
+    <string name="action_delete">Excluir</string>
+    <string name="recurring_not_found">Este gasto recorrente não existe mais.</string>
+    <string name="recurring_day_of_month">Dia do mês</string>
+    <string name="recurring_day_error">Informe um dia de 1 a 31</string>
+    <string name="recurring_day_short_months">Em meses mais curtos, vale o último dia</string>
+    <string name="recurring_day_every_month">Todo mês, neste dia</string>
+    <string name="label_amount_optional">Valor (opcional)</string>
+    <string name="recurring_amount_hint">Se mudar todo mês, deixe vazio</string>
+    <string name="recurring_delete_title">Excluir gasto recorrente?</string>
+    <string name="recurring_delete_message">\"%1$s\" deixa de ser lançado ou lembrado. Os gastos já lançados continuam na lista e na planilha.</string>
+    <string name="recurring_on_the_day">No dia</string>
+    <string name="recurring_mode_auto">Lançar sozinho</string>
+    <string name="recurring_mode_remind">Só lembrar</string>
+    <string name="recurring_mode_auto_explanation">O gasto é gravado sozinho e enviado à planilha; uma notificação avisa.</string>
+    <string name="recurring_mode_remind_explanation">Uma notificação lembra; tocar nela abre \"Adicionar\" já preenchido, para você conferir o valor e salvar.</string>
+    <string name="recurring_empty">Nenhum gasto recorrente.\nToque em + para cadastrar a renda, a internet, o ginásio... O app lança sozinho ou lembra todo mês.</string>
+    <string name="recurring_mode_auto_short">Lança sozinho</string>
+    <string name="recurring_mode_remind_short">Só lembra</string>
+
+    <!-- Ler recibo -->
+    <string name="receipt_scan">Ler recibo</string>
+    <string name="receipt_take_photo">Tirar foto do recibo</string>
+    <string name="receipt_pick_from_gallery">Escolher da galeria</string>
+
+    <!-- Notificações dos gastos recorrentes -->
+    <string name="notification_recurring_launched">Gasto lançado: %1$s</string>
+    <string name="notification_recurring_reminder">Lembrete: %1$s</string>
+    <string name="notification_recurring_tap_to_add">toque para lançar</string>
+    <string name="notification_channel_recurring">Gastos recorrentes</string>
+    <string name="notification_channel_recurring_description">Gastos recorrentes lançados e lembretes</string>
+
+    <!-- Listar -->
+    <string name="list_title">Listagem do mês</string>
+    <string name="list_month">Mês</string>
+    <string name="list_empty_filtered">Nenhum gasto com esse filtro.</string>
+    <string name="list_downloading">Baixando os gastos da planilha...</string>
+    <string name="list_empty">Nenhum gasto neste mês.</string>
+    <string name="list_filter">Filtrar</string>
+    <string name="list_filter_active">Filtrar (filtro aplicado)</string>
+    <string name="list_sync">Sincronizar com a planilha</string>
+    <string name="list_total">Total: %1$s</string>
+    <string name="filter_pending_reimbursements">Ver ressarcimentos pendentes</string>
+    <string name="filter_apply">Aplicar</string>
+    <string name="filter_clear">Limpar</string>
+    <string name="sync_retry_now">Tentar agora</string>
+    <string name="sync_failed_title">Falha ao sincronizar com a planilha</string>
+    <string name="sync_running">Enviando para a planilha…</string>
+    <string name="sync_waiting">Esperando a internet (ou a próxima tentativa).</string>
+    <string name="sync_idle">Ainda não enviado à planilha.</string>
+    <string name="expense_detail_reimbursement">Ressarcimento</string>
+    <string name="expense_detail_title">Detalhes do gasto</string>
+    <string name="expense_detail_date_becomes_today">Ao confirmar, a data passa a ser a de hoje.</string>
+    <string name="expense_detail_saving">Salvando…</string>
+    <string name="expense_detail_reimbursed">Ressarcido</string>
+    <string name="action_edit">Editar</string>
+    <string name="expense_detail_clear_amount">Apagar o valor</string>
+    <string name="expense_detail_use_suggested_amount">Usar o valor sugerido</string>
+    <string name="expense_detail_not_found_in_sheet">Essa linha não foi encontrada na aba do mês da planilha. Ela pode ter sido alterada ou apagada; sincronize e tente de novo.</string>
+    <string name="expense_row_pending_sync">Aguardando envio à planilha</string>
+    <plurals name="sync_pending_count">
+        <item quantity="one">%1$d gasto aguardando envio</item>
+        <item quantity="other">%1$d gastos aguardando envio</item>
+    </plurals>
+
+    <!-- Detalhes: a receber e cobrança -->
+    <string name="debts_title">A receber</string>
+    <string name="debts_charge">Cobrar</string>
+    <string name="debt_owes">%1$s te deve %2$s</string>
+    <string name="debt_amount_to_confirm">%1$s: valor a confirmar</string>
+    <string name="debt_to_confirm">a confirmar</string>
+    <string name="debt_value_to_confirm">valor a confirmar</string>
+    <string name="debt_items_with_unknown">%1$s, %2$d a confirmar</string>
+    <string name="debt_amount_of_original">%1$s de %2$s</string>
+    <string name="unknown_person">Sem nome</string>
+    <string name="debt_reminder_greeting">Oi, %1$s! Segue o que está pendente de ressarcimento</string>
+    <string name="debt_reminder_total">" (total: %1$s)"</string>
+    <string name="debt_reminder_item">\n• %1$s – %2$s: %3$s</string>
+    <string name="charge_title">Cobrar %1$s</string>
+    <string name="charge_message">Confirme quanto %1$s deve devolver em cada gasto:</string>
+    <string name="charge_expense_amount">Gasto: %1$s</string>
+    <string name="charge_returns">Devolve</string>
+    <string name="charge_half">Metade</string>
+    <string name="charge_total">Total: %1$s</string>
+    <string name="charge_send_whatsapp">Enviar pelo WhatsApp</string>
+    <string name="charge_amount_above_original">No máximo %1$s</string>
+    <string name="charge_chooser_title">Enviar cobrança</string>
+    <plurals name="debt_pending_count">
+        <item quantity="one">%1$d ressarcimento pendente</item>
+        <item quantity="other">%1$d ressarcimentos pendentes</item>
+    </plurals>
+
+    <!-- Detalhes -->
+    <string name="details_empty">Nenhum gasto no celular ou na planilha ainda.</string>
+    <string name="details_category_trend">Evolução por Área</string>
+    <string name="details_sync">Sincronizar</string>
+    <string name="details_refresh_total">Atualizar o total de %1$s</string>
+
+    <!-- Resumo do mês -->
+    <string name="summary_see_expenses">Ver gastos de %1$s</string>
+    <string name="summary_empty">Nenhum gasto com valor deste mês no celular. Em \"Ver gastos\", a aba da planilha é baixada.</string>
+    <string name="summary_budgets">Orçamentos</string>
+    <string name="summary_budgets_note">Limite mensal de cada Área</string>
+    <string name="summary_by_category">Por Área</string>
+    <string name="summary_change_since">Variação em relação a %1$s</string>
+    <string name="summary_no_previous_details">Sem os gastos de %1$s no celular para comparar cada Área</string>
+    <string name="summary_tap_category">%1$s. Toque numa Área para ver a evolução dela.</string>
+    <string name="summary_by_payment_method">Por Forma</string>
+    <string name="summary_total">Total</string>
+    <string name="summary_no_previous_total">Sem o total de %1$s para comparar</string>
+    <string name="summary_previous_total">%1$s: %2$s</string>
+    <string name="summary_new">novo</string>
+    <string name="no_payment_method">Sem forma</string>
+
+    <!-- Evolução por Área -->
+    <string-array name="month_names">
+        <item>janeiro</item>
+        <item>fevereiro</item>
+        <item>março</item>
+        <item>abril</item>
+        <item>maio</item>
+        <item>junho</item>
+        <item>julho</item>
+        <item>agosto</item>
+        <item>setembro</item>
+        <item>outubro</item>
+        <item>novembro</item>
+        <item>dezembro</item>
+    </string-array>
+    <string-array name="month_names_short">
+        <item>jan</item>
+        <item>fev</item>
+        <item>mar</item>
+        <item>abr</item>
+        <item>mai</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>ago</item>
+        <item>set</item>
+        <item>out</item>
+        <item>nov</item>
+        <item>dez</item>
+    </string-array>
+    <string name="trend_title">Evolução por Área</string>
+    <string name="trend_month_with_year">%1$s/%2$d</string>
+    <string name="trend_not_enough_data">Poucos meses completos com dados no celular para ver a tendência.</string>
+    <string name="trend_rising">%1$s subindo desde %2$s</string>
+    <string name="trend_falling">%1$s caindo desde %2$s</string>
+    <string name="trend_above_average">%1$s: %2$s acima da média dos meses anteriores</string>
+    <string name="trend_below_average">%1$s: %2$s abaixo da média dos meses anteriores</string>
+    <string name="trend_stable">%1$s estável nos últimos meses</string>
+    <string name="trend_no_categories">Nenhuma Área cadastrada. Adicione as Áreas em Configurações.</string>
+    <string name="trend_budget_line">Linha tracejada: orçamento de %1$s por mês. O círculo vazado é o mês atual, ainda em andamento.</string>
+    <string name="trend_current_month_hint">O círculo vazado é o mês atual, ainda em andamento.</string>
+    <string name="trend_missing_months">Alguns meses só estão na planilha e ficam sem dados no gráfico. Toque num deles abaixo para abri-lo em \"Listar\" e sincronizá-lo.</string>
+    <string name="trend_month_by_month">Mês a mês</string>
+    <string name="trend_in_progress">%1$s (em andamento)</string>
+    <string name="trend_sync_in_list">Sincronizar em Listar</string>
+    <string name="trend_chart_description">Gráfico de %1$s: %2$s</string>
+    <string name="trend_chart_point">%1$s %2$s</string>
+    <string name="trend_no_data">sem dados</string>
+    <plurals name="trend_period_months">
+        <item quantity="one">%1$d mês</item>
+        <item quantity="other">%1$d meses</item>
+    </plurals>
+
+    <!-- Backup -->
+    <plurals name="backup_expense_count">
+        <item quantity="one">%1$d gasto</item>
+        <item quantity="other">%1$d gastos</item>
+    </plurals>
+    <plurals name="backup_recurring_count">
+        <item quantity="one">%1$d recorrente</item>
+        <item quantity="other">%1$d recorrentes</item>
+    </plurals>
+    <plurals name="backup_budget_count">
+        <item quantity="one">%1$d orçamento</item>
+        <item quantity="other">%1$d orçamentos</item>
+    </plurals>
+    <plurals name="backup_unsent_warning">
+        <item quantity="one">Atenção: %1$d gasto deste celular ainda não foi para a planilha e será perdido.</item>
+        <item quantity="other">Atenção: %1$d gastos deste celular ainda não foram para a planilha e serão perdidos.</item>
+    </plurals>
+    <string name="backup_counts">%1$s, %2$s e %3$s</string>
+    <string name="backup_import_header">Backup de %1$s: %2$s.</string>
+    <string name="backup_import_explanation">Os gastos, recorrentes e orçamentos deste celular serão trocados pelos do backup. Depois, o que não estiver na planilha é enviado a ela.</string>
+    <string name="backup_saved">Backup salvo: %1$s.</string>
+    <string name="backup_imported">Backup importado: %1$s.</string>
+    <string name="backup_error_cannot_create_file">Não foi possível criar o arquivo.</string>
+    <string name="backup_error_cannot_write_file">Não foi possível gravar o arquivo de backup.</string>
+    <string name="backup_error_cannot_open_file">Não foi possível abrir o arquivo.</string>
+    <string name="backup_error_cannot_read_file">Não foi possível ler o arquivo de backup.</string>
+    <string name="backup_error_not_a_backup">Este arquivo não é um backup do MeusGastos.</string>
+    <string name="backup_error_newer_version">Este backup é de uma versão mais nova do app. Atualize o app para importá-lo.</string>
+    <string name="backup_error_damaged">O arquivo de backup está danificado (%1$s).</string>
+    <string name="backup_damage_expense_without_id">gasto sem id</string>
+    <string name="backup_damage_expense_invalid_date">gasto com data inválida</string>
+    <string name="backup_damage_expense_without_category">gasto sem Área</string>
+    <string name="backup_damage_duplicated_expenses">gastos repetidos</string>
+    <string name="backup_damage_recurring_without_id">gasto recorrente sem id</string>
+    <string name="backup_damage_recurring_invalid_day">gasto recorrente com dia inválido</string>
+    <string name="backup_damage_recurring_without_payment_method">gasto recorrente sem Forma</string>
+    <string name="backup_damage_recurring_without_category">gasto recorrente sem Área</string>
+    <string name="backup_damage_recurring_without_mode">gasto recorrente sem modo</string>
+    <string name="backup_damage_budget_without_category">orçamento sem Área</string>
+    <string name="backup_damage_budget_without_limit">orçamento sem limite</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_description">Algumas coisas só existem neste celular: os gastos recorrentes, os orçamentos, quanto cada pessoa deve devolver nos ressarcimentos e os gastos que ainda não foram para a planilha. O backup guarda tudo isso (e os gastos do celular) num arquivo, para levar para outro celular ou restaurar depois.</string>
+    <string name="backup_password_note">A senha da planilha não vai no backup: no celular novo, configure-a de novo.</string>
+    <string name="backup_export">Exportar backup</string>
+    <string name="backup_import">Importar backup</string>
+    <string name="backup_import_title">Importar backup?</string>
+    <string name="backup_import_confirm">Importar</string>
+
+    <!-- Configurações: Áreas e Formas -->
+    <string name="categories_title">Áreas</string>
+    <string name="payment_methods_title">Formas</string>
+    <string name="categories_add">Nova Área</string>
+    <string name="payment_methods_add">Nova Forma</string>
+    <string name="categories_description">As Áreas ficam na aba Configurações da planilha; adicionar e remover precisam de internet. Arraste uma Área para a esquerda para removê-la. Áreas usadas em gastos não podem ser removidas.</string>
+    <string name="payment_methods_description">As Formas ficam na aba Configurações da planilha; adicionar e remover precisam de internet. Arraste uma Forma para a esquerda para removê-la. Formas usadas em gastos não podem ser removidas.</string>
+    <string name="categories_remove_title">Remover a Área %1$s?</string>
+    <string name="payment_methods_remove_title">Remover a Forma %1$s?</string>
+    <string name="categories_remove_message">A Área será removida da planilha (aba Configurações) e do celular. Se houver gastos com ela, a remoção não é feita.</string>
+    <string name="payment_methods_remove_message">A Forma será removida da planilha (aba Configurações) e do celular. Se houver gastos com ela, a remoção não é feita.</string>
+    <string name="categories_in_use">Não dá para remover: há gastos com a Área %1$s.</string>
+    <string name="categories_in_use_many">Não dá para remover: há gastos com as Áreas %1$s.</string>
+    <string name="payment_methods_in_use">Não dá para remover: há gastos com a Forma %1$s.</string>
+    <string name="payment_methods_in_use_many">Não dá para remover: há gastos com as Formas %1$s.</string>
+    <string name="remove_item">Remover %1$s</string>
+    <string name="colored_item_name_exists">Esse nome já está na lista.</string>
+    <string name="colored_item_hex_format">Use o formato #rrggbb (ex.: #3d85c6).</string>
+    <string name="colored_item_name">Nome</string>
+    <string name="colored_item_background">Cor de fundo</string>
+    <string name="colored_item_background_code">Código do fundo</string>
+    <string name="colored_item_content_color">Cor da letra</string>
+    <string name="colored_item_accepts_reimbursement">Aceita ressarcimento</string>
+    <string name="colored_item_hides_reimbursement">Esconde o campo de ressarcimento ao adicionar</string>
+    <string name="colored_item_preview">Prévia:</string>
+    <string name="saving">Salvando…</string>
+    <string name="colored_item_color">Cor %1$s</string>
+    <string name="content_color_white">Branca</string>
+    <string name="content_color_black">Preta</string>
+
+    <!-- Configurações: credenciais -->
+    <string name="settings_login_wrong_password">A senha salva no app não confere com a da planilha. Atualize a senha antes de alterar o login.</string>
+    <string name="password_requirement_min_length">no mínimo %1$d caracteres</string>
+    <string name="password_requirement_uppercase">uma letra maiúscula</string>
+    <string name="password_requirement_lowercase">uma letra minúscula</string>
+    <string name="password_requirement_digit">um número</string>
+    <string name="password_requirement_special_character">um caractere especial</string>
+    <string name="password_needs">Precisa ter %1$s</string>
+    <string name="change_login_title">Alterar Login</string>
+    <string name="label_login">Login</string>
+    <string name="changing">Alterando…</string>
+    <string name="action_change">Alterar</string>
+    <string name="change_password_title">Alterar Senha</string>
+    <string name="password_current">Senha atual</string>
+    <string name="password_current_wrong">Senha atual incorreta</string>
+    <string name="password_no_saved">Ainda não há senha salva no celular. Digite a senha que está na célula B2 da aba Configurações da planilha.</string>
+    <string name="password_new">Nova senha</string>
+    <string name="password_mismatch_sheet">A senha não confere com a da planilha</string>
+    <string name="password_confirm_new">Confirmar nova senha</string>
+    <string name="password_not_equal">As senhas não são iguais</string>
+    <string name="password_hide">Ocultar %1$s</string>
+    <string name="password_show">Mostrar %1$s</string>
+
+    <!-- Configurações: guia da planilha -->
+    <string-array name="spreadsheet_guide_steps">
+        <item>No Google Drive, crie uma planilha nova (Novo &gt; Planilhas Google).</item>
+        <item>Na planilha, abra Extensões &gt; Apps Script.</item>
+        <item>Apague todo o conteúdo do arquivo Code.gs e cole o script copiado.</item>
+        <item>Salve e clique em Implantar &gt; Nova implantação. Em tipo, escolha \"App da Web\".</item>
+        <item>Em \"Executar como\", escolha \"Eu\"; em \"Quem tem acesso\", \"Qualquer pessoa\". Clique em Implantar e autorize o acesso pedido.</item>
+        <item>Copie a URL do App da Web (termina em /exec).</item>
+        <item>Volte aqui, toque em \"Já tenho a URL\" e cole a URL nas Configurações.</item>
+    </string-array>
+    <string name="guide_title">Configurar planilha</string>
+    <string name="guide_loading_script">Carregando o script…</string>
+    <string name="guide_script_copied">O script do app foi copiado para a área de transferência.</string>
+    <string name="guide_tap_copy_script">Toque em \"Copiar script\" para copiar o script do app.</string>
+    <string name="guide_step">%1$d. %2$s</string>
+    <string name="guide_copy_again">Copiar script novamente</string>
+    <string name="guide_have_url">Já tenho a URL</string>
+    <string name="guide_later">Depois</string>
+    <string name="setup_credentials_title">Configurar Credenciais</string>
+    <string name="label_password">Senha</string>
+    <string name="password_confirm">Confirmar senha</string>
+    <string name="confirming">Confirmando…</string>
+    <string name="already_configured_title">Credenciais já configuradas</string>
+    <string name="already_configured_message">A planilha já tem a aba Configurações, então nada foi alterado. Consulte o login e a senha nessa aba (células A2 e B2) e informe-os depois em Configurações, aqui no app, ou apague a aba da planilha para configurar as credenciais de novo.</string>
+    <string name="action_understood">Entendi</string>
+
+    <!-- Configurações: URL do Apps Script -->
+    <string name="apps_script_url_title">URL do Apps Script</string>
+    <string name="apps_script_url_instructions">Cole a URL do Web App implantado na sua planilha (Implantar &gt; Gerenciar implantações). Ela termina em /exec.</string>
+    <string name="apps_script_url_label">URL</string>
+    <string name="apps_script_url_placeholder">https://script.google.com/macros/s/.../exec</string>
+    <string name="apps_script_url_error">A URL precisa começar com https:// e terminar em /exec</string>
+    <string name="apps_script_url_no_sheet">Ainda não criou a planilha? Copie o script, cole-o em Extensões &gt; Apps Script de uma planilha nova e implante como App da Web.</string>
+    <string name="apps_script_copy">Copiar script</string>
+    <string name="apps_script_copied">Script copiado</string>
+    <string name="apps_script_restore_default">Restaurar padrão</string>
+
+    <!-- Configurações -->
+    <string name="biometric_turn_on">Ligar a biometria</string>
+    <string name="biometric_turn_off">Desligar a biometria</string>
+    <string name="biometric_confirm_identity">Confirme que é você</string>
+    <string name="settings_apps_script_url">URL do Apps Script</string>
+    <string name="settings_recurring_summary">Lançar ou lembrar todo mês</string>
+    <string name="settings_budgets">Orçamentos</string>
+    <string name="settings_budgets_summary">Limite mensal por Área</string>
+    <string name="settings_backup_summary">Exportar ou importar os dados do celular</string>
+    <string name="settings_theme">Tema do app</string>
+    <string name="settings_show_amounts">Exibir valores</string>
+    <string name="settings_biometrics">Biometria</string>
+    <string name="settings_biometrics_on">Pede a biometria ou o bloqueio de tela do celular para abrir Listar e Detalhes.</string>
+    <string name="settings_biometrics_unavailable">Configure uma digital, o rosto ou um bloqueio de tela no celular para usar.</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">Padrão do sistema</string>
+    <string name="not_defined_masculine">Não definido</string>
+    <string name="not_defined_feminine">Não definida</string>
+    <string name="settings_none">Nenhuma</string>
+    <string name="settings_change">Alterar %1$s</string>
+    <plurals name="settings_categories_count">
+        <item quantity="one">%1$d área</item>
+        <item quantity="other">%1$d áreas</item>
+    </plurals>
+    <plurals name="settings_payment_methods_count">
+        <item quantity="one">%1$d forma</item>
+        <item quantity="other">%1$d formas</item>
+    </plurals>
+
+    <!-- Configurações: orçamentos -->
+    <string name="budgets_description">Limite mensal por Área. As barras mostram %1$s; ao salvar um gasto numa Área a partir de %2$d%% do limite, o app avisa. Toque numa Área para definir o limite.</string>
+    <string name="budgets_no_limit">Sem limite</string>
+    <string name="budgets_dialog_title">Orçamento mensal</string>
+    <string name="budgets_limit_per_month">Limite por mês</string>
+    <string name="budgets_empty_means_no_limit">Vazio = sem limite</string>
+</resources>

@@ -1,8 +1,10 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.AddColoredItemDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.BLACK_CONTENT_COLOR
 
@@ -43,7 +45,7 @@ class AddColoredItemDialogStatePreviewParameterProvider :
             backgroundColor = 0xFF8E7CC3,
             hexText = "#8e7cc3",
             existingNames = CATEGORY_NAMES,
-            errorMessage = "Sem conexão com a planilha. Tente de novo.",
+            errorMessage = AppError.NoConnection.toUiText(),
         ),
         AddColoredItemDialogState(
             name = "Pets",

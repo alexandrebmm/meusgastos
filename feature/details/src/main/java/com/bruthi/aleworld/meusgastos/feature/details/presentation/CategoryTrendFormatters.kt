@@ -1,40 +1,34 @@
 package com.bruthi.aleworld.meusgastos.feature.details.presentation
 
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.Trend
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.TrendDirection
 import java.time.YearMonth
 
-private val MonthNames = listOf(
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-)
-
-private val ShortMonthNames = listOf(
-    "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez",
-)
-
 /** "agosto" ou, se for de outro ano que [reference], "agosto/2025". */
-private fun YearMonth.toMonthName(reference: YearMonth): String {
-    val name = MonthNames[monthValue - 1]
-    return if (year == reference.year) name else "$name/$year"
+private fun YearMonth.toMonthName(reference: YearMonth): UiText {
+    val name = UiText.ArrayItem(R.array.month_names, monthValue - 1)
+    return if (year == reference.year) name else uiText(R.string.trend_month_with_year, name, year)
 }
 
 /** "ago" (eixo do gráfico). */
-fun YearMonth.toShortMonthLabel(): String = ShortMonthNames[monthValue - 1]
+fun YearMonth.toShortMonthLabel(): UiText = UiText.ArrayItem(R.array.month_names_short, monthValue - 1)
 
 /**
  * Frase da tendência de [categoryName]: "Alimentação subindo desde agosto", "Lazer caindo
  * desde setembro", "Casa: novembro acima da média dos meses anteriores"... Sem tendência
  * (poucos meses com dados), explica por quê.
  */
-fun Trend?.toTrendSentence(categoryName: String): String {
-    if (this == null) return "Poucos meses completos com dados no celular para ver a tendência."
-    val last = MonthNames[lastMonth.monthValue - 1]
+fun Trend?.toTrendSentence(categoryName: String): UiText {
+    if (this == null) return uiText(R.string.trend_not_enough_data)
+    val last = UiText.ArrayItem(R.array.month_names, lastMonth.monthValue - 1)
     return when (direction) {
-        TrendDirection.RISING -> "$categoryName subindo desde ${since!!.toMonthName(lastMonth)}"
-        TrendDirection.FALLING -> "$categoryName caindo desde ${since!!.toMonthName(lastMonth)}"
-        TrendDirection.ABOVE_AVERAGE -> "$categoryName: $last acima da média dos meses anteriores"
-        TrendDirection.BELOW_AVERAGE -> "$categoryName: $last abaixo da média dos meses anteriores"
-        TrendDirection.STABLE -> "$categoryName estável nos últimos meses"
+        TrendDirection.RISING -> uiText(R.string.trend_rising, categoryName, since!!.toMonthName(lastMonth))
+        TrendDirection.FALLING -> uiText(R.string.trend_falling, categoryName, since!!.toMonthName(lastMonth))
+        TrendDirection.ABOVE_AVERAGE -> uiText(R.string.trend_above_average, categoryName, last)
+        TrendDirection.BELOW_AVERAGE -> uiText(R.string.trend_below_average, categoryName, last)
+        TrendDirection.STABLE -> uiText(R.string.trend_stable, categoryName)
     }
 }

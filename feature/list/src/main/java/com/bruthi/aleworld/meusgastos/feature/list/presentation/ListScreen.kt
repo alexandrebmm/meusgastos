@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.HideAmountsAction
 import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledDropdown
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
@@ -134,7 +136,7 @@ internal fun ListContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Listagem do mês") },
+                title = { Text(stringResource(R.string.list_title)) },
                 actions = {
                     SyncAction(isSyncing = uiState.isSyncing, onClick = onSyncClick)
                     HideAmountsAction(hidden = uiState.hideAmounts, onClick = onHideAmountsToggle)
@@ -156,7 +158,7 @@ internal fun ListContent(
                 .padding(paddingValues),
         ) {
             LabeledDropdown(
-                label = "Mês",
+                label = stringResource(R.string.list_month),
                 options = uiState.months,
                 selected = uiState.selectedMonth,
                 optionLabel = { it.toMonthLabel() },
@@ -183,10 +185,10 @@ internal fun ListContent(
                 ) {
                     Text(
                         text = when {
-                            uiState.expenses.isNotEmpty() -> "Nenhum gasto com esse filtro."
+                            uiState.expenses.isNotEmpty() -> stringResource(R.string.list_empty_filtered)
                             // Mês que só estava na planilha: a aba está sendo baixada.
-                            uiState.isSyncing -> "Baixando os gastos da planilha..."
-                            else -> "Nenhum gasto neste mês."
+                            uiState.isSyncing -> stringResource(R.string.list_downloading)
+                            else -> stringResource(R.string.list_empty)
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -263,7 +265,7 @@ internal fun FilterAction(
     IconButton(onClick = onClick, modifier = modifier) {
         Icon(
             imageVector = ExpenseIcons.FilterList,
-            contentDescription = if (isActive) "Filtrar (filtro aplicado)" else "Filtrar",
+            contentDescription = stringResource(if (isActive) R.string.list_filter_active else R.string.list_filter),
             tint = if (isActive) {
                 MaterialTheme.colorScheme.primary
             } else {
@@ -292,7 +294,7 @@ internal fun SyncAction(
         } else {
             Icon(
                 imageVector = Icons.Filled.Refresh,
-                contentDescription = "Sincronizar com a planilha",
+                contentDescription = stringResource(R.string.list_sync),
             )
         }
     }
@@ -320,7 +322,7 @@ internal fun TotalBar(
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = "Total: $total",
+            text = stringResource(R.string.list_total, total),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary,
         )

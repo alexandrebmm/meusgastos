@@ -17,12 +17,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.model.AppError
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.SyncStatusBannerPreviewParameterProvider
 
@@ -65,25 +71,26 @@ internal fun SyncStatusBanner(
                 Text(text = status.detail(), style = MaterialTheme.typography.bodySmall)
             }
             if (status.state != SyncState.RUNNING) {
-                TextButton(onClick = onRetryClick) { Text("Tentar agora") }
+                TextButton(onClick = onRetryClick) { Text(stringResource(R.string.sync_retry_now)) }
             }
         }
     }
 }
 
 /** "1 gasto aguardando envio", "3 gastos aguardando envio" ou, sem pendentes, a falha. */
+@Composable
 private fun SyncStatus.title(): String = when (pendingCount) {
-    0 -> "Falha ao sincronizar com a planilha"
-    1 -> "1 gasto aguardando envio"
-    else -> "$pendingCount gastos aguardando envio"
+    0 -> stringResource(R.string.sync_failed_title)
+    else -> pluralStringResource(R.plurals.sync_pending_count, pendingCount, pendingCount)
 }
 
 /** O que está acontecendo agora. */
+@Composable
 private fun SyncStatus.detail(): String = when (state) {
-    SyncState.RUNNING -> "Enviando para a planilha…"
-    SyncState.WAITING -> "Esperando a internet (ou a próxima tentativa)."
-    SyncState.FAILED -> errorMessage ?: "Não foi possível falar com a planilha."
-    SyncState.IDLE -> "Ainda não enviado à planilha."
+    SyncState.RUNNING -> stringResource(R.string.sync_running)
+    SyncState.WAITING -> stringResource(R.string.sync_waiting)
+    SyncState.FAILED -> (error ?: AppError.Unexpected).toUiText().asString()
+    SyncState.IDLE -> stringResource(R.string.sync_idle)
 }
 
 // region Preview

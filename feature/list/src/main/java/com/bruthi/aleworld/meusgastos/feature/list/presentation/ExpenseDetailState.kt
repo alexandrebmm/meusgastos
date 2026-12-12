@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.presentation
 
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
 import com.bruthi.aleworld.meusgastos.feature.list.domain.model.isPendingReimbursement
 import java.math.BigDecimal
 
@@ -17,7 +18,7 @@ data class ExpenseDetailState(
     /** true enquanto o ressarcimento está sendo gravado (planilha e celular). */
     val isSaving: Boolean = false,
     /** Falha ao gravar; some ao editar Valor ou Forma. */
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     /**
      * Sugestão de valor (metade do gasto anterior), exibida só como placeholder: não conta
      * como valor digitado.

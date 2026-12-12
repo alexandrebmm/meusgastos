@@ -18,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -26,6 +28,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.add.AddExpenseContent
@@ -99,9 +103,10 @@ internal fun EditExpenseContent(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(it.asString(context))
             onMessageShown()
         }
     }
@@ -122,12 +127,11 @@ internal fun EditExpenseContent(
                 .padding(32.dp),
         ) {
             Text(
-                text = "Este gasto não está mais no celular. Ele pode ter sido atualizado " +
-                    "pela sincronização; abra-o de novo pela lista.",
+                text = stringResource(R.string.edit_not_found),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
-            Button(onClick = onBack) { Text("Voltar") }
+            Button(onClick = onBack) { Text(stringResource(R.string.action_back)) }
         }
         else -> AddExpenseContent(
             uiState = uiState.form,
@@ -142,8 +146,8 @@ internal fun EditExpenseContent(
             onPlaceSuggestionSelected = onPlaceSuggestionSelected,
             onDescriptionChanged = onDescriptionChanged,
             onSaveClicked = onSaveClicked,
-            title = "Editar despesa",
-            saveLabel = "Salvar alterações",
+            title = stringResource(R.string.edit_title),
+            saveLabel = stringResource(R.string.edit_save),
             onBack = onBack,
             autoFocusAmount = false,
             allowedMonth = uiState.month,

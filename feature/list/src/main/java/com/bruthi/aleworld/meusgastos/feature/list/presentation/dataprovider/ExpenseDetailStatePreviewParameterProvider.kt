@@ -1,7 +1,9 @@
 package com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.ExpenseDetailState
 import java.math.BigDecimal
 
@@ -30,7 +32,7 @@ class ExpenseDetailStatePreviewParameterProvider : PreviewParameterProvider<Expe
             expense = reimbursement,
             amountText = "44,95",
             paymentMethod = DefaultPaymentMethods.REVOLUT,
-            errorMessage = "Sem conexão com a planilha. Tente de novo.",
+            errorMessage = AppError.NoConnection.toUiText(),
         ),
     )
 }

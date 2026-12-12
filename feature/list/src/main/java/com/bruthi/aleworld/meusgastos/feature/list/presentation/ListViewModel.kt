@@ -16,6 +16,9 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.SetHi
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.list.domain.model.ExpenseFilter
 import com.bruthi.aleworld.meusgastos.feature.list.domain.usecase.ObserveAvailableMonthsUseCase
 import com.bruthi.aleworld.meusgastos.feature.list.domain.usecase.SuggestReimbursementAmountUseCase
@@ -222,12 +225,11 @@ class ListViewModel @Inject constructor(
                 SettleReimbursementResult.NotFoundInSheet -> detail.update {
                     it?.copy(
                         isSaving = false,
-                        errorMessage = "Essa linha não foi encontrada na aba do mês da planilha. " +
-                            "Ela pode ter sido alterada ou apagada; sincronize e tente de novo.",
+                        errorMessage = uiText(R.string.expense_detail_not_found_in_sheet),
                     )
                 }
                 is SettleReimbursementResult.Failure -> detail.update {
-                    it?.copy(isSaving = false, errorMessage = result.message)
+                    it?.copy(isSaving = false, errorMessage = result.error.toUiText())
                 }
             }
         }

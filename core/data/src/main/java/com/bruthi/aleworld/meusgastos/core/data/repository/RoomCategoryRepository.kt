@@ -10,6 +10,7 @@ import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toEntity
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toRemote
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.isValidCategoryName
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
@@ -44,11 +45,11 @@ class RoomCategoryRepository @Inject constructor(
     ): ConfigListChangeResult = withContext(ioDispatcher) {
         val trimmed = name.trim()
         if (!isValidCategoryName(trimmed)) {
-            return@withContext ConfigListChangeResult.Failure("Informe o nome da Área.")
+            return@withContext ConfigListChangeResult.Failure(AppError.EmptyCategoryName)
         }
         val current = dao.getAll().map { it.toDomain() }
         if (current.any { it.name.equals(trimmed, ignoreCase = true) }) {
-            return@withContext ConfigListChangeResult.Failure("Já existe uma Área com esse nome.")
+            return@withContext ConfigListChangeResult.Failure(AppError.CategoryAlreadyExists)
         }
         saveInSheet(current + ExpenseCategory(trimmed, backgroundColor, contentColor))
     }
@@ -62,7 +63,7 @@ class RoomCategoryRepository @Inject constructor(
             val current = dao.getAll().map { it.toDomain() }
             val remaining = current.filterNot { it.name.equals(name, ignoreCase = true) }
             if (remaining.isEmpty()) {
-                return@withContext ConfigListChangeResult.Failure("É preciso ter pelo menos uma Área.")
+                return@withContext ConfigListChangeResult.Failure(AppError.LastCategory)
             }
             saveInSheet(remaining)
         }
@@ -73,11 +74,11 @@ class RoomCategoryRepository @Inject constructor(
      */
     private suspend fun saveInSheet(categories: List<ExpenseCategory>): ConfigListChangeResult {
         if (!appsScriptConfig.isConfigured) {
-            return ConfigListChangeResult.Failure("Informe a URL do Apps Script nas Configurações.")
+            return ConfigListChangeResult.Failure(AppError.MissingAppsScriptUrl)
         }
         val password = credentialsRepository.currentPassword()
         if (password.isEmpty()) {
-            return ConfigListChangeResult.Failure("Configure a senha da planilha nas Configurações.")
+            return ConfigListChangeResult.Failure(AppError.MissingPassword)
         }
 
         val response = try {
@@ -88,7 +89,7 @@ class RoomCategoryRepository @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao gravar as Áreas na planilha", e)
-            return ConfigListChangeResult.Failure(e.toAppsScriptErrorMessage())
+            return ConfigListChangeResult.Failure(e.toAppsScriptError())
         }
 
         return when {
@@ -101,9 +102,9 @@ class RoomCategoryRepository @Inject constructor(
             response.code == ERROR_CODE_CATEGORY_IN_USE ->
                 ConfigListChangeResult.InUse(response.inUse.orEmpty())
             response.code == ERROR_CODE_UNAUTHORIZED ->
-                ConfigListChangeResult.Failure("A senha salva no app não confere com a da planilha.")
+                ConfigListChangeResult.Failure(AppError.WrongPassword)
             else -> ConfigListChangeResult.Failure(
-                "A planilha recusou a operação: ${response.error ?: "erro desconhecido"}",
+                AppError.SheetRejected(response.error),
             )
         }
     }

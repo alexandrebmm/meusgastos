@@ -20,12 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTag
@@ -36,6 +38,7 @@ import com.bruthi.aleworld.meusgastos.core.ui.component.LabeledRadioGroup
 import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
 import com.bruthi.aleworld.meusgastos.core.ui.format.toAmountLabel
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.domain.model.isPendingReimbursement
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.AmountActionPreviewData
@@ -87,7 +90,9 @@ internal fun ExpenseDetailDialog(
     // Popup que fica acima do teclado (o AlertDialog padrão ficava escondido atrás dele).
     ImeAwareAlertDialog(
         onDismissRequest = { if (!state.isSaving) onDismiss() },
-        title = { Text(if (pending) "Ressarcimento" else "Detalhes do gasto") },
+        title = {
+            Text(stringResource(if (pending) R.string.expense_detail_reimbursement else R.string.expense_detail_title))
+        },
         text = {
             // Lidos aqui dentro de propósito: o popup é outra janela, e o foco/teclado que
             // valem para o campo são os dela (os de fora são os da tela de listagem).
@@ -97,13 +102,13 @@ internal fun ExpenseDetailDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                DetailLine(label = "Data", value = expense.date.toFullDateLabel())
+                DetailLine(label = stringResource(R.string.label_date), value = expense.date.toFullDateLabel())
                 if (!pending) {
                     DetailLine(
-                        label = "Valor",
+                        label = stringResource(R.string.label_amount),
                         value = expense.amount?.toEuroLabel(hidden = hideAmounts).orEmpty(),
                     )
-                    DetailLine(label = "Forma") {
+                    DetailLine(label = stringResource(R.string.label_payment_method)) {
                         val method = expense.paymentMethod
                         if (method != null) {
                             PaymentMethodTag(
@@ -116,19 +121,19 @@ internal fun ExpenseDetailDialog(
                         }
                     }
                 }
-                DetailLine(label = "Área") {
+                DetailLine(label = stringResource(R.string.label_category)) {
                     CategoryTag(
                         category = expense.category,
                         textStyle = MaterialTheme.typography.bodyLarge,
                         contentPadding = ColorTagDefaults.LargePadding,
                     )
                 }
-                DetailLine(label = "Local", value = expense.place)
-                DetailLine(label = "Descrição", value = expense.description)
+                DetailLine(label = stringResource(R.string.label_place), value = expense.place)
+                DetailLine(label = stringResource(R.string.label_description), value = expense.description)
 
                 if (pending) {
                     CurrencyTextField(
-                        label = "Valor",
+                        label = stringResource(R.string.label_amount),
                         value = state.amountText,
                         onValueChange = onAmountChange,
                         imeAction = ImeAction.Done,
@@ -138,14 +143,14 @@ internal fun ExpenseDetailDialog(
                             focusManager.clearFocus()
                         },
                         placeholder = state.suggestedAmount?.toAmountLabel(),
-                        supportingText = "Ao confirmar, a data passa a ser a de hoje.",
+                        supportingText = stringResource(R.string.expense_detail_date_becomes_today),
                         trailingIcon = if (showAmountAction) amountAction else null,
                     )
                     // O grupo assume as cores da forma escolhida (as mesmas da planilha).
                     val paymentMethodColors = state.paymentMethod?.colors()
                     // Só as Formas marcadas como "Aceita ressarcimento" nas Configurações.
                     LabeledRadioGroup(
-                        label = "Forma",
+                        label = stringResource(R.string.label_payment_method),
                         options = paymentMethods.filter { it.acceptsReimbursement },
                         selected = state.paymentMethod,
                         optionLabel = PaymentMethod::label,
@@ -157,7 +162,7 @@ internal fun ExpenseDetailDialog(
 
                 state.errorMessage?.let { message ->
                     Text(
-                        text = message,
+                        text = message.asString(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -167,18 +172,22 @@ internal fun ExpenseDetailDialog(
         confirmButton = {
             if (pending) {
                 TextButton(onClick = onSettle, enabled = state.canSettle) {
-                    Text(if (state.isSaving) "Salvando…" else "Ressarcido")
+                    Text(
+                        stringResource(
+                            if (state.isSaving) R.string.expense_detail_saving else R.string.expense_detail_reimbursed,
+                        ),
+                    )
                 }
             } else {
-                TextButton(onClick = onDismiss) { Text("Fechar") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
             }
         },
         dismissButton = when {
             pending -> {
-                { TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text("Cancelar") } }
+                { TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text(stringResource(R.string.action_cancel)) } }
             }
             onEdit != null -> {
-                { TextButton(onClick = onEdit) { Text("Editar") } }
+                { TextButton(onClick = onEdit) { Text(stringResource(R.string.action_edit)) } }
             }
             else -> null
         },
@@ -255,7 +264,7 @@ internal fun AmountActionButton(
         ) {
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = "Apagar o valor",
+                contentDescription = stringResource(R.string.expense_detail_clear_amount),
                 modifier = Modifier.size(AMOUNT_ACTION_ICON_SIZE),
             )
         }
@@ -265,7 +274,7 @@ internal fun AmountActionButton(
         ) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Usar o valor sugerido",
+                contentDescription = stringResource(R.string.expense_detail_use_suggested_amount),
                 modifier = Modifier.size(AMOUNT_ACTION_ICON_SIZE),
             )
         }

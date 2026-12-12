@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,8 +43,10 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.HideAmountsAction
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.dataprovider.DetailsUiStatePreviewParameterProvider
@@ -69,7 +72,7 @@ fun DetailsScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is DetailsEvent.SendCharge -> context.sendDebtReminder(event.message)
+                is DetailsEvent.SendCharge -> context.sendDebtReminder(event.message.asString(context))
             }
         }
     }
@@ -121,9 +124,10 @@ internal fun DetailsContent(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(it.asString(context))
             onMessageShown()
         }
     }
@@ -131,7 +135,7 @@ internal fun DetailsContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Detalhes") },
+                title = { Text(stringResource(R.string.nav_details)) },
                 actions = {
                     HideAmountsAction(hidden = uiState.hideAmounts, onClick = onHideAmountsToggle)
                 },
@@ -149,7 +153,7 @@ internal fun DetailsContent(
                     .padding(paddingValues),
             ) {
                 Text(
-                    text = "Nenhum gasto no celular ou na planilha ainda.",
+                    text = stringResource(R.string.details_empty),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -168,7 +172,7 @@ internal fun DetailsContent(
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                             .heightIn(min = 48.dp),
                     ) {
-                        Text("Evolução por Área")
+                        Text(stringResource(R.string.details_category_trend))
                     }
                 }
                 if (uiState.pendingDebts.isNotEmpty()) {
@@ -268,12 +272,12 @@ internal fun MonthlyTotalRow(
                 onClick = onSyncClick,
                 modifier = Modifier.padding(start = 16.dp),
             ) {
-                Text("Sincronizar")
+                Text(stringResource(R.string.details_sync))
             }
             else -> IconButton(onClick = onSyncClick, modifier = Modifier.padding(start = 8.dp)) {
                 Icon(
                     imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Atualizar o total de $monthLabel",
+                    contentDescription = stringResource(R.string.details_refresh_total, monthLabel),
                 )
             }
         }
@@ -291,7 +295,7 @@ private fun Context.sendDebtReminder(message: String) {
     try {
         startActivity(Intent(send).setPackage(WHATSAPP_PACKAGE))
     } catch (e: ActivityNotFoundException) {
-        startActivity(Intent.createChooser(send, "Enviar cobrança"))
+        startActivity(Intent.createChooser(send, getString(R.string.charge_chooser_title)))
     }
 }
 

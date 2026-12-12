@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.add.presentation.recurring
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,6 +40,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
@@ -73,17 +76,17 @@ internal fun RecurringExpensesContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Gastos recorrentes") },
+                title = { Text(stringResource(R.string.recurring_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
-                Icon(Icons.Filled.Add, contentDescription = "Novo gasto recorrente")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.recurring_new))
             }
         },
         modifier = modifier,
@@ -106,8 +109,7 @@ internal fun RecurringExpensesContent(
                     .padding(32.dp),
             ) {
                 Text(
-                    text = "Nenhum gasto recorrente.\nToque em + para cadastrar a renda, a " +
-                        "internet, o ginásio... O app lança sozinho ou lembra todo mês.",
+                    text = stringResource(R.string.recurring_empty),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                 )
@@ -164,7 +166,7 @@ private fun RecurringExpenseRow(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = item.mode.label,
+                    text = stringResource(item.mode.labelRes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -175,10 +177,11 @@ private fun RecurringExpenseRow(
 }
 
 /** Texto curto do que o app faz no dia. */
-internal val RecurringMode.label: String
+@get:StringRes
+internal val RecurringMode.labelRes: Int
     get() = when (this) {
-        RecurringMode.AUTO -> "Lança sozinho"
-        RecurringMode.REMIND -> "Só lembra"
+        RecurringMode.AUTO -> R.string.recurring_mode_auto_short
+        RecurringMode.REMIND -> R.string.recurring_mode_remind_short
     }
 
 // region Preview

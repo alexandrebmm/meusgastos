@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.presentation
 
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.PasswordRequirement
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.missingPasswordRequirements
 
@@ -23,7 +24,7 @@ data class CredentialsSetupDialogState(
     /** true enquanto a configuração está sendo enviada para a planilha. */
     val isSaving: Boolean = false,
     /** Falha ao falar com a planilha (ex.: sem internet); some ao editar qualquer campo. */
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 ) {
     val missingRequirements: List<PasswordRequirement>
         get() = missingPasswordRequirements(password)

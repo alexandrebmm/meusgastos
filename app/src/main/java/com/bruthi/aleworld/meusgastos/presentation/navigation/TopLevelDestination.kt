@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.presentation.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
@@ -7,6 +8,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.DetailsKey
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.ListKey
@@ -18,11 +20,11 @@ import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.S
  */
 enum class TopLevelDestination(
     val key: NavKey,
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    ADD(key = AddExpenseKey, label = "Adicionar", icon = Icons.Filled.Add),
-    LIST(key = ListKey(), label = "Listar", icon = Icons.AutoMirrored.Filled.List),
-    DETAILS(key = DetailsKey, label = "Detalhes", icon = Icons.Filled.Info),
-    SETTINGS(key = SettingsKey, label = "Configurações", icon = Icons.Filled.Settings),
+    ADD(key = AddExpenseKey, labelRes = R.string.nav_add, icon = Icons.Filled.Add),
+    LIST(key = ListKey(), labelRes = R.string.nav_list, icon = Icons.AutoMirrored.Filled.List),
+    DETAILS(key = DetailsKey, labelRes = R.string.nav_details, icon = Icons.Filled.Info),
+    SETTINGS(key = SettingsKey, labelRes = R.string.nav_settings, icon = Icons.Filled.Settings),
 }

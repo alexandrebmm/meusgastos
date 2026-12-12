@@ -17,12 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.Expense
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
@@ -78,7 +80,7 @@ internal fun ExpenseRow(
                 if (expense.isPendingSync) {
                     Icon(
                         imageVector = ExpenseIcons.CloudUpload,
-                        contentDescription = "Aguardando envio à planilha",
+                        contentDescription = stringResource(R.string.expense_row_pending_sync),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp),
                     )
@@ -98,14 +100,14 @@ internal fun ExpenseRow(
             ) {
                 IconText(
                     icon = Icons.Filled.LocationOn,
-                    contentDescription = "Local",
+                    contentDescription = stringResource(R.string.label_place),
                     text = expense.place,
                     modifier = Modifier.weight(1f),
                 )
                 if (expense.description.isNotBlank()) {
                     IconText(
                         icon = ExpenseIcons.Description,
-                        contentDescription = "Descrição",
+                        contentDescription = stringResource(R.string.label_description),
                         text = expense.description,
                         modifier = Modifier.weight(1f),
                     )

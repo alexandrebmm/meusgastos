@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 
 /** Esperando internet, enviando, com falha (com e sem pendentes) e parado. */
 class SyncStatusBannerPreviewParameterProvider : PreviewParameterProvider<SyncStatus> {
@@ -12,9 +13,9 @@ class SyncStatusBannerPreviewParameterProvider : PreviewParameterProvider<SyncSt
         SyncStatus(
             pendingCount = 3,
             state = SyncState.FAILED,
-            errorMessage = "A senha salva no app não confere com a da planilha. Atualize-a nas Configurações.",
+            error = AppError.WrongPasswordUpdateInSettings,
         ),
-        SyncStatus(pendingCount = 0, state = SyncState.FAILED, errorMessage = "Sem conexão com a planilha. Tente de novo."),
+        SyncStatus(pendingCount = 0, state = SyncState.FAILED, error = AppError.NoConnection),
         SyncStatus(pendingCount = 1, state = SyncState.IDLE),
     )
 }

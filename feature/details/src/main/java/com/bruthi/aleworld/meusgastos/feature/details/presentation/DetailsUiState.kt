@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.details.presentation
 
 import com.bruthi.aleworld.meusgastos.core.model.MonthlyTotal
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
 import java.time.YearMonth
 
@@ -16,7 +17,7 @@ data class DetailsUiState(
     /** Meses cujo total (célula B1) está sendo trazido da planilha. */
     val syncingMonths: Set<YearMonth> = emptySet(),
     /** Erro a exibir (snackbar); null sem erro. */
-    val message: String? = null,
+    val message: UiText? = null,
     /** Quem deve ressarcimentos pendentes (cartão "A receber"); vazio sem pendências. */
     val pendingDebts: List<PersonDebt> = emptyList(),
     /** Popup "Cobrar" (confirmar os valores antes de enviar); null fechado. */
@@ -27,5 +28,5 @@ data class DetailsUiState(
 
 sealed interface DetailsEvent {
     /** Valores confirmados: abrir o WhatsApp com [message]. */
-    data class SendCharge(val message: String) : DetailsEvent
+    data class SendCharge(val message: UiText) : DetailsEvent
 }

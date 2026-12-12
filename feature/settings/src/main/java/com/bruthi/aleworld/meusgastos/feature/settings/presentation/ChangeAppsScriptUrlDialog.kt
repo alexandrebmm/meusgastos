@@ -17,11 +17,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.AppsScriptUrlDialogStatePreviewParameterProvider
 
@@ -46,22 +48,21 @@ internal fun ChangeAppsScriptUrlDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("URL do Apps Script") },
+        title = { Text(stringResource(R.string.apps_script_url_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Cole a URL do Web App implantado na sua planilha " +
-                        "(Implantar > Gerenciar implantações). Ela termina em /exec.",
+                    text = stringResource(R.string.apps_script_url_instructions),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(
                     value = state.url,
                     onValueChange = onUrlChange,
-                    label = { Text("URL") },
-                    placeholder = { Text("https://script.google.com/macros/s/.../exec") },
+                    label = { Text(stringResource(R.string.apps_script_url_label)) },
+                    placeholder = { Text(stringResource(R.string.apps_script_url_placeholder)) },
                     isError = state.showError,
                     supportingText = if (state.showError) {
-                        { Text("A URL precisa começar com https:// e terminar em /exec") }
+                        { Text(stringResource(R.string.apps_script_url_error)) }
                     } else {
                         null
                     },
@@ -72,8 +73,7 @@ internal fun ChangeAppsScriptUrlDialog(
                     keyboardActions = KeyboardActions(onDone = { if (state.isValid) onConfirm() }),
                 )
                 Text(
-                    text = "Ainda não criou a planilha? Copie o script, cole-o em Extensões > " +
-                        "Apps Script de uma planilha nova e implante como App da Web.",
+                    text = stringResource(R.string.apps_script_url_no_sheet),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,11 +83,11 @@ internal fun ChangeAppsScriptUrlDialog(
                         },
                         enabled = state.appsScriptCode != null,
                     ) {
-                        Text("Copiar script")
+                        Text(stringResource(R.string.apps_script_copy))
                     }
                     if (copied) {
                         Text(
-                            text = "Script copiado",
+                            text = stringResource(R.string.apps_script_copied),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -96,14 +96,14 @@ internal fun ChangeAppsScriptUrlDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = state.isValid) { Text("Salvar") }
+            TextButton(onClick = onConfirm, enabled = state.isValid) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {
             Row {
                 if (state.isCustom) {
-                    TextButton(onClick = onRestoreDefault) { Text("Restaurar padrão") }
+                    TextButton(onClick = onRestoreDefault) { Text(stringResource(R.string.apps_script_restore_default)) }
                 }
-                TextButton(onClick = onDismiss) { Text("Cancelar") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             }
         },
         modifier = modifier,

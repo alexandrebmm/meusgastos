@@ -4,6 +4,9 @@ import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.contrastingContentColor
 import com.bruthi.aleworld.meusgastos.core.model.parseHexColor
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 
 /** Item de uma lista editável das Configurações (Área ou Forma): nome e cores ARGB. */
 data class ColoredItem(
@@ -31,7 +34,7 @@ data class ColoredItemsDialogState(
     /** Item sendo removido agora (o progresso aparece na linha dele); null se nenhum. */
     val removingName: String? = null,
     /** Falha ao remover (ex.: item com gastos, sem internet); some na próxima ação. */
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 ) {
     val isRemoving: Boolean get() = removingName != null
 }
@@ -63,27 +66,27 @@ data class AddColoredItemDialogState(
     /** true enquanto o novo item está sendo gravado na planilha. */
     val isSaving: Boolean = false,
     /** Falha ao gravar na planilha; some ao editar qualquer campo. */
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 ) {
     /** Cor da letra em uso: a escolhida ou, sem escolha, a de maior contraste com o fundo. */
     val effectiveContentColor: Long?
         get() = backgroundColor?.let { contentColor ?: contrastingContentColor(it) }
 
     /** Erro do nome, mostrado logo abaixo do campo; null se não houver. */
-    val nameError: String?
+    val nameError: UiText?
         get() {
             val trimmed = name.trim()
             return when {
                 trimmed.isEmpty() -> null
-                trimmed.lowercase() in existingNames -> "Esse nome já está na lista."
+                trimmed.lowercase() in existingNames -> uiText(R.string.colored_item_name_exists)
                 else -> null
             }
         }
 
     /** Erro do código do fundo; só aparece depois que algo foi digitado. */
-    val hexError: String?
+    val hexError: UiText?
         get() = if (hexText.isNotBlank() && parseHexColor(hexText) == null) {
-            "Use o formato #rrggbb (ex.: #3d85c6)."
+            uiText(R.string.colored_item_hex_format)
         } else {
             null
         }

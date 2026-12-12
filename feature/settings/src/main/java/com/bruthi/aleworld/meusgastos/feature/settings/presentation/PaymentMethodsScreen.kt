@@ -19,22 +19,13 @@ fun PaymentMethodsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ColoredListContent(
-        title = "Formas",
-        description = PAYMENT_METHODS_DESCRIPTION,
-        itemLabel = "Forma",
-        addLabel = "Nova Forma",
+        kind = ColoredListKind.PAYMENT_METHODS,
         uiState = uiState,
         actions = viewModel.actions,
         onBack = onBack,
         modifier = modifier,
     )
 }
-
-/** Texto do topo da tela "Formas". */
-internal const val PAYMENT_METHODS_DESCRIPTION =
-    "As Formas ficam na aba Configurações da planilha; adicionar e remover precisam de " +
-        "internet. Arraste uma Forma para a esquerda para removê-la. Formas usadas em " +
-        "gastos não podem ser removidas."
 
 // region Preview
 

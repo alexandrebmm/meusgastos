@@ -7,6 +7,7 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangePasswordResul
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SetupCredentialsResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.Credentials
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
@@ -59,7 +60,7 @@ class RoomCredentialsRepository @Inject constructor(
             )
         }
         val response = when (outcome) {
-            is CallOutcome.Error -> return@withContext ChangeLoginResult.Failure(outcome.message)
+            is CallOutcome.Error -> return@withContext ChangeLoginResult.Failure(outcome.error)
             is CallOutcome.Answered -> outcome.response
         }
 
@@ -69,7 +70,7 @@ class RoomCredentialsRepository @Inject constructor(
                 ChangeLoginResult.Success
             }
             response.code == ERROR_CODE_UNAUTHORIZED -> ChangeLoginResult.WrongPassword
-            else -> ChangeLoginResult.Failure(response.refusalMessage())
+            else -> ChangeLoginResult.Failure(response.refusal())
         }
     }
 
@@ -83,7 +84,7 @@ class RoomCredentialsRepository @Inject constructor(
             )
         }
         val response = when (outcome) {
-            is CallOutcome.Error -> return@withContext SetupCredentialsResult.Failure(outcome.message)
+            is CallOutcome.Error -> return@withContext SetupCredentialsResult.Failure(outcome.error)
             is CallOutcome.Answered -> outcome.response
         }
 
@@ -95,7 +96,7 @@ class RoomCredentialsRepository @Inject constructor(
                 SetupCredentialsResult.Success
             }
             response.code == ERROR_CODE_ALREADY_CONFIGURED -> SetupCredentialsResult.AlreadyConfigured
-            else -> SetupCredentialsResult.Failure(response.refusalMessage())
+            else -> SetupCredentialsResult.Failure(response.refusal())
         }
     }
 
@@ -109,7 +110,7 @@ class RoomCredentialsRepository @Inject constructor(
             )
         }
         val response = when (outcome) {
-            is CallOutcome.Error -> return@withContext ChangePasswordResult.Failure(outcome.message)
+            is CallOutcome.Error -> return@withContext ChangePasswordResult.Failure(outcome.error)
             is CallOutcome.Answered -> outcome.response
         }
 
@@ -119,7 +120,7 @@ class RoomCredentialsRepository @Inject constructor(
                 ChangePasswordResult.Success
             }
             response.code == ERROR_CODE_UNAUTHORIZED -> ChangePasswordResult.WrongCurrentPassword
-            else -> ChangePasswordResult.Failure(response.refusalMessage())
+            else -> ChangePasswordResult.Failure(response.refusal())
         }
     }
 
@@ -129,7 +130,7 @@ class RoomCredentialsRepository @Inject constructor(
                 appsScriptApiService.verifyPassword(VerifyPasswordRequest(token = password))
             }
             val response = when (outcome) {
-                is CallOutcome.Error -> return@withContext ChangePasswordResult.Failure(outcome.message)
+                is CallOutcome.Error -> return@withContext ChangePasswordResult.Failure(outcome.error)
                 is CallOutcome.Answered -> outcome.response
             }
 
@@ -140,42 +141,41 @@ class RoomCredentialsRepository @Inject constructor(
                     ChangePasswordResult.Success
                 }
                 response.code == ERROR_CODE_UNAUTHORIZED -> ChangePasswordResult.WrongCurrentPassword
-                else -> ChangePasswordResult.Failure(response.refusalMessage())
+                else -> ChangePasswordResult.Failure(response.refusal())
             }
         }
 
     /**
      * Faz a chamada à planilha tratando URL não configurada e erros de rede (ver
-     * [toAppsScriptErrorMessage]).
+     * [toAppsScriptError]).
      */
     private suspend fun callAppsScript(
         call: suspend () -> CredentialsActionResponse,
     ): CallOutcome {
         if (!appsScriptConfig.isConfigured) {
-            return CallOutcome.Error("Informe a URL do Apps Script nas Configurações.")
+            return CallOutcome.Error(AppError.MissingAppsScriptUrl)
         }
         return try {
             CallOutcome.Answered(call())
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            // Inclui a resposta em HTML (AppsScriptHtmlResponseException), com mensagem própria.
+            // Inclui a resposta em HTML (AppsScriptHtmlResponseException), com motivo próprio.
             Log.e(TAG, "Falha de rede ao falar com a planilha", e)
-            CallOutcome.Error(e.toAppsScriptErrorMessage())
+            CallOutcome.Error(e.toAppsScriptError())
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao falar com a planilha", e)
-            CallOutcome.Error(e.toAppsScriptErrorMessage())
+            CallOutcome.Error(e.toAppsScriptError())
         }
     }
 
     /** A planilha respondeu ([Answered], com ok true ou false) ou nem deu para falar com ela. */
     private sealed interface CallOutcome {
         data class Answered(val response: CredentialsActionResponse) : CallOutcome
-        data class Error(val message: String) : CallOutcome
+        data class Error(val error: AppError) : CallOutcome
     }
 
-    private fun CredentialsActionResponse.refusalMessage(): String =
-        "A planilha recusou a operação: ${error ?: "erro desconhecido"}"
+    private fun CredentialsActionResponse.refusal(): AppError = AppError.SheetRejected(error)
 
     private companion object {
         const val TAG = "CredentialsRepository"

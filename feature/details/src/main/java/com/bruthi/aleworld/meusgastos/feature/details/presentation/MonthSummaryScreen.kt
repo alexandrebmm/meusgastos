@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.BudgetProgressRow
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
@@ -98,7 +101,7 @@ internal fun MonthSummaryContent(
                 title = { Text(month.toMonthYearLabel()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -115,7 +118,7 @@ internal fun MonthSummaryContent(
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                         .heightIn(min = 48.dp),
                 ) {
-                    Text("Ver gastos de ${month.toMonthYearLabel()}")
+                    Text(stringResource(R.string.summary_see_expenses, month.toMonthYearLabel()))
                 }
             }
         },
@@ -140,8 +143,7 @@ internal fun MonthSummaryContent(
                     .padding(32.dp),
             ) {
                 Text(
-                    text = "Nenhum gasto com valor deste mês no celular. Em \"Ver gastos\", " +
-                        "a aba da planilha é baixada.",
+                    text = stringResource(R.string.summary_empty),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -157,20 +159,25 @@ internal fun MonthSummaryContent(
             ) {
                 TotalCard(summary = summary, hideAmounts = uiState.hideAmounts)
                 if (uiState.budgets.isNotEmpty()) {
-                    ChartSection(title = "Orçamentos", note = "Limite mensal de cada Área") {
+                    ChartSection(
+                        title = stringResource(R.string.summary_budgets),
+                        note = stringResource(R.string.summary_budgets_note),
+                    ) {
                         uiState.budgets.forEach { progress ->
                             BudgetProgressRow(progress = progress, hideAmounts = uiState.hideAmounts)
                         }
                     }
                 }
                 ChartSection(
-                    title = "Por Área",
-                    note = if (summary.hasPreviousDetails) {
-                        "Variação em relação a ${summary.previousMonth.toMonthYearLabel()}"
-                    } else {
-                        "Sem os gastos de ${summary.previousMonth.toMonthYearLabel()} no celular " +
-                            "para comparar cada Área"
-                    } + ". Toque numa Área para ver a evolução dela.",
+                    title = stringResource(R.string.summary_by_category),
+                    note = stringResource(
+                        R.string.summary_tap_category,
+                        if (summary.hasPreviousDetails) {
+                            stringResource(R.string.summary_change_since, summary.previousMonth.toMonthYearLabel())
+                        } else {
+                            stringResource(R.string.summary_no_previous_details, summary.previousMonth.toMonthYearLabel())
+                        },
+                    ),
                 ) {
                     val maxTotal = summary.byCategory.maxOfPositive { it.total }
                     summary.byCategory.forEach { share ->
@@ -185,11 +192,11 @@ internal fun MonthSummaryContent(
                         )
                     }
                 }
-                ChartSection(title = "Por Forma") {
+                ChartSection(title = stringResource(R.string.summary_by_payment_method)) {
                     val maxTotal = summary.byPaymentMethod.maxOfPositive { it.total }
                     summary.byPaymentMethod.forEach { share ->
                         ShareBar(
-                            tag = { PaymentMethodTag(paymentMethod = share.paymentMethod) },
+                            tag = { PaymentMethodTag(paymentMethod = share.paymentMethod.withDisplayName()) },
                             barColor = share.paymentMethod.colors().container,
                             fraction = share.total.fractionOf(maxTotal),
                             amount = share.total.toEuroLabel(hidden = uiState.hideAmounts),
@@ -216,7 +223,7 @@ private fun TotalCard(summary: MonthSummary, hideAmounts: Boolean) {
             modifier = Modifier.padding(16.dp),
         ) {
             Text(
-                text = "Total",
+                text = stringResource(R.string.summary_total),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -229,14 +236,18 @@ private fun TotalCard(summary: MonthSummary, hideAmounts: Boolean) {
             val previousTotal = summary.previousTotal
             if (previousTotal == null) {
                 Text(
-                    text = "Sem o total de $previousLabel para comparar",
+                    text = stringResource(R.string.summary_no_previous_total, previousLabel),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "$previousLabel: ${previousTotal.toEuroLabel(hidden = hideAmounts)}",
+                        text = stringResource(
+                            R.string.summary_previous_total,
+                            previousLabel,
+                            previousTotal.toEuroLabel(hidden = hideAmounts),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -312,7 +323,7 @@ private fun ShareBar(
             when (change) {
                 is ChangeLabel.Percent -> ChangeText(change.value)
                 ChangeLabel.New -> Text(
-                    text = "novo",
+                    text = stringResource(R.string.summary_new),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -372,6 +383,11 @@ private fun <T> List<T>.maxOfPositive(selector: (T) -> BigDecimal): BigDecimal =
 /** Fração de [max] (0 a 1); zero para valores negativos ou sem máximo. */
 private fun BigDecimal.fractionOf(max: BigDecimal): Float =
     if (max.signum() <= 0 || signum() <= 0) 0f else (toFloat() / max.toFloat()).coerceIn(0f, 1f)
+
+/** A Forma, com "Sem forma" no lugar do nome vazio (gastos sem Forma). */
+@Composable
+private fun PaymentMethod.withDisplayName(): PaymentMethod =
+    if (name.isEmpty()) copy(name = stringResource(R.string.no_payment_method)) else this
 
 // region Preview
 

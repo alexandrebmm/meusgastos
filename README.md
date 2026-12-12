@@ -227,11 +227,11 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | Módulo | Conteúdo |
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, widget, e em `presentation/` a navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
-| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `CategoryBudget`, `BudgetProgress`, `ThemeMode`, `Credentials`) |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `CategoryBudget`, `BudgetProgress`, `ThemeMode`, `Credentials`, `AppError`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Camadas domain (interfaces dos repositórios, resultados e casos de uso compartilhados) e data (repositórios, mappers), `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore) |
-| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
+| `:core:ui` | Todos os textos do app (`strings.xml`) e o `UiText`, tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
 | `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário), sugestões de Local, gastos recorrentes (`RecurringExpensesWorker` diário e notificações), detecção de gasto repetido e leitura da foto do recibo (ML Kit) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Telas "Detalhes" (total de cada mês e "A receber": ressarcimentos por pessoa e cobrança), "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) e "Evolução por Área" (gráfico de linhas de 6 ou 12 meses, tendência) |
@@ -313,6 +313,19 @@ Etapas da refatoração:
   `PreviewParameterProvider` ficam num pacote `dataprovider` ao lado do composable.
 - Telas divididas em `XxxScreen` (com ViewModel) e `XxxContent` (sem ViewModel, usado
   nos previews).
+- Nenhum texto exibido fica no código: todos estão num único arquivo,
+  `core/ui/src/main/res/values/strings.xml` (inclusive o nome do app, o atalho e o widget),
+  e os módulos usam `com.bruthi.aleworld.meusgastos.core.ui.R`. Contagens usam `<plurals>`
+  (em pt-BR o Android trata o zero como singular; onde isso importa, o código escolhe a
+  forma). Fora das telas:
+  - ViewModels e formatadores devolvem `UiText` (`core.ui.text`), resolvido na tela com
+    `asString()`;
+  - domínio e dados devolvem só o motivo das falhas (`AppError` no `:core:model`, e tipos
+    próprios como `BackupError` e `ReceiptReadFailure`), e a apresentação escolhe o texto
+    (`AppError.toUiText()`);
+  - nos testes de unidade, `resolveForTest()` lê o `strings.xml` para conferir o texto real.
+  Ficam no código só formatos e símbolos (`€`, `%`, padrões de data), os dados de exemplo
+  dos previews e as palavras usadas para ler recibos.
 
 ## Testes
 
@@ -320,6 +333,6 @@ Etapas da refatoração:
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes, leitura do recibo), `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos, códigos de erro da sincronização), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes, leitura do recibo), `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, evolução e tendência por Área, ressarcimentos por pessoa, mensagem de cobrança) e `feature/settings`
 (regras de senha, configuração inicial, arquivo e textos do backup).

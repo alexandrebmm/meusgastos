@@ -115,8 +115,8 @@ fun buildMonthSummary(
     )
 }
 
-/** Nome exibido para gastos sem Forma. */
-const val NO_PAYMENT_METHOD = "Sem forma"
+/** Nome (vazio) da Forma dos gastos sem Forma; a tela mostra "Sem forma". */
+const val NO_PAYMENT_METHOD = ""
 
 /**
  * (atual − anterior) ÷ anterior, em %, sem casas. Null se [previous] for zero ou negativo

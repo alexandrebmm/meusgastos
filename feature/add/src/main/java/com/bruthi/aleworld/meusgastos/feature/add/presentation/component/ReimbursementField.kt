@@ -23,12 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -79,14 +81,14 @@ internal fun ReimbursementField(
                 .padding(end = 4.dp),
         ) {
             Checkbox(checked = requiresReimbursement, onCheckedChange = null, modifier = Modifier.padding(12.dp))
-            Text(text = "Requer ressarcimento?", style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(R.string.reimbursement_required), style = MaterialTheme.typography.bodyLarge)
         }
 
         if (requiresReimbursement) {
             OutlinedTextField(
                 value = person,
                 onValueChange = onPersonChanged,
-                label = { Text("Quem?") },
+                label = { Text(stringResource(R.string.reimbursement_person)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 trailingIcon = {
@@ -97,7 +99,7 @@ internal fun ReimbursementField(
                             keyboardController?.show()
                         },
                     ) {
-                        Icon(Icons.Filled.Clear, contentDescription = "Apagar o nome e digitar outro")
+                        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.reimbursement_clear_person))
                     }
                 },
                 modifier = Modifier
@@ -114,7 +116,7 @@ internal fun ReimbursementField(
             modifier = Modifier.fillMaxWidth(),
         ) {
             CurrencyTextField(
-                label = "Quanto devolve?",
+                label = stringResource(R.string.reimbursement_amount),
                 value = amountText,
                 onValueChange = onAmountChanged,
                 showEmptyMask = false,
@@ -128,7 +130,7 @@ internal fun ReimbursementField(
             if (half != null) {
                 AssistChip(
                     onClick = { onAmountChanged(half.toPlainString().replace('.', ',')) },
-                    label = { Text("Metade (${half.toEuroLabel()})") },
+                    label = { Text(stringResource(R.string.reimbursement_half, half.toEuroLabel())) },
                 )
             }
         }

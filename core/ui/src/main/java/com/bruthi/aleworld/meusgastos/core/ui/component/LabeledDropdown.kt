@@ -21,12 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledDropdownPreviewData
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledDropdownPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -180,7 +182,7 @@ private fun LabeledDropdownPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         LabeledDropdown(
-            label = "Área",
+            label = stringResource(R.string.label_category),
             options = data.options,
             selected = data.selected,
             optionLabel = { it },

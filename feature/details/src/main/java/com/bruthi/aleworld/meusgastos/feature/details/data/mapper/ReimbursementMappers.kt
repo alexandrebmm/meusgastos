@@ -7,8 +7,11 @@ import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PendingReimbu
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
 import java.math.BigDecimal
 
-/** Nome usado quando a linha é só "ressarcimento", sem a pessoa. */
-const val UNKNOWN_PERSON = "Sem nome"
+/**
+ * Nome (vazio) usado quando a linha é só "ressarcimento", sem a pessoa; a tela mostra
+ * "Sem nome" (ver `PersonDebt.personName()`).
+ */
+const val UNKNOWN_PERSON = ""
 
 /**
  * Agrupa as linhas de ressarcimento sem valor ([rows]) por pessoa (o nome depois de

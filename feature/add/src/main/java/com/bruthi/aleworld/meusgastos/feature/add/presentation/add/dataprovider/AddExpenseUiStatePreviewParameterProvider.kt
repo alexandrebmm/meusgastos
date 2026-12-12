@@ -3,6 +3,8 @@ package com.bruthi.aleworld.meusgastos.feature.add.presentation.add.dataprovider
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.add.AddExpenseUiState
 import java.time.LocalDate
 
@@ -35,9 +37,9 @@ class AddExpenseUiStatePreviewParameterProvider : PreviewParameterProvider<AddEx
             categories = DefaultCategories.all,
             amountText = "0",
             paymentMethod = null,
-            amountError = "Informe um valor válido",
-            paymentMethodError = "Selecione a forma de pagamento",
-            categoryError = "Selecione a área",
+            amountError = uiText(R.string.error_invalid_amount),
+            paymentMethodError = uiText(R.string.error_select_payment_method),
+            categoryError = uiText(R.string.error_select_category),
         ),
         AddExpenseUiState(
             date = date,

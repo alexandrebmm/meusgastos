@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,6 +53,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -144,16 +146,18 @@ internal fun RecurringExpenseFormContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (uiState.isNew) "Novo gasto recorrente" else "Gasto recorrente") },
+                title = {
+                    Text(stringResource(if (uiState.isNew) R.string.recurring_new else R.string.recurring_edit))
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (!uiState.isNew && !uiState.notFound) {
                         IconButton(onClick = onDeleteClicked) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Excluir")
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
                         }
                     }
                 },
@@ -162,7 +166,7 @@ internal fun RecurringExpenseFormContent(
         bottomBar = {
             if (!uiState.isLoading && !uiState.notFound) {
                 SaveBar(
-                    label = "Salvar",
+                    label = stringResource(R.string.action_save),
                     enabled = uiState.isFormValid && !uiState.isSaving,
                     isSaving = uiState.isSaving,
                     onClick = onSaveClicked,
@@ -187,7 +191,7 @@ internal fun RecurringExpenseFormContent(
                     .padding(paddingValues)
                     .padding(32.dp),
             ) {
-                Text("Este gasto recorrente não existe mais.", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.recurring_not_found), style = MaterialTheme.typography.bodyLarge)
             }
             else -> Column(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -203,15 +207,15 @@ internal fun RecurringExpenseFormContent(
                 OutlinedTextField(
                     value = uiState.dayText,
                     onValueChange = onDayChanged,
-                    label = { Text("Dia do mês") },
+                    label = { Text(stringResource(R.string.recurring_day_of_month)) },
                     singleLine = true,
                     isError = uiState.isDayError,
                     supportingText = {
                         Text(
                             when {
-                                uiState.isDayError -> "Informe um dia de 1 a 31"
-                                (uiState.day ?: 0) > 28 -> "Em meses mais curtos, vale o último dia"
-                                else -> "Todo mês, neste dia"
+                                uiState.isDayError -> stringResource(R.string.recurring_day_error)
+                                (uiState.day ?: 0) > 28 -> stringResource(R.string.recurring_day_short_months)
+                                else -> stringResource(R.string.recurring_day_every_month)
                             },
                         )
                     },
@@ -223,16 +227,18 @@ internal fun RecurringExpenseFormContent(
                 )
 
                 CurrencyTextField(
-                    label = if (uiState.requiresAmount) "Valor" else "Valor (opcional)",
+                    label = stringResource(
+                        if (uiState.requiresAmount) R.string.label_amount else R.string.label_amount_optional,
+                    ),
                     value = uiState.amountText,
                     onValueChange = onAmountChanged,
                     showEmptyMask = false,
-                    supportingText = if (uiState.requiresAmount) null else "Se mudar todo mês, deixe vazio",
+                    supportingText = if (uiState.requiresAmount) null else stringResource(R.string.recurring_amount_hint),
                     imeAction = ImeAction.Next,
                 )
 
                 ColoredChipGroup(
-                    label = "Forma",
+                    label = stringResource(R.string.label_payment_method),
                     options = uiState.paymentMethods,
                     selected = uiState.paymentMethod,
                     optionLabel = PaymentMethod::label,
@@ -241,7 +247,7 @@ internal fun RecurringExpenseFormContent(
                 )
 
                 ColoredChipGroup(
-                    label = "Área",
+                    label = stringResource(R.string.label_category),
                     options = uiState.orderedCategories,
                     collapsedOptions = uiState.shortcutCategories,
                     expanded = showAllCategories,
@@ -255,7 +261,7 @@ internal fun RecurringExpenseFormContent(
                 OutlinedTextField(
                     value = uiState.place,
                     onValueChange = onPlaceChanged,
-                    label = { Text("Local") },
+                    label = { Text(stringResource(R.string.label_place)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -267,7 +273,7 @@ internal fun RecurringExpenseFormContent(
                 OutlinedTextField(
                     value = uiState.description,
                     onValueChange = onDescriptionChanged,
-                    label = { Text("Descrição") },
+                    label = { Text(stringResource(R.string.label_description)) },
                     maxLines = 3,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -282,15 +288,12 @@ internal fun RecurringExpenseFormContent(
     if (uiState.showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = onDeleteDismissed,
-            title = { Text("Excluir gasto recorrente?") },
+            title = { Text(stringResource(R.string.recurring_delete_title)) },
             text = {
-                Text(
-                    "\"${uiState.place}\" deixa de ser lançado ou lembrado. Os gastos já " +
-                        "lançados continuam na lista e na planilha.",
-                )
+                Text(stringResource(R.string.recurring_delete_message, uiState.place))
             },
-            confirmButton = { TextButton(onClick = onDeleteConfirmed) { Text("Excluir") } },
-            dismissButton = { TextButton(onClick = onDeleteDismissed) { Text("Cancelar") } },
+            confirmButton = { TextButton(onClick = onDeleteConfirmed) { Text(stringResource(R.string.action_delete)) } },
+            dismissButton = { TextButton(onClick = onDeleteDismissed) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -303,7 +306,7 @@ private fun ModeSelector(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "No dia",
+            text = stringResource(R.string.recurring_on_the_day),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -311,20 +314,18 @@ private fun ModeSelector(
             FilterChip(
                 selected = mode == RecurringMode.AUTO,
                 onClick = { onModeChanged(RecurringMode.AUTO) },
-                label = { Text("Lançar sozinho") },
+                label = { Text(stringResource(R.string.recurring_mode_auto)) },
             )
             FilterChip(
                 selected = mode == RecurringMode.REMIND,
                 onClick = { onModeChanged(RecurringMode.REMIND) },
-                label = { Text("Só lembrar") },
+                label = { Text(stringResource(R.string.recurring_mode_remind)) },
             )
         }
         Text(
             text = when (mode) {
-                RecurringMode.AUTO -> "O gasto é gravado sozinho e enviado à planilha; uma " +
-                    "notificação avisa."
-                RecurringMode.REMIND -> "Uma notificação lembra; tocar nela abre \"Adicionar\" " +
-                    "já preenchido, para você conferir o valor e salvar."
+                RecurringMode.AUTO -> stringResource(R.string.recurring_mode_auto_explanation)
+                RecurringMode.REMIND -> stringResource(R.string.recurring_mode_remind_explanation)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,6 +1,8 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.data.backup
 
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupContents
+import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupDamage
+import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupError
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonParseException
 import java.time.LocalDateTime
@@ -31,20 +33,20 @@ object BackupSerializer {
             gson.fromJson(json, BackupFile::class.java)
         } catch (e: JsonParseException) {
             null
-        } ?: throw InvalidBackupException("Este arquivo não é um backup do MeusGastos.")
+        } ?: throw InvalidBackupException(BackupError.NotABackup)
 
         if (file.format != BACKUP_FORMAT) {
-            throw InvalidBackupException("Este arquivo não é um backup do MeusGastos.")
+            throw InvalidBackupException(BackupError.NotABackup)
         }
         val version = file.version ?: 0
         if (version > BACKUP_VERSION) {
-            throw InvalidBackupException("Este backup é de uma versão mais nova do app. Atualize o app para importá-lo.")
+            throw InvalidBackupException(BackupError.NewerVersion)
         }
 
         val expenses = file.expenses.orEmpty().map { it.toEntity() }
         val ids = expenses.map { it.id }.toSet()
         if (ids.size != expenses.size) {
-            throw InvalidBackupException("O arquivo de backup está danificado (gastos repetidos).")
+            throw InvalidBackupException(BackupError.Damaged(BackupDamage.DUPLICATED_EXPENSES))
         }
         return BackupContents(
             createdAt = file.createdAt

@@ -3,6 +3,8 @@ package com.bruthi.aleworld.meusgastos.feature.settings.presentation
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupExportResult
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.model.BackupReadResult
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.usecase.ExportBackupUseCase
@@ -36,8 +38,8 @@ class BackupViewModel @Inject constructor(
         _uiState.update { it.copy(isWorking = true) }
         viewModelScope.launch {
             val message = when (val result = exportBackup(uri)) {
-                is BackupExportResult.Success -> "Backup salvo: ${result.summary.countsLabel()}."
-                is BackupExportResult.Failure -> result.message
+                is BackupExportResult.Success -> uiText(R.string.backup_saved, result.summary.countsLabel())
+                is BackupExportResult.Failure -> result.error.toUiText()
             }
             _uiState.update { it.copy(isWorking = false, message = message) }
         }
@@ -53,7 +55,7 @@ class BackupViewModel @Inject constructor(
                     it.copy(isWorking = false, pendingImport = PendingImport(result.contents, result.summary))
                 }
                 is BackupReadResult.Failure -> _uiState.update {
-                    it.copy(isWorking = false, message = result.message)
+                    it.copy(isWorking = false, message = result.error.toUiText())
                 }
             }
         }
@@ -65,7 +67,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             restoreBackup(pending.contents)
             _uiState.update {
-                it.copy(isWorking = false, message = "Backup importado: ${pending.summary.countsLabel()}.")
+                it.copy(isWorking = false, message = uiText(R.string.backup_imported, pending.summary.countsLabel()))
             }
         }
     }

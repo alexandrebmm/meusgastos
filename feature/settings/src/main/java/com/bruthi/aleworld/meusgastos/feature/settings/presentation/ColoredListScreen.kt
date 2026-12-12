@@ -49,14 +49,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.color.FieldColors
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.ColorTagDefaults
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.ColoredListContentPreviewData
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.ColoredListContentPreviewParameterProvider
@@ -68,22 +72,19 @@ import kotlin.math.roundToInt
 
 /**
  * Tela cheia de uma lista editável ("Áreas" ou "Formas"): a barra superior com o botão de voltar,
- * a explicação, os itens com a etiqueta colorida e o botão [addLabel] (ex.: "Nova Área"),
+ * a explicação, os itens com a etiqueta colorida e o botão de adicionar (ex.: "Nova Área"),
  * que abre o popup de criação.
  *
  * Arrastar um item para a esquerda pede a confirmação; só depois dela o item é removido
  * (na planilha e no celular). Enquanto isso, a linha mostra um indicador de progresso.
  * Erros (ex.: item com gastos, sem internet) aparecem numa snackbar.
  *
- * @param itemLabel "Área" ou "Forma", para o popup de confirmação.
+ * @param kind Áreas ou Formas: decide o título, a explicação e os textos dos popups.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ColoredListContent(
-    title: String,
-    description: String,
-    itemLabel: String,
-    addLabel: String,
+    kind: ColoredListKind,
     uiState: ColoredListUiState,
     actions: ColoredListActions,
     onBack: () -> Unit,
@@ -91,9 +92,10 @@ internal fun ColoredListContent(
 ) {
     val listState = uiState.listState
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     LaunchedEffect(listState.errorMessage) {
         listState.errorMessage?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(it.asString(context))
             actions.onMessageShown()
         }
     }
@@ -101,12 +103,12 @@ internal fun ColoredListContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(stringResource(kind.titleRes)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar",
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
                 },
@@ -116,7 +118,7 @@ internal fun ColoredListContent(
             ExtendedFloatingActionButton(
                 onClick = actions.onAddClick,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text(addLabel) },
+                text = { Text(stringResource(kind.addLabelRes)) },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -131,7 +133,7 @@ internal fun ColoredListContent(
         ) {
             item {
                 Text(
-                    text = description,
+                    text = stringResource(kind.descriptionRes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -153,7 +155,7 @@ internal fun ColoredListContent(
 
     listState.pendingRemovalName?.let { name ->
         RemoveItemConfirmationDialog(
-            itemLabel = itemLabel,
+            kind = kind,
             name = name,
             onConfirm = actions.onRemoveConfirm,
             onDismiss = actions.onRemoveCancel,
@@ -162,7 +164,7 @@ internal fun ColoredListContent(
 
     uiState.addDialog?.let { state ->
         AddColoredItemDialog(
-            title = addLabel,
+            title = stringResource(kind.addLabelRes),
             state = state,
             onNameChange = actions.onAddNameChange,
             onColorSelect = actions.onAddColorSelect,
@@ -228,7 +230,7 @@ internal fun SwipeToRemoveItemRow(
         ) {
             Icon(
                 imageVector = Icons.Filled.Delete,
-                contentDescription = "Remover ${item.name}",
+                contentDescription = stringResource(R.string.remove_item, item.name),
                 tint = MaterialTheme.colorScheme.onErrorContainer,
             )
         }
@@ -278,7 +280,7 @@ private val REMOVE_ACTION_WIDTH = 72.dp
 /** Confirmação depois de arrastar um item: "Remover a Área Lazer?". */
 @Composable
 internal fun RemoveItemConfirmationDialog(
-    itemLabel: String,
+    kind: ColoredListKind,
     name: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -286,20 +288,17 @@ internal fun RemoveItemConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Remover a $itemLabel $name?") },
+        title = { Text(stringResource(kind.removeTitleRes, name)) },
         text = {
-            Text(
-                "A $itemLabel será removida da planilha (aba Configurações) e do celular. " +
-                    "Se houver gastos com ela, a remoção não é feita.",
-            )
+            Text(stringResource(kind.removeMessageRes))
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Remover", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
         modifier = modifier,
     )
@@ -314,10 +313,7 @@ private fun ColoredListContentPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         ColoredListContent(
-            title = data.title,
-            description = data.description,
-            itemLabel = data.itemLabel,
-            addLabel = data.addLabel,
+            kind = data.kind,
             uiState = data.uiState,
             actions = ColoredListActions.None,
             onBack = {},
@@ -349,7 +345,7 @@ private fun RemoveItemConfirmationDialogPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         RemoveItemConfirmationDialog(
-            itemLabel = data.itemLabel,
+            kind = data.kind,
             name = data.name,
             onConfirm = {},
             onDismiss = {},

@@ -1,6 +1,8 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.model.AppError
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.PasswordDialogState
 
 /**
@@ -41,7 +43,7 @@ class PasswordDialogStatePreviewParameterProvider : PreviewParameterProvider<Pas
             currentPassword = "atual",
             newPassword = "Nova@Senha1",
             confirmPassword = "Nova@Senha1",
-            errorMessage = "Sem conexão com a planilha. Tente de novo.",
+            errorMessage = AppError.NoConnection.toUiText(),
         ),
         PasswordDialogState(requiresCurrentPassword = false),
         PasswordDialogState(

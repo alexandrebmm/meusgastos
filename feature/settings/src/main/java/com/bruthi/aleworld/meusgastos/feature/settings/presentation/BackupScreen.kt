@@ -31,11 +31,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.BackupUiStatePreviewParameterProvider
 
@@ -86,9 +90,10 @@ internal fun BackupContent(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(it.asString(context))
             onMessageShown()
         }
     }
@@ -96,10 +101,10 @@ internal fun BackupContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Backup") },
+                title = { Text(stringResource(R.string.backup_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
             )
@@ -117,14 +122,11 @@ internal fun BackupContent(
         ) {
             if (uiState.isWorking) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             Text(
-                text = "Algumas coisas só existem neste celular: os gastos recorrentes, os " +
-                    "orçamentos, quanto cada pessoa deve devolver nos ressarcimentos e os gastos " +
-                    "que ainda não foram para a planilha. O backup guarda tudo isso (e os gastos " +
-                    "do celular) num arquivo, para levar para outro celular ou restaurar depois.",
+                text = stringResource(R.string.backup_description),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = "A senha da planilha não vai no backup: no celular novo, configure-a de novo.",
+                text = stringResource(R.string.backup_password_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -135,7 +137,7 @@ internal fun BackupContent(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
             ) {
-                Text("Exportar backup")
+                Text(stringResource(R.string.backup_export))
             }
             OutlinedButton(
                 onClick = onImportClick,
@@ -144,7 +146,7 @@ internal fun BackupContent(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
             ) {
-                Text("Importar backup")
+                Text(stringResource(R.string.backup_import))
             }
         }
     }
@@ -152,10 +154,10 @@ internal fun BackupContent(
     uiState.pendingImport?.let { pending ->
         AlertDialog(
             onDismissRequest = onImportDismissed,
-            title = { Text("Importar backup?") },
-            text = { Text(pending.summary.importConfirmationText()) },
-            confirmButton = { TextButton(onClick = onImportConfirmed) { Text("Importar") } },
-            dismissButton = { TextButton(onClick = onImportDismissed) { Text("Cancelar") } },
+            title = { Text(stringResource(R.string.backup_import_title)) },
+            text = { Text(pending.summary.importConfirmationText().asString()) },
+            confirmButton = { TextButton(onClick = onImportConfirmed) { Text(stringResource(R.string.backup_import_confirm)) } },
+            dismissButton = { TextButton(onClick = onImportDismissed) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

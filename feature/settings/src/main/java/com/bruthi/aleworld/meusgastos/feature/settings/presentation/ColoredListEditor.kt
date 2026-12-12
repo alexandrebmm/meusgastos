@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings.presentation
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ConfigListChangeResult
 import com.bruthi.aleworld.meusgastos.core.model.parseHexColor
 import com.bruthi.aleworld.meusgastos.core.model.toHexColor
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,14 +17,14 @@ import kotlinx.coroutines.launch
  * popup de criação, que abre por cima dela. Quem grava de fato é [add] e [remove] (os
  * repositórios); aqui fica só o estado da tela.
  *
- * @param itemLabel "Área" ou "Forma", para as mensagens.
+ * @param kind Áreas ou Formas, para as mensagens.
  * @param showsReimbursementOptions true nas Formas (regras de ressarcimento no popup).
  * @param currentNames nomes atuais da lista, para avisar de nome repetido.
  * @param isFullScreen true na tela cheia: a lista já começa aberta e nunca fecha.
  */
 internal class ColoredListEditor(
     private val scope: CoroutineScope,
-    private val itemLabel: String,
+    private val kind: ColoredListKind,
     private val showsReimbursementOptions: Boolean,
     private val currentNames: () -> List<String>,
     private val add: suspend (AddColoredItemDialogState) -> ConfigListChangeResult,
@@ -101,8 +102,8 @@ internal class ColoredListEditor(
         scope.launch {
             val errorMessage = when (val result = remove(name)) {
                 ConfigListChangeResult.Success -> null
-                is ConfigListChangeResult.InUse -> inUseMessage(result.names.ifEmpty { listOf(name) })
-                is ConfigListChangeResult.Failure -> result.message
+                is ConfigListChangeResult.InUse -> kind.inUseMessage(result.names.ifEmpty { listOf(name) })
+                is ConfigListChangeResult.Failure -> result.error.toUiText()
             }
             listDialog.update { it?.copy(removingName = null, errorMessage = errorMessage) }
         }
@@ -164,21 +165,14 @@ internal class ColoredListEditor(
             when (val result = add(state)) {
                 ConfigListChangeResult.Success -> addDialog.value = null
                 is ConfigListChangeResult.InUse -> addDialog.update {
-                    it?.copy(isSaving = false, errorMessage = inUseMessage(result.names))
+                    it?.copy(isSaving = false, errorMessage = kind.inUseMessage(result.names))
                 }
                 is ConfigListChangeResult.Failure -> addDialog.update {
-                    it?.copy(isSaving = false, errorMessage = result.message)
+                    it?.copy(isSaving = false, errorMessage = result.error.toUiText())
                 }
             }
         }
     }
-
-    private fun inUseMessage(names: List<String>): String =
-        if (names.size == 1) {
-            "Não dá para remover: há gastos com a $itemLabel ${names.single()}."
-        } else {
-            "Não dá para remover: há gastos com as ${itemLabel}s ${names.joinToString(", ")}."
-        }
 }
 
 /** Ações de uma lista editável, repassadas pela tela (Configurações ou a tela cheia). */

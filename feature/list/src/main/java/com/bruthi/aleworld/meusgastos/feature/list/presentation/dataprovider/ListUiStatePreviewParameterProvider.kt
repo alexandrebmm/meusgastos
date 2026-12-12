@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.feature.list.domain.model.ExpenseFilter
@@ -41,7 +42,7 @@ class ListUiStatePreviewParameterProvider : PreviewParameterProvider<ListUiState
             syncStatus = SyncStatus(
                 pendingCount = 2,
                 state = SyncState.FAILED,
-                errorMessage = "Sem conexão com a planilha. Tente de novo.",
+                error = AppError.NoConnection,
             ),
         ),
         ListUiState(

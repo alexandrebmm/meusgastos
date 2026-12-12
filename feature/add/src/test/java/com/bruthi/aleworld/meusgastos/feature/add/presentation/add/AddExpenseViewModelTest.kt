@@ -36,6 +36,7 @@ import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveRecurrin
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReadReceiptUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.TakeRecurringPrefillUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.findDuplicateOf
+import com.bruthi.aleworld.meusgastos.feature.add.resolveForTest
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -287,7 +288,7 @@ class AddExpenseViewModelTest {
 
         viewModel.onReimbursementAmountChanged("12,35")
         assertFalse(viewModel.uiState.value.isFormValid)
-        assertEquals("No máximo o valor do gasto (€ 12,34)", viewModel.uiState.value.reimbursementAmountError)
+        assertEquals("No máximo o valor do gasto (€ 12,34)", viewModel.uiState.value.reimbursementAmountError?.resolveForTest())
 
         viewModel.onReimbursementAmountChanged("2,30")
         assertTrue(viewModel.uiState.value.isFormValid)
@@ -394,7 +395,7 @@ class AddExpenseViewModelTest {
         val event = viewModel.events.first() as AddExpenseEvent.Saved
         assertEquals(
             "Despesa salva. Alimentação: 82% do orçamento do mês (€ 82,34 de € 100,00).",
-            event.budgetWarning,
+            event.budgetWarning?.resolveForTest(),
         )
     }
 
@@ -432,7 +433,7 @@ class AddExpenseViewModelTest {
         val warning = viewModel.uiState.value.duplicateWarning
         assertEquals(
             "Parece repetido: já existe um gasto de € 12,34 em \"mercado\" hoje. Salvar mesmo assim?",
-            warning,
+            warning?.resolveForTest(),
         )
         assertEquals(1, repository.added.size)
         assertEquals("12,34", viewModel.uiState.value.amountText)
@@ -496,7 +497,7 @@ class AddExpenseViewModelTest {
         assertEquals("Compras", state.description)
         assertFalse(state.isReadingReceipt)
         val event = viewModel.events.first() as AddExpenseEvent.ReceiptRead
-        assertTrue(event.message.startsWith("Lido do recibo: € 12,50"))
+        assertTrue(event.message.resolveForTest().startsWith("Lido do recibo: € 12,50"))
     }
 
     @Test
@@ -508,6 +509,6 @@ class AddExpenseViewModelTest {
 
         assertEquals("3,00", viewModel.uiState.value.amountText)
         val event = viewModel.events.first() as AddExpenseEvent.ReceiptRead
-        assertEquals("Não foi possível ler a foto. Tente de novo.", event.message)
+        assertEquals("Não foi possível ler a foto. Tente de novo.", event.message.resolveForTest())
     }
 }

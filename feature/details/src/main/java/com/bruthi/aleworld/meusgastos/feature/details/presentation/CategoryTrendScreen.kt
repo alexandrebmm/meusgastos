@@ -38,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,9 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.HideAmountsAction
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.CategoryTrend
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.MonthAmount
@@ -97,10 +101,10 @@ internal fun CategoryTrendContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Evolução por Área") },
+                title = { Text(stringResource(R.string.trend_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -120,7 +124,7 @@ internal fun CategoryTrendContent(
                     .padding(32.dp),
             ) {
                 Text(
-                    text = "Nenhuma Área cadastrada. Adicione as Áreas em Configurações.",
+                    text = stringResource(R.string.trend_no_categories),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -147,7 +151,7 @@ internal fun CategoryTrendContent(
                         FilterChip(
                             selected = uiState.monthCount == count,
                             onClick = { onMonthCountSelected(count) },
-                            label = { Text("$count meses") },
+                            label = { Text(pluralStringResource(R.plurals.trend_period_months, count, count)) },
                         )
                     }
                 }
@@ -186,20 +190,19 @@ private fun TrendDetails(
         modifier = Modifier.padding(horizontal = 16.dp),
     ) {
         Text(
-            text = trend.trend.toTrendSentence(trend.category.name),
+            text = trend.trend.toTrendSentence(trend.category.name).asString(),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
         CategoryTrendChart(trend = trend, hideAmounts = hideAmounts, currentMonth = currentMonth)
         trend.monthlyLimit?.let { limit ->
             Text(
-                text = "Linha tracejada: orçamento de ${limit.toEuroLabel(hidden = hideAmounts)} por mês. " +
-                    "O círculo vazado é o mês atual, ainda em andamento.",
+                text = stringResource(R.string.trend_budget_line, limit.toEuroLabel(hidden = hideAmounts)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } ?: Text(
-            text = "O círculo vazado é o mês atual, ainda em andamento.",
+            text = stringResource(R.string.trend_current_month_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -208,15 +211,14 @@ private fun TrendDetails(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             ) {
                 Text(
-                    text = "Alguns meses só estão na planilha e ficam sem dados no gráfico. Toque " +
-                        "num deles abaixo para abri-lo em \"Listar\" e sincronizá-lo.",
+                    text = stringResource(R.string.trend_missing_months),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(12.dp),
                 )
             }
         }
         Column {
-            Text(text = "Mês a mês", style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.trend_month_by_month), style = MaterialTheme.typography.titleMedium)
             trend.months.asReversed().forEachIndexed { index, point ->
                 if (index > 0) HorizontalDivider()
                 MonthAmountRow(
@@ -253,14 +255,18 @@ private fun MonthAmountRow(
             .padding(vertical = 8.dp),
     ) {
         Text(
-            text = point.month.toMonthYearLabel() + if (isCurrentMonth) " (em andamento)" else "",
+            text = if (isCurrentMonth) {
+                stringResource(R.string.trend_in_progress, point.month.toMonthYearLabel())
+            } else {
+                point.month.toMonthYearLabel()
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = if (missing) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         if (point.amount == null) {
             Text(
-                text = "Sincronizar em Listar",
+                text = stringResource(R.string.trend_sync_in_list),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )

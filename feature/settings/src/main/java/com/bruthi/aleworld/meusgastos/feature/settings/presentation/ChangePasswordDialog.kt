@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -26,7 +27,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.icon.PasswordVisibilityIcons
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.PasswordDialogStatePreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.PasswordFieldPreviewData
@@ -67,7 +70,7 @@ internal fun ChangePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Alterar Senha") },
+        title = { Text(stringResource(R.string.change_password_title)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -75,51 +78,49 @@ internal fun ChangePasswordDialog(
             ) {
                 if (requiresCurrent) {
                     PasswordField(
-                        label = "Senha atual",
+                        label = stringResource(R.string.password_current),
                         value = state.currentPassword,
                         onValueChange = onCurrentPasswordChange,
                         passwordVisible = currentVisible,
                         onPasswordVisibleChange = { currentVisible = it },
                         isError = wrongPassword,
-                        supportingText = if (wrongPassword) "Senha atual incorreta" else null,
+                        supportingText = if (wrongPassword) stringResource(R.string.password_current_wrong) else null,
                         imeAction = ImeAction.Next,
                     )
                 } else {
                     Text(
-                        text = "Ainda não há senha salva no celular. Digite a senha que está " +
-                            "na célula B2 da aba Configurações da planilha.",
+                        text = stringResource(R.string.password_no_saved),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 PasswordField(
-                    label = "Nova senha",
+                    label = stringResource(R.string.password_new),
                     value = state.newPassword,
                     onValueChange = onNewPasswordChange,
                     passwordVisible = newVisible,
                     onPasswordVisibleChange = { newVisible = it },
                     isError = wrongPassword || showRequirements,
                     supportingText = when {
-                        wrongPassword && !requiresCurrent -> "A senha não confere com a da planilha"
-                        showRequirements ->
-                            "Precisa ter " + state.missingRequirements.joinToString { it.description }
+                        wrongPassword && !requiresCurrent -> stringResource(R.string.password_mismatch_sheet)
+                        showRequirements -> state.missingRequirements.missingRequirementsText()
                         else -> null
                     },
                     imeAction = ImeAction.Next,
                 )
                 PasswordField(
-                    label = "Confirmar nova senha",
+                    label = stringResource(R.string.password_confirm_new),
                     value = state.confirmPassword,
                     onValueChange = onConfirmPasswordChange,
                     passwordVisible = confirmVisible,
                     onPasswordVisibleChange = { confirmVisible = it },
                     isError = wrongPassword || showMismatch,
-                    supportingText = if (showMismatch) "As senhas não são iguais" else null,
+                    supportingText = if (showMismatch) stringResource(R.string.password_not_equal) else null,
                     imeAction = ImeAction.Done,
                     onDone = { if (state.canConfirm) onConfirm() },
                 )
                 state.errorMessage?.let { message ->
                     Text(
-                        text = message,
+                        text = message.asString(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -128,12 +129,12 @@ internal fun ChangePasswordDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text(if (state.isSaving) "Alterando…" else "Alterar")
+                Text(stringResource(if (state.isSaving) R.string.changing else R.string.action_change))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         },
         modifier = modifier,
@@ -177,11 +178,10 @@ internal fun PasswordField(
                     } else {
                         PasswordVisibilityIcons.Visibility
                     },
-                    contentDescription = if (passwordVisible) {
-                        "Ocultar $label"
-                    } else {
-                        "Mostrar $label"
-                    },
+                    contentDescription = stringResource(
+                        if (passwordVisible) R.string.password_hide else R.string.password_show,
+                        label,
+                    ),
                 )
             }
         },

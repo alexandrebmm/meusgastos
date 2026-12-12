@@ -4,39 +4,25 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.AddColoredItemDialogState
-import com.bruthi.aleworld.meusgastos.feature.settings.presentation.CATEGORIES_DESCRIPTION
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.ColoredItemsDialogState
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.ColoredListKind
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.ColoredListUiState
-import com.bruthi.aleworld.meusgastos.feature.settings.presentation.PAYMENT_METHODS_DESCRIPTION
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.toColoredItem
 
 /** Textos e estado de uma tela cheia de lista editável. */
 data class ColoredListContentPreviewData(
-    val title: String,
-    val description: String,
-    val itemLabel: String,
-    val addLabel: String,
+    val kind: ColoredListKind,
     val uiState: ColoredListUiState,
 )
 
 private val CATEGORY_ITEMS = DefaultCategories.all.map { it.toColoredItem() }
 private val PAYMENT_METHOD_ITEMS = DefaultPaymentMethods.all.map { it.toColoredItem() }
 
-private fun categories(uiState: ColoredListUiState) = ColoredListContentPreviewData(
-    title = "Áreas",
-    description = CATEGORIES_DESCRIPTION,
-    itemLabel = "Área",
-    addLabel = "Nova Área",
-    uiState = uiState,
-)
+private fun categories(uiState: ColoredListUiState) =
+    ColoredListContentPreviewData(kind = ColoredListKind.CATEGORIES, uiState = uiState)
 
-private fun paymentMethods(uiState: ColoredListUiState) = ColoredListContentPreviewData(
-    title = "Formas",
-    description = PAYMENT_METHODS_DESCRIPTION,
-    itemLabel = "Forma",
-    addLabel = "Nova Forma",
-    uiState = uiState,
-)
+private fun paymentMethods(uiState: ColoredListUiState) =
+    ColoredListContentPreviewData(kind = ColoredListKind.PAYMENT_METHODS, uiState = uiState)
 
 /**
  * Áreas: normal, removendo uma, com a confirmação aberta, com o aviso de Área em uso e
@@ -62,7 +48,7 @@ class ColoredListContentPreviewParameterProvider :
             ColoredListUiState(
                 items = CATEGORY_ITEMS,
                 listState = ColoredItemsDialogState(
-                    errorMessage = "Não dá para remover: há gastos com a Área Lazer.",
+                    errorMessage = ColoredListKind.CATEGORIES.inUseMessage(listOf("Lazer")),
                 ),
             ),
         ),

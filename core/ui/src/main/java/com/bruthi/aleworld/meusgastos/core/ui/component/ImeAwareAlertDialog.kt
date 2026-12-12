@@ -23,11 +23,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.core.ui.theme.dataprovider.DarkThemePreviewParameterProvider
 
@@ -139,8 +141,8 @@ private fun ImeAwareAlertDialogPreview(
             onDismissRequest = {},
             title = { Text("Título do popup") },
             text = { Text("Conteúdo do popup, que encolhe e rola quando o teclado abre.") },
-            confirmButton = { TextButton(onClick = {}) { Text("Confirmar") } },
-            dismissButton = { TextButton(onClick = {}) { Text("Cancelar") } },
+            confirmButton = { TextButton(onClick = {}) { Text(stringResource(R.string.action_confirm)) } },
+            dismissButton = { TextButton(onClick = {}) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

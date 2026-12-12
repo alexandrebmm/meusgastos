@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.add.presentation.edit
 
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.add.AddExpenseUiState
 import java.time.YearMonth
 
@@ -14,7 +15,7 @@ data class EditExpenseUiState(
     /** true se o gasto não existe mais no celular (ex.: substituído por uma sincronização). */
     val notFound: Boolean = false,
     /** Falha ao gravar (snackbar); null sem erro. */
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 )
 
 sealed interface EditExpenseEvent {

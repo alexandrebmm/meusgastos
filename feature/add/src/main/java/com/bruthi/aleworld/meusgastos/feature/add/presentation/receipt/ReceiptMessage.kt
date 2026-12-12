@@ -1,6 +1,11 @@
 package com.bruthi.aleworld.meusgastos.feature.add.presentation.receipt
 
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.joinWithAnd
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.ReceiptData
 import java.time.format.DateTimeFormatter
 
@@ -11,24 +16,25 @@ private val ReceiptDateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
  * "Lido do recibo: € 12,50 · 05/12/2026 · "Pingo Doce". Confira antes de salvar." ou
  * "Lido do recibo: € 12,50. Não encontrei a data e a loja. Confira antes de salvar."
  */
-fun receiptReadMessage(receipt: ReceiptData): String {
+fun receiptReadMessage(receipt: ReceiptData): UiText {
     val found = listOfNotNull(
-        receipt.total?.toEuroLabel(),
-        receipt.date?.format(ReceiptDateFormatter),
-        receipt.store?.let { "\"$it\"" },
+        receipt.total?.toEuroLabel()?.toUiText(),
+        receipt.date?.format(ReceiptDateFormatter)?.toUiText(),
+        receipt.store?.let { uiText(R.string.quoted, it) },
     )
     val missing = listOfNotNull(
-        "o total".takeIf { receipt.total == null },
-        "a data".takeIf { receipt.date == null },
-        "a loja".takeIf { receipt.store == null },
+        uiText(R.string.receipt_missing_total).takeIf { receipt.total == null },
+        uiText(R.string.receipt_missing_date).takeIf { receipt.date == null },
+        uiText(R.string.receipt_missing_store).takeIf { receipt.store == null },
     )
-    return buildString {
-        append("Lido do recibo: ${found.joinToString(" · ")}.")
-        if (missing.isNotEmpty()) append(" Não encontrei ${missing.joinToStringWithAnd()}.")
-        append(" Confira antes de salvar.")
-    }
+    return UiText.Joined(
+        parts = listOfNotNull(
+            uiText(R.string.receipt_read, UiText.Joined(found, separator = DOT_SEPARATOR)),
+            missing.takeIf { it.isNotEmpty() }?.let { uiText(R.string.receipt_not_found, it.joinWithAnd()) },
+            uiText(R.string.receipt_check_before_saving),
+        ),
+        separator = "",
+    )
 }
 
-/** "a", "a e b", "a, b e c". */
-private fun List<String>.joinToStringWithAnd(): String =
-    if (size <= 1) joinToString() else dropLast(1).joinToString(", ") + " e " + last()
+private const val DOT_SEPARATOR = " · "

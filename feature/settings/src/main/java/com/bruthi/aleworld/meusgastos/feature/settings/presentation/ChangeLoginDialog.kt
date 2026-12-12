@@ -11,10 +11,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider.LoginDialogStatePreviewParameterProvider
 
@@ -33,13 +36,13 @@ internal fun ChangeLoginDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Alterar Login") },
+        title = { Text(stringResource(R.string.change_login_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = state.login,
                     onValueChange = onLoginChange,
-                    label = { Text("Login") },
+                    label = { Text(stringResource(R.string.label_login)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
@@ -48,7 +51,7 @@ internal fun ChangeLoginDialog(
                 )
                 state.errorMessage?.let { message ->
                     Text(
-                        text = message,
+                        text = message.asString(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -57,12 +60,12 @@ internal fun ChangeLoginDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = state.canConfirm) {
-                Text(if (state.isSaving) "Alterando…" else "Alterar")
+                Text(stringResource(if (state.isSaving) R.string.changing else R.string.action_change))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         },
         modifier = modifier,

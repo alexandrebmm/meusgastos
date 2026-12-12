@@ -27,12 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledRadioGroupPreviewData
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.LabeledRadioGroupPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
@@ -169,7 +171,7 @@ private fun LabeledRadioGroupPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         LabeledRadioGroup(
-            label = "Forma",
+            label = stringResource(R.string.label_payment_method),
             options = data.options,
             selected = data.selected,
             optionLabel = { it },

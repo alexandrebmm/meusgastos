@@ -10,6 +10,7 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.paymentmethod.Obs
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObservePlaceSuggestionsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.add.AddExpenseUiState
@@ -202,7 +203,7 @@ class EditExpenseViewModel @Inject constructor(
             updateForm { it.copy(isSaving = false) }
             when (result) {
                 EditExpenseResult.Success -> _events.send(EditExpenseEvent.Saved)
-                is EditExpenseResult.Failure -> _uiState.update { it.copy(errorMessage = result.message) }
+                is EditExpenseResult.Failure -> _uiState.update { it.copy(errorMessage = result.error.toUiText()) }
             }
         }
     }

@@ -27,9 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.component.dataprovider.DateShortcutsPreviewData
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.component.dataprovider.DateShortcutsPreviewParameterProvider
@@ -73,7 +75,10 @@ internal fun DateShortcuts(
         modifier = modifier,
     ) {
         Text(
-            text = "Data · " + date.format(FullDateFormatter).replaceFirstChar { it.titlecase(PtBr) },
+            text = stringResource(
+                R.string.date_label_with_value,
+                date.format(FullDateFormatter).replaceFirstChar { it.titlecase(PtBr) },
+            ),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -82,7 +87,7 @@ internal fun DateShortcuts(
                 FilterChip(
                     selected = date == today,
                     onClick = { onDateSelected(today) },
-                    label = { DateChipLabel("Hoje") },
+                    label = { DateChipLabel(stringResource(R.string.date_today)) },
                     modifier = Modifier.height(DATE_CHIP_HEIGHT),
                 )
             }
@@ -90,14 +95,14 @@ internal fun DateShortcuts(
                 FilterChip(
                     selected = date == yesterday,
                     onClick = { onDateSelected(yesterday) },
-                    label = { DateChipLabel("Ontem") },
+                    label = { DateChipLabel(stringResource(R.string.date_yesterday)) },
                     modifier = Modifier.height(DATE_CHIP_HEIGHT),
                 )
             }
             FilterChip(
                 selected = isOtherDate,
                 onClick = { showCalendar = true },
-                label = { DateChipLabel(if (isOtherDate) date.format(ShortDateFormatter) else "Outra data") },
+                label = { DateChipLabel(if (isOtherDate) date.format(ShortDateFormatter) else stringResource(R.string.date_other)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.DateRange,
@@ -126,10 +131,10 @@ internal fun DateShortcuts(
                         }
                         showCalendar = false
                     },
-                ) { Text("OK") }
+                ) { Text(stringResource(R.string.action_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showCalendar = false }) { Text("Cancelar") }
+                TextButton(onClick = { showCalendar = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         ) {
             DatePicker(state = state)

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.bruthi.aleworld.meusgastos.core.ui.R as UiR
 import com.bruthi.aleworld.meusgastos.feature.add.R
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.RecurringExpense
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.RecurringPrefillRequests
@@ -35,7 +36,7 @@ class RecurringExpenseNotifier @Inject constructor(
     fun notifyLaunched(recurring: RecurringExpense) {
         notify(
             recurring = recurring,
-            title = "Gasto lançado: ${recurring.place}",
+            title = context.getString(UiR.string.notification_recurring_launched, recurring.place),
             text = listOfNotNull(recurring.amount?.toEuroText(), recurring.description).joinToString(" · "),
             withPrefill = false,
         )
@@ -44,8 +45,11 @@ class RecurringExpenseNotifier @Inject constructor(
     fun notifyReminder(recurring: RecurringExpense) {
         notify(
             recurring = recurring,
-            title = "Lembrete: ${recurring.place}",
-            text = listOfNotNull(recurring.amount?.toEuroText(), "toque para lançar").joinToString(" · "),
+            title = context.getString(UiR.string.notification_recurring_reminder, recurring.place),
+            text = listOfNotNull(
+                recurring.amount?.toEuroText(),
+                context.getString(UiR.string.notification_recurring_tap_to_add),
+            ).joinToString(" · "),
             withPrefill = true,
         )
     }
@@ -90,9 +94,9 @@ class RecurringExpenseNotifier @Inject constructor(
     private fun createChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Gastos recorrentes",
+            context.getString(UiR.string.notification_channel_recurring),
             NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply { description = "Gastos recorrentes lançados e lembretes" }
+        ).apply { description = context.getString(UiR.string.notification_channel_recurring_description) }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 

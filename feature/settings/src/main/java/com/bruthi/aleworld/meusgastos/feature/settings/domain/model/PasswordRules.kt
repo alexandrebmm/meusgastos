@@ -1,12 +1,12 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.domain.model
 
 /** Critérios de segurança que a nova senha precisa cumprir. */
-enum class PasswordRequirement(val description: String) {
-    MIN_LENGTH("no mínimo $MIN_PASSWORD_LENGTH caracteres"),
-    UPPERCASE("uma letra maiúscula"),
-    LOWERCASE("uma letra minúscula"),
-    DIGIT("um número"),
-    SPECIAL_CHARACTER("um caractere especial"),
+enum class PasswordRequirement {
+    MIN_LENGTH,
+    UPPERCASE,
+    LOWERCASE,
+    DIGIT,
+    SPECIAL_CHARACTER,
 }
 
 const val MIN_PASSWORD_LENGTH = 8

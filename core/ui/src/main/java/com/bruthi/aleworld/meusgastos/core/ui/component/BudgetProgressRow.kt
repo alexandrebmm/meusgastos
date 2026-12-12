@@ -14,12 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.bruthi.aleworld.meusgastos.core.model.BudgetLevel
 import com.bruthi.aleworld.meusgastos.core.model.BudgetProgress
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.BudgetProgressRowPreviewData
 import com.bruthi.aleworld.meusgastos.core.ui.component.dataprovider.BudgetProgressRowPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
@@ -46,11 +48,15 @@ fun BudgetProgressRow(
         ) {
             Box(modifier = Modifier.weight(1f)) { CategoryTag(category = progress.category) }
             Text(
-                text = "${progress.spent.toEuroLabel(hideAmounts)} de ${progress.monthlyLimit.toEuroLabel(hideAmounts)}",
+                text = stringResource(
+                    R.string.budget_spent_of_limit,
+                    progress.spent.toEuroLabel(hideAmounts),
+                    progress.monthlyLimit.toEuroLabel(hideAmounts),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = "${progress.percent}%",
+                text = stringResource(R.string.percent_value, progress.percent.toString()),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = if (progress.level == BudgetLevel.OK) MaterialTheme.colorScheme.onSurfaceVariant else color,
@@ -69,8 +75,11 @@ fun BudgetProgressRow(
         )
         Text(
             text = when (progress.level) {
-                BudgetLevel.EXCEEDED -> "Passou ${progress.remaining.negate().toEuroLabel(hideAmounts)} do limite"
-                else -> "Faltam ${progress.remaining.toEuroLabel(hideAmounts)}"
+                BudgetLevel.EXCEEDED -> stringResource(
+                    R.string.budget_exceeded_by,
+                    progress.remaining.negate().toEuroLabel(hideAmounts),
+                )
+                else -> stringResource(R.string.budget_remaining, progress.remaining.toEuroLabel(hideAmounts))
             },
             style = MaterialTheme.typography.bodySmall,
             color = if (progress.level == BudgetLevel.OK) MaterialTheme.colorScheme.onSurfaceVariant else color,

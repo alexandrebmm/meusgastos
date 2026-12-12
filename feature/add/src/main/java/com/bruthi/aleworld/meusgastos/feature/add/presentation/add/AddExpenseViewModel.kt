@@ -10,12 +10,16 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.Obser
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
+import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.dueDate
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.FindDuplicateExpenseUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObservePlaceSuggestionsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveRecurringPrefillUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReadReceiptUseCase
+import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReceiptReadFailure
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReceiptReadResult
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.TakeRecurringPrefillUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.component.toAmountText
@@ -150,7 +154,7 @@ class AddExpenseViewModel @Inject constructor(
                     }
                     receiptReadMessage(receipt)
                 }
-                is ReceiptReadResult.Failure -> result.message
+                is ReceiptReadResult.Failure -> result.reason.toUiText()
             }
             _uiState.update { it.copy(isReadingReceipt = false) }
             _events.send(AddExpenseEvent.ReceiptRead(message))
@@ -241,9 +245,9 @@ class AddExpenseViewModel @Inject constructor(
         if (state.isSaving) return
         val amount = state.amountText.replace(',', '.').toBigDecimalOrNull()
 
-        val amountError = if (amount == null || amount <= BigDecimal.ZERO) "Informe um valor válido" else null
-        val paymentMethodError = if (state.paymentMethod == null) "Selecione a forma de pagamento" else null
-        val categoryError = if (state.category == null) "Selecione a área" else null
+        val amountError = if (amount == null || amount <= BigDecimal.ZERO) uiText(R.string.error_invalid_amount) else null
+        val paymentMethodError = if (state.paymentMethod == null) uiText(R.string.error_select_payment_method) else null
+        val categoryError = if (state.category == null) uiText(R.string.error_select_category) else null
 
         if (amountError != null || paymentMethodError != null || categoryError != null) {
             _uiState.update {
@@ -313,4 +317,10 @@ class AddExpenseViewModel @Inject constructor(
         } else {
             copy(requiresReimbursement = false, reimbursementPerson = DEFAULT_REIMBURSEMENT_PERSON)
         }
+}
+
+/** Mensagem da falha ao ler o recibo. */
+private fun ReceiptReadFailure.toUiText(): UiText = when (this) {
+    ReceiptReadFailure.UNREADABLE -> uiText(R.string.receipt_unreadable)
+    ReceiptReadFailure.NOTHING_FOUND -> uiText(R.string.receipt_nothing_found)
 }

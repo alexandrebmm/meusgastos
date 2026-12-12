@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.details.presentation
 
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PendingReimbursement
 import com.bruthi.aleworld.meusgastos.feature.details.domain.model.PersonDebt
+import com.bruthi.aleworld.meusgastos.feature.details.resolveForTest
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -28,23 +29,23 @@ class DebtReminderMessageTest {
                 "• 03/12/2026 – Uber: € 2,00\n" +
                 "• 05/12/2026 – Pingo Doce: € 3,25\n" +
                 "• 06/12/2026 – Farmácia: valor a confirmar",
-            debtReminderMessage(debt),
+            debtReminderMessage(debt).resolveForTest(),
         )
     }
 
     @Test
     fun `headline and summary`() {
-        assertEquals("Thiago te deve € 5,25", debt.headline(hideAmounts = false))
-        assertEquals("Thiago te deve € •,••", debt.headline(hideAmounts = true))
-        assertEquals("3 ressarcimentos pendentes, 1 a confirmar", debt.itemsSummary())
+        assertEquals("Thiago te deve € 5,25", debt.headline(hideAmounts = false).resolveForTest())
+        assertEquals("Thiago te deve € •,••", debt.headline(hideAmounts = true).resolveForTest())
+        assertEquals("3 ressarcimentos pendentes, 1 a confirmar", debt.itemsSummary().resolveForTest())
     }
 
     @Test
     fun `person with only amounts to confirm`() {
         val unknown = PersonDebt("Ana", BigDecimal.ZERO, listOf(debt.items.last()))
 
-        assertEquals("Ana: valor a confirmar", unknown.headline(hideAmounts = false))
-        assertEquals("1 ressarcimento pendente, 1 a confirmar", unknown.itemsSummary())
+        assertEquals("Ana: valor a confirmar", unknown.headline(hideAmounts = false).resolveForTest())
+        assertEquals("1 ressarcimento pendente, 1 a confirmar", unknown.itemsSummary().resolveForTest())
     }
 
     @Test
@@ -66,7 +67,14 @@ class DebtReminderMessageTest {
     fun `charge dialog refuses an amount above the original expense`() {
         val state = ChargeDialogState.from(debt).let { it.copy(amountTexts = it.amountTexts + (3L to "18,41")) }
 
-        assertEquals("No máximo € 18,40", state.errorOf(debt.items[2]))
+        assertEquals("No máximo € 18,40", state.errorOf(debt.items[2])?.resolveForTest())
         assertFalse(state.isValid)
+    }
+
+    @Test
+    fun `person without name is shown as Sem nome`() {
+        val noName = PersonDebt("", BigDecimal("1.00"), listOf(debt.items.first()))
+
+        assertEquals("Sem nome te deve € 1,00", noName.headline(hideAmounts = false).resolveForTest())
     }
 }
