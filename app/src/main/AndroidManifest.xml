@@ -22,7 +22,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Atalho "Novo gasto" ao tocar e segurar no ícone do app. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Widget "Novo gasto" da tela inicial. -->
+        <receiver
+            android:name=".widget.AddExpenseWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_add_expense_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/add_expense_widget_info" />
+        </receiver>
 
         <!-- Desabilita a inicialização automática do WorkManager: usamos
              Configuration.Provider em MeusGastosApp para injetar o HiltWorkerFactory. -->

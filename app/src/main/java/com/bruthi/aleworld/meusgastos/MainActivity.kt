@@ -50,7 +50,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Ao recriar a Activity (ex.: girar), o Intent já foi tratado.
-        if (savedInstanceState == null) handleRecurringReminder(intent)
+        if (savedInstanceState == null) handleLaunchIntent(intent)
         setContent {
             // O tema escolhido em Configurações é aplicado assim que muda.
             val themeMode by userPreferencesRepository.themeMode
@@ -89,10 +89,24 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    /** Toque na notificação com o app já aberto. */
+    /** Toque na notificação, no atalho ou no widget com o app já aberto. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
+    /**
+     * Atalho do ícone ou widget "Novo gasto" ([ACTION_ADD_EXPENSE]): abre a aba
+     * "Adicionar", de onde estiver. Notificação de lembrete: ver [handleRecurringReminder].
+     */
+    private fun handleLaunchIntent(intent: Intent?) {
+        if (intent != null && intent.action == ACTION_ADD_EXPENSE) {
+            // Tratado: girar o celular depois não abre "Adicionar" de novo.
+            intent.action = Intent.ACTION_MAIN
+            openAddRequests++
+            return
+        }
         handleRecurringReminder(intent)
     }
 
@@ -115,6 +129,14 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) appLock.lock()
+    }
+
+    companion object {
+        /**
+         * Abre o app direto em "Adicionar" (atalho do ícone e widget). O mesmo texto está em
+         * res/xml/shortcuts.xml.
+         */
+        const val ACTION_ADD_EXPENSE = "com.bruthi.aleworld.meusgastos.action.ADD_EXPENSE"
     }
 }
 

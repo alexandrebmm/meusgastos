@@ -38,6 +38,13 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Depois de salvar, o formulário é limpo, mas a Data e a Forma continuam (para lançar
   vários gastos seguidos), e o cursor volta para o Valor.
 
+**Atalhos para "Adicionar"**
+- Tocar e segurar no ícone do app mostra o atalho "Novo gasto", que abre direto em
+  "Adicionar" (o atalho também pode ser arrastado para a tela inicial).
+- Widget "Novo gasto" (1x1, verde, com "+"): na tela inicial, tocar e segurar num espaço
+  vazio → Widgets → MeusGastos. Tocar nele abre o app em "Adicionar", mesmo que estivesse
+  em outra aba.
+
 **Listar**
 - Menu com os meses que têm gastos no celular ou uma aba na planilha (escolher um mês
   que só está na planilha baixa a aba inteira) e a lista do mês escolhido, em duas linhas por gasto
