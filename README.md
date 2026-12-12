@@ -80,6 +80,7 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
     valor, a % do mês e a variação em relação ao mês anterior ("novo" se não houve gasto
     nela; Áreas que só tiveram gasto no mês anterior aparecem com "−100%"). A variação
     por Área precisa dos gastos do mês anterior no celular;
+  - "Orçamentos" (se alguma Área tiver limite): a barra de progresso de cada uma no mês;
   - "Por Forma": o mesmo gráfico, por Forma, sem a variação;
   - "Ver gastos de <mês>" abre a "Listar" com aquele mês. O botão de olho também vale aqui.
 - Abas de mês da planilha que não estão no celular: aparecem com o nome mais apagado e
@@ -123,6 +124,14 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   gastos lançados por eles vão. Ao salvar o primeiro, o app pede a permissão de
   notificações (Android 13+); sem ela, os automáticos são lançados mesmo assim, só sem
   aviso.
+- Orçamentos: abre a tela "Orçamentos", com todas as Áreas. Tocar numa Área abre um popup
+  para definir o limite mensal dela (vazio ou "Remover" tira o limite). As Áreas com limite
+  mostram uma barra de progresso do mês atual ("€ 344,00 de € 400,00", a %, e quanto falta
+  ou quanto passou): na cor do tema abaixo de 80%, laranja de 80% a 100% e vermelha acima.
+  Ao salvar um gasto numa Área que chegou a 80% do limite do mês (ou passou dele), o aviso
+  "Despesa salva. Alimentação: 86% do orçamento do mês (€ 344,00 de € 400,00)." aparece no
+  lugar do "Despesa salva!". Os limites ficam só no celular. O "Resumo do mês" também mostra
+  os orçamentos daquele mês.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ •,••`.
 - "Biometria": ligada, "Listar" e "Detalhes" mostram uma tela de bloqueio e pedem a
   biometria (digital ou rosto) ou o bloqueio de tela do celular (PIN, padrão ou senha).
@@ -165,15 +174,15 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | Módulo | Conteúdo |
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
-| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `ThemeMode`, `Credentials`) |
-| `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha e gastos recorrentes, DAOs e migrações |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `CategoryBudget`, `BudgetProgress`, `ThemeMode`, `Credentials`) |
+| `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações) |
-| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, ícones) |
+| `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
 | `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Telas "Detalhes" (total de cada mês) e "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) |
-| `:feature:settings` | Tela "Configurações" e popup de configuração inicial |
+| `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas" e "Orçamentos") e popup de configuração inicial |
 
 O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
 manualmente no editor do Apps Script. O `:feature:settings` também o empacota como asset,
@@ -208,6 +217,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes), `feature/add`, `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos), `feature/add`, `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês) e `feature/settings`
 (regras de senha e configuração inicial).

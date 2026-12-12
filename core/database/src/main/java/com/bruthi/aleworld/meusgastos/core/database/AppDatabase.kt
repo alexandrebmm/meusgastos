@@ -17,7 +17,8 @@ import androidx.room.TypeConverters
  * - 9: data dos gastos como texto "yyyy-MM-dd" em vez de epoch-day — ver [MIGRATION_8_9];
  * - 10: `createdAt` dos gastos como texto "yyyy-MM-dd HH:mm:ss.SSS" em vez de
  *   milissegundos — ver [MIGRATION_9_10];
- * - 11: gastos recorrentes, na tabela `recurring_expenses` — ver [MIGRATION_10_11].
+ * - 11: gastos recorrentes, na tabela `recurring_expenses` — ver [MIGRATION_10_11];
+ * - 12: orçamento mensal por Área, na tabela `budgets` — ver [MIGRATION_11_12].
  */
 @Database(
     entities = [
@@ -27,8 +28,9 @@ import androidx.room.TypeConverters
         PaymentMethodEntity::class,
         SheetMonthEntity::class,
         RecurringExpenseEntity::class,
+        BudgetEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = false,
 )
 @TypeConverters(LocalDateConverter::class, LocalDateTimeConverter::class)
@@ -39,4 +41,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun paymentMethodDao(): PaymentMethodDao
     abstract fun sheetMonthDao(): SheetMonthDao
     abstract fun recurringExpenseDao(): RecurringExpenseDao
+    abstract fun budgetDao(): BudgetDao
 }

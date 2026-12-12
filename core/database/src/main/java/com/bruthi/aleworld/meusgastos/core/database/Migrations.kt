@@ -402,3 +402,13 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         )
     }
 }
+
+/** Versão 11 → 12: tabela `budgets`, do orçamento mensal por Área (só no celular). */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `budgets` (" +
+                "`category` TEXT NOT NULL, `monthlyLimit` TEXT NOT NULL, PRIMARY KEY(`category`))",
+        )
+    }
+}

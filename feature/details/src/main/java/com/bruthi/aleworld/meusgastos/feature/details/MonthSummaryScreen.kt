@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
+import com.bruthi.aleworld.meusgastos.core.ui.component.BudgetProgressRow
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
 import com.bruthi.aleworld.meusgastos.core.ui.component.HideAmountsAction
 import com.bruthi.aleworld.meusgastos.core.ui.component.PaymentMethodTag
@@ -52,8 +53,8 @@ import java.time.YearMonth
 
 /**
  * Tela "Resumo do mês", aberta ao tocar num mês em "Detalhes": o total com a comparação
- * com o mês anterior, um gráfico de barras por Área (com a variação de cada uma) e outro
- * por Forma. "Ver gastos" abre a "Listar" com o mês ([onSeeExpenses]).
+ * com o mês anterior, os orçamentos das Áreas (se houver), um gráfico de barras por Área
+ * (com a variação de cada uma) e outro por Forma. "Ver gastos" abre a "Listar" com o mês ([onSeeExpenses]).
  */
 @Composable
 fun MonthSummaryScreen(
@@ -148,6 +149,13 @@ internal fun MonthSummaryContent(
                     .padding(16.dp),
             ) {
                 TotalCard(summary = summary, hideAmounts = uiState.hideAmounts)
+                if (uiState.budgets.isNotEmpty()) {
+                    ChartSection(title = "Orçamentos", note = "Limite mensal de cada Área") {
+                        uiState.budgets.forEach { progress ->
+                            BudgetProgressRow(progress = progress, hideAmounts = uiState.hideAmounts)
+                        }
+                    }
+                }
                 ChartSection(
                     title = "Por Área",
                     note = if (summary.hasPreviousDetails) {

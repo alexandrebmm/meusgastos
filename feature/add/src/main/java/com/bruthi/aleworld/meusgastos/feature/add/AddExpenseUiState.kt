@@ -129,5 +129,9 @@ private fun String.normalizedForSearch(): String =
 private val DIACRITICS = Regex("\\p{Mn}+")
 
 sealed interface AddExpenseEvent {
-    data object Saved : AddExpenseEvent
+    /**
+     * Gasto salvo. [budgetWarning]: aviso de que a Área chegou a 80% do orçamento do mês
+     * (ou passou dele); null sem aviso.
+     */
+    data class Saved(val budgetWarning: String? = null) : AddExpenseEvent
 }

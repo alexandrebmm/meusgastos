@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.bruthi.aleworld.meusgastos.feature.settings.BudgetsScreen
 import com.bruthi.aleworld.meusgastos.feature.settings.CategoriesScreen
 import com.bruthi.aleworld.meusgastos.feature.settings.PaymentMethodsScreen
 import com.bruthi.aleworld.meusgastos.feature.settings.SettingsScreen
@@ -19,6 +20,10 @@ data object CategoriesKey : NavKey
 @Serializable
 data object PaymentMethodsKey : NavKey
 
+/** Chave da tela "Orçamentos", que abre por cima das Configurações (mesma aba). */
+@Serializable
+data object BudgetsKey : NavKey
+
 /**
  * Registra a tela "Configurações" no `entryProvider` do NavDisplay. [onCategoriesClick],
  * [onPaymentMethodsClick] e [onRecurringExpensesClick] abrem as telas "Áreas", "Formas" e
@@ -28,12 +33,14 @@ fun EntryProviderScope<NavKey>.settingsEntry(
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
     onRecurringExpensesClick: () -> Unit,
+    onBudgetsClick: () -> Unit,
 ) {
     entry<SettingsKey> {
         SettingsScreen(
             onCategoriesClick = onCategoriesClick,
             onPaymentMethodsClick = onPaymentMethodsClick,
             onRecurringExpensesClick = onRecurringExpensesClick,
+            onBudgetsClick = onBudgetsClick,
         )
     }
 }
@@ -46,4 +53,9 @@ fun EntryProviderScope<NavKey>.categoriesEntry(onBack: () -> Unit) {
 /** Registra a tela "Formas". [onBack] volta para as Configurações. */
 fun EntryProviderScope<NavKey>.paymentMethodsEntry(onBack: () -> Unit) {
     entry<PaymentMethodsKey> { PaymentMethodsScreen(onBack = onBack) }
+}
+
+/** Registra a tela "Orçamentos". [onBack] volta para as Configurações. */
+fun EntryProviderScope<NavKey>.budgetsEntry(onBack: () -> Unit) {
+    entry<BudgetsKey> { BudgetsScreen(onBack = onBack) }
 }

@@ -1,7 +1,13 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
 import com.bruthi.aleworld.meusgastos.core.data.repository.ConfigListChangeResult
+import com.bruthi.aleworld.meusgastos.core.data.repository.AppsScriptUrl
+import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.model.BudgetProgress
+import com.bruthi.aleworld.meusgastos.core.model.CategoryBudget
+import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import com.bruthi.aleworld.meusgastos.core.data.repository.EditExpenseResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
@@ -13,6 +19,8 @@ import com.bruthi.aleworld.meusgastos.core.model.RecurringMode
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
@@ -27,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -123,6 +132,37 @@ class AddExpenseViewModelTest {
 
     private val prefillRequests = RecurringPrefillRequests()
 
+    /** Orçamento só de Alimentação: € 100, já com [spentBefore] gastos antes do novo. */
+    private class FakeBudgetRepository(private val spentBefore: BigDecimal) : BudgetRepository {
+        val added = mutableListOf<BigDecimal>()
+
+        override fun observeBudgets(): Flow<List<CategoryBudget>> = emptyFlow()
+
+        override suspend fun setBudget(categoryName: String, monthlyLimit: BigDecimal?) = Unit
+
+        override fun observeBudgetProgress(month: YearMonth): Flow<List<BudgetProgress>> = emptyFlow()
+
+        override suspend fun budgetProgress(categoryName: String, month: YearMonth): BudgetProgress? =
+            if (categoryName == DefaultCategories.FOOD.name) {
+                BudgetProgress(DefaultCategories.FOOD, BigDecimal("100"), spentBefore + added.fold(BigDecimal.ZERO, BigDecimal::add))
+            } else {
+                null
+            }
+    }
+
+    private class FakeUserPreferencesRepository : UserPreferencesRepository {
+        override val themeMode: Flow<ThemeMode> = flowOf(ThemeMode.SYSTEM)
+        override suspend fun setThemeMode(themeMode: ThemeMode) = Unit
+        override val hideAmounts: Flow<Boolean> = flowOf(false)
+        override suspend fun setHideAmounts(hide: Boolean) = Unit
+        override val requireBiometrics: Flow<Boolean> = flowOf(false)
+        override suspend fun setRequireBiometrics(require: Boolean) = Unit
+        override val appsScriptUrl: Flow<AppsScriptUrl> = emptyFlow()
+        override suspend fun setAppsScriptUrl(url: String?) = Unit
+    }
+
+    private val budgetRepository = FakeBudgetRepository(spentBefore = BigDecimal("70"))
+
     private val pingoDoce = PlaceSuggestion(
         place = "Pingo Doce",
         category = DefaultCategories.FOOD,
@@ -144,6 +184,8 @@ class AddExpenseViewModelTest {
             FakePlaceSuggestionRepository(listOf(pingoDoce)),
             FakeRecurringExpenseRepository(listOf(internet)),
             prefillRequests,
+            budgetRepository,
+            FakeUserPreferencesRepository(),
         )
     }
 
@@ -293,6 +335,33 @@ class AddExpenseViewModelTest {
         assertEquals("MEO", state.place)
         assertEquals("Internet", state.description)
         assertEquals(null, prefillRequests.pending.value)
+    }
+
+    @Test
+    fun `saving an expense that takes the area to 80 percent of the budget warns`() = runTest {
+        // € 70 já gastos + € 12,34 = 82% de € 100.
+        budgetRepository.added += BigDecimal("12.34")
+        fillValidForm()
+
+        viewModel.onSaveClicked()
+
+        val event = viewModel.events.first() as AddExpenseEvent.Saved
+        assertEquals(
+            "Despesa salva. Alimentação: 82% do orçamento do mês (€ 82,34 de € 100,00).",
+            event.budgetWarning,
+        )
+    }
+
+    @Test
+    fun `saving in an area below 80 percent or without budget does not warn`() = runTest {
+        viewModel.onAmountChanged("5,00")
+        viewModel.onCategoryChanged(DefaultCategories.LEISURE)
+        viewModel.onPlaceChanged("Cinema")
+        viewModel.onDescriptionChanged("Filme")
+
+        viewModel.onSaveClicked()
+
+        assertEquals(null, (viewModel.events.first() as AddExpenseEvent.Saved).budgetWarning)
     }
 
     private fun fillValidForm() {

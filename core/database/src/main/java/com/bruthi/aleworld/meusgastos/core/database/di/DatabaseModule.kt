@@ -5,10 +5,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.bruthi.aleworld.meusgastos.core.database.AppDatabase
+import com.bruthi.aleworld.meusgastos.core.database.BudgetDao
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_10_11
+import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_11_12
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_1_2
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_2_3
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_3_4
@@ -49,6 +51,7 @@ object DatabaseModule {
                 MIGRATION_8_9,
                 MIGRATION_9_10,
                 MIGRATION_10_11,
+                MIGRATION_11_12,
             )
             // Instalação nova: começa com as Áreas e Formas iniciais, até a primeira
             // sincronização.
@@ -81,4 +84,7 @@ object DatabaseModule {
     @Provides
     fun provideRecurringExpenseDao(database: AppDatabase): RecurringExpenseDao =
         database.recurringExpenseDao()
+
+    @Provides
+    fun provideBudgetDao(database: AppDatabase): BudgetDao = database.budgetDao()
 }

@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.core.data.di
 
+import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.DataStoreUserPreferencesRepository
@@ -9,6 +10,7 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepositor
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.RoomBudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomMonthlyTotalRepository
@@ -65,4 +67,7 @@ abstract class RepositoryModule {
     abstract fun bindRecurringExpenseRepository(
         impl: RoomRecurringExpenseRepository,
     ): RecurringExpenseRepository
+
+    @Binds
+    abstract fun bindBudgetRepository(impl: RoomBudgetRepository): BudgetRepository
 }

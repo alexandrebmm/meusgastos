@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.details.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.core.model.BudgetProgress
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.Expense
@@ -12,7 +13,7 @@ import java.math.BigDecimal
 import java.time.YearMonth
 
 /**
- * Resumos: com o mês anterior no celular (variação por Área), só com o total do mês
+ * Resumos: com o mês anterior no celular (variação por Área) e orçamentos, só com o total do mês
  * anterior da planilha, com valores ocultos, sem gastos e carregando.
  */
 class MonthSummaryUiStatePreviewParameterProvider : PreviewParameterProvider<MonthSummaryUiState> {
@@ -35,7 +36,14 @@ class MonthSummaryUiStatePreviewParameterProvider : PreviewParameterProvider<Mon
     )
 
     override val values: Sequence<MonthSummaryUiState> = sequenceOf(
-        MonthSummaryUiState(summary = buildMonthSummary(december, decemberExpenses, novemberExpenses)),
+        MonthSummaryUiState(
+            summary = buildMonthSummary(december, decemberExpenses, novemberExpenses),
+            budgets = listOf(
+                BudgetProgress(DefaultCategories.FOOD, BigDecimal("450"), BigDecimal("412.30")),
+                BudgetProgress(DefaultCategories.LEISURE, BigDecimal("150"), BigDecimal("86.90")),
+                BudgetProgress(DefaultCategories.GIFT, BigDecimal("100"), BigDecimal("120.00")),
+            ),
+        ),
         MonthSummaryUiState(
             summary = buildMonthSummary(december, decemberExpenses, null, BigDecimal("1180.50")),
         ),

@@ -36,9 +36,11 @@ import com.bruthi.aleworld.meusgastos.feature.details.navigation.monthSummaryEnt
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
+import com.bruthi.aleworld.meusgastos.feature.settings.navigation.BudgetsKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.CategoriesKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.PaymentMethodsKey
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.SettingsKey
+import com.bruthi.aleworld.meusgastos.feature.settings.navigation.budgetsEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.categoriesEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.paymentMethodsEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.navigation.settingsEntry
@@ -126,7 +128,9 @@ fun MeusGastosRoot(openAddRequests: Int = 0) {
                     onCategoriesClick = { backStack.add(CategoriesKey) },
                     onPaymentMethodsClick = { backStack.add(PaymentMethodsKey) },
                     onRecurringExpensesClick = { backStack.add(RecurringExpensesKey) },
+                    onBudgetsClick = { backStack.add(BudgetsKey) },
                 )
+                budgetsEntry(onBack = { backStack.removeLastOrNull() })
                 categoriesEntry(onBack = { backStack.removeLastOrNull() })
                 paymentMethodsEntry(onBack = { backStack.removeLastOrNull() })
                 recurringExpensesEntry(

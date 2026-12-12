@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -75,11 +76,17 @@ fun AddExpenseScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
             when (event) {
-                AddExpenseEvent.Saved -> {
+                is AddExpenseEvent.Saved -> {
                     // Pronto para o próximo gasto: o cursor volta para o Valor.
                     amountFocusRequester.requestFocus()
                     keyboardController?.show()
-                    snackbarHostState.showSnackbar("Despesa salva!")
+                    val warning = event.budgetWarning
+                    if (warning != null) {
+                        // Aviso de orçamento: fica mais tempo na tela.
+                        snackbarHostState.showSnackbar(warning, duration = SnackbarDuration.Long)
+                    } else {
+                        snackbarHostState.showSnackbar("Despesa salva!")
+                    }
                 }
             }
         }

@@ -2,9 +2,11 @@ package com.bruthi.aleworld.meusgastos.feature.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.model.BudgetProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
 import javax.inject.Inject
@@ -22,6 +24,8 @@ import kotlinx.coroutines.launch
 data class MonthSummaryUiState(
     val summary: MonthSummary? = null,
     val hideAmounts: Boolean = false,
+    /** Áreas com orçamento e quanto já gastaram no mês. */
+    val budgets: List<BudgetProgress> = emptyList(),
 )
 
 /**
@@ -36,6 +40,7 @@ class MonthSummaryViewModel @Inject constructor(
     expenseRepository: ExpenseRepository,
     monthlyTotalRepository: MonthlyTotalRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    budgetRepository: BudgetRepository,
 ) : ViewModel() {
 
     private val month = MutableStateFlow<YearMonth?>(null)
@@ -49,7 +54,8 @@ class MonthSummaryViewModel @Inject constructor(
                 expenseRepository.observeExpenses(previous),
                 monthlyTotalRepository.observeMonthlyTotals(),
                 userPreferencesRepository.hideAmounts,
-            ) { expenses, previousExpenses, monthlyTotals, hideAmounts ->
+                budgetRepository.observeBudgetProgress(selected),
+            ) { expenses, previousExpenses, monthlyTotals, hideAmounts, budgets ->
                 MonthSummaryUiState(
                     summary = buildMonthSummary(
                         month = selected,
@@ -58,6 +64,7 @@ class MonthSummaryViewModel @Inject constructor(
                         previousSheetTotal = monthlyTotals.firstOrNull { it.month == previous }?.total,
                     ),
                     hideAmounts = hideAmounts,
+                    budgets = budgets,
                 )
             }
         }

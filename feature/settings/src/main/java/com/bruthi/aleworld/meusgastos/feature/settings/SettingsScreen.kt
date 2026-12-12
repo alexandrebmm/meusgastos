@@ -40,15 +40,16 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePre
 
 /**
  * Tela "Configurações": tema do app, login, senha, URL do Apps Script, Áreas, Formas,
- * "Gastos recorrentes", "Exibir valores" e "Biometria". [onCategoriesClick],
- * [onPaymentMethodsClick] e [onRecurringExpensesClick] abrem as telas "Áreas", "Formas" e
- * "Gastos recorrentes".
+ * "Gastos recorrentes", "Orçamentos", "Exibir valores" e "Biometria". [onCategoriesClick],
+ * [onPaymentMethodsClick], [onRecurringExpensesClick] e [onBudgetsClick] abrem as telas
+ * "Áreas", "Formas", "Gastos recorrentes" e "Orçamentos".
  */
 @Composable
 fun SettingsScreen(
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
     onRecurringExpensesClick: () -> Unit,
+    onBudgetsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -93,6 +94,7 @@ fun SettingsScreen(
         onCategoriesClick = onCategoriesClick,
         onPaymentMethodsClick = onPaymentMethodsClick,
         onRecurringExpensesClick = onRecurringExpensesClick,
+        onBudgetsClick = onBudgetsClick,
         modifier = modifier,
     )
 }
@@ -127,6 +129,7 @@ internal fun SettingsContent(
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
     onRecurringExpensesClick: () -> Unit,
+    onBudgetsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -174,6 +177,11 @@ internal fun SettingsContent(
                 label = "Gastos recorrentes",
                 value = "Lançar ou lembrar todo mês",
                 onEditClick = onRecurringExpensesClick,
+            )
+            CredentialSetting(
+                label = "Orçamentos",
+                value = "Limite mensal por Área",
+                onEditClick = onBudgetsClick,
             )
             HorizontalDivider()
             ShowAmountsSetting(
@@ -392,6 +400,7 @@ private fun SettingsContentPreview(
             onCategoriesClick = {},
             onPaymentMethodsClick = {},
             onRecurringExpensesClick = {},
+            onBudgetsClick = {},
         )
     }
 }

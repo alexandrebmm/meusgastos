@@ -6,7 +6,9 @@ import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.PlaceSuggestion
+import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -38,6 +41,8 @@ class AddExpenseViewModel @Inject constructor(
     placeSuggestionRepository: PlaceSuggestionRepository,
     private val recurringExpenseRepository: RecurringExpenseRepository,
     private val prefillRequests: RecurringPrefillRequests,
+    private val budgetRepository: BudgetRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddExpenseUiState())
@@ -220,7 +225,11 @@ class AddExpenseViewModel @Inject constructor(
                     placeSuggestions = it.placeSuggestions,
                 ).withReimbursementVisibility()
             }
-            _events.send(AddExpenseEvent.Saved)
+            // Área com orçamento: avisa a partir de 80% do limite do mês.
+            val budgetWarning = budgetRepository
+                .budgetProgress(expense.category.name, YearMonth.from(expense.date))
+                ?.let { budgetWarningMessage(it, userPreferencesRepository.hideAmounts.first()) }
+            _events.send(AddExpenseEvent.Saved(budgetWarning = budgetWarning))
         }
     }
 
