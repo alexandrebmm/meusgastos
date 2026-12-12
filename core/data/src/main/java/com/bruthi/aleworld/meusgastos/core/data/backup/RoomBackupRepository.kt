@@ -4,8 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
+import com.bruthi.aleworld.meusgastos.core.data.domain.service.RecurringExpensesTrigger
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
-import com.bruthi.aleworld.meusgastos.core.data.recurring.RecurringExpenseScheduler
 import com.bruthi.aleworld.meusgastos.core.database.BackupDao
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -20,7 +20,7 @@ class RoomBackupRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: BackupDao,
     private val expenseRepository: ExpenseRepository,
-    private val recurringExpenseScheduler: RecurringExpenseScheduler,
+    private val recurringExpensesTrigger: RecurringExpensesTrigger,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : BackupRepository {
 
@@ -70,7 +70,7 @@ class RoomBackupRepository @Inject constructor(
         }
         // Envia o que não estava na planilha e atualiza o mês atual; confere os recorrentes.
         expenseRepository.requestSync()
-        recurringExpenseScheduler.runNow()
+        recurringExpensesTrigger.runNow()
     }
 
     private companion object {

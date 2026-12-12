@@ -204,12 +204,12 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | Módulo | Conteúdo |
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
-| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `CategoryBudget`, `BudgetProgress`, `PersonDebt`, `ThemeMode`, `Credentials`) |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `CategoryBudget`, `BudgetProgress`, `PersonDebt`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
-| `:core:data` | Camadas domain (interfaces dos repositórios, resultados e casos de uso compartilhados) e data (repositórios, mappers), `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações), backup em JSON |
+| `:core:data` | Camadas domain (interfaces dos repositórios, resultados e casos de uso compartilhados) e data (repositórios, mappers), `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), backup em JSON |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
-| `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário) |
+| `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário), sugestões de Local, gastos recorrentes (`RecurringExpensesWorker` diário e notificações) e detecção de gasto repetido |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Telas "Detalhes" (total de cada mês) e "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) |
 | `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas", "Orçamentos" e "Backup") e popup de configuração inicial |
@@ -236,6 +236,22 @@ pacotes dentro de cada módulo (a refatoração está sendo feita por etapas; ve
 - **presentation** — telas, ViewModels, estados de tela e navegação de cada feature. Os
   ViewModels falam só com casos de uso, nunca direto com os repositórios.
 
+Dentro de uma feature (ex.: `:feature:add`):
+
+```
+feature/add/
+  domain/     model/ (PlaceSuggestion, RecurringExpense), repository/ (interfaces), usecase/
+  data/       repository/ (implementações com Room), mapper/, recurring/ (worker e notificações)
+  di/         módulo do Hilt que liga as interfaces às implementações
+  presentation/
+              add/, edit/, recurring/ (telas, ViewModels, estados), component/ (campos
+              compartilhados), navigation/
+```
+
+Quando algo do `:core:data` precisa pedir uma ação de uma feature (ex.: a restauração do
+backup pede a conferência dos gastos recorrentes), a interface fica no `:core:data`
+(`domain.service`) e a feature a implementa no módulo do Hilt dela.
+
 O que é usado por mais de uma feature fica no `:core:data` (gastos, Áreas, Formas,
 credenciais, preferências, totais por mês e orçamentos). O que é de uma feature só fica
 no módulo dela.
@@ -243,7 +259,7 @@ no módulo dela.
 Etapas da refatoração:
 
 1. `:core:data` em `domain` / `data` e casos de uso compartilhados — **feita**.
-2. `:feature:add` (inclui sugestões de Local e gastos recorrentes).
+2. `:feature:add` (inclui sugestões de Local e gastos recorrentes) — **feita**.
 3. `:feature:list`.
 4. `:feature:details` (inclui ressarcimentos por pessoa).
 5. `:feature:settings` (inclui backup).
@@ -278,6 +294,6 @@ Etapas da refatoração:
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos, ressarcimentos por pessoa, arquivo de backup), `feature/add` (inclui gasto repetido), `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos, ressarcimentos por pessoa, arquivo de backup), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes), `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, mensagem de cobrança) e `feature/settings`
 (regras de senha, configuração inicial e textos do backup).

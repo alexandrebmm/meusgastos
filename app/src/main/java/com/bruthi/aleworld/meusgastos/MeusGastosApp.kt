@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
-import com.bruthi.aleworld.meusgastos.core.data.recurring.RecurringExpenseScheduler
+import com.bruthi.aleworld.meusgastos.feature.add.data.recurring.RecurringExpenseScheduler
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 

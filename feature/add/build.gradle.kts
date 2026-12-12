@@ -36,6 +36,8 @@ kotlin {
 dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:data"))
+    // Camada data das sugestões de Local e dos gastos recorrentes (DAOs do Room).
+    implementation(project(":core:database"))
 
     // Pedido da permissão de notificações (gastos recorrentes).
     implementation(libs.activity.compose)
@@ -48,6 +50,10 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.lifecycle.viewmodel.compose)
+    // Worker diário dos gastos recorrentes.
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.hilt.work)
+    ksp(libs.hilt.work.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

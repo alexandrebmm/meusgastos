@@ -8,8 +8,6 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRep
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.MonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PlaceSuggestionRepository
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.RecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.DataStoreUserPreferencesRepository
@@ -19,8 +17,6 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCategoryRepositor
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomMonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPlaceSuggestionRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.RoomRecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider
 import dagger.Binds
@@ -61,16 +57,6 @@ abstract class RepositoryModule {
     abstract fun bindMonthlyTotalRepository(
         impl: RoomMonthlyTotalRepository,
     ): MonthlyTotalRepository
-
-    @Binds
-    abstract fun bindPlaceSuggestionRepository(
-        impl: RoomPlaceSuggestionRepository,
-    ): PlaceSuggestionRepository
-
-    @Binds
-    abstract fun bindRecurringExpenseRepository(
-        impl: RoomRecurringExpenseRepository,
-    ): RecurringExpenseRepository
 
     @Binds
     abstract fun bindBudgetRepository(impl: RoomBudgetRepository): BudgetRepository
