@@ -68,6 +68,19 @@ abstract class ExpenseDao {
     )
     abstract fun observePlaceUsages(): Flow<List<PlaceUsageRow>>
 
+    /**
+     * Linhas sem valor (os ressarcimentos ainda não recebidos estão entre elas) e, se a
+     * linha estiver ligada a um gasto, o valor, a data e o Local dele. Quem é ressarcimento
+     * é decidido pelo Local, no Kotlin.
+     */
+    @Query(
+        "SELECT r.id AS id, r.place AS place, r.description AS description, r.date AS date, " +
+            "p.amount AS originalAmount, p.date AS originalDate, p.place AS originalPlace " +
+            "FROM expenses r LEFT JOIN expenses p ON r.reimbursementOfId = p.id " +
+            "WHERE r.amount IS NULL OR TRIM(r.amount) = ''",
+    )
+    abstract fun observeUnsettledRows(): Flow<List<PendingReimbursementRow>>
+
     @Query("SELECT * FROM expenses WHERE id = :id")
     abstract suspend fun getById(id: Long): ExpenseEntity?
 

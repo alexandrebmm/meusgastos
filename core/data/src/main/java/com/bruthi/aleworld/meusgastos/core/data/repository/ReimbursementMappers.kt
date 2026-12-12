@@ -1,0 +1,48 @@
+package com.bruthi.aleworld.meusgastos.core.data.repository
+
+import com.bruthi.aleworld.meusgastos.core.database.PendingReimbursementRow
+import com.bruthi.aleworld.meusgastos.core.model.PendingReimbursement
+import com.bruthi.aleworld.meusgastos.core.model.PersonDebt
+import com.bruthi.aleworld.meusgastos.core.model.REIMBURSEMENT_PLACE_PREFIX
+import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
+import java.math.BigDecimal
+
+/** Nome usado quando a linha é só "ressarcimento", sem a pessoa. */
+const val UNKNOWN_PERSON = "Sem nome"
+
+/**
+ * Agrupa as linhas de ressarcimento sem valor ([rows]) por pessoa (o nome depois de
+ * "ressarcimento" no Local, sem diferenciar maiúsculas). Cada item usa a data, o Local e o
+ * valor do gasto original; sem o original, a data da linha, a Descrição (que guarda o Local
+ * do gasto) e valor desconhecido. Linhas que não são de ressarcimento ficam de fora.
+ */
+fun pendingDebts(rows: List<PendingReimbursementRow>): List<PersonDebt> =
+    rows
+        .filter { isReimbursementPlace(it.place) }
+        .groupBy { personOf(it.place).lowercase() }
+        .values
+        .map { group ->
+            val items = group
+                .map { row ->
+                    PendingReimbursement(
+                        id = row.id,
+                        date = row.originalDate ?: row.date,
+                        place = row.originalPlace?.takeIf(String::isNotBlank) ?: row.description,
+                        amount = row.originalAmount?.toBigDecimalOrNull(),
+                    )
+                }
+                .sortedWith(compareBy<PendingReimbursement> { it.date }.thenBy { it.id })
+            PersonDebt(
+                person = personOf(group.first().place),
+                total = items.mapNotNull { it.amount }.fold(BigDecimal.ZERO, BigDecimal::add),
+                items = items,
+            )
+        }
+        .sortedWith(compareByDescending<PersonDebt> { it.total }.thenBy { it.person.lowercase() })
+
+/** "ressarcimento Thiago" → "Thiago". */
+fun personOf(place: String): String =
+    place.trim()
+        .drop(REIMBURSEMENT_PLACE_PREFIX.length)
+        .trim()
+        .ifEmpty { UNKNOWN_PERSON }

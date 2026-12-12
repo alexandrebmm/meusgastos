@@ -69,6 +69,14 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   (oculta) das abas dos meses.
 
 **Detalhes**
+- "A receber" (no topo, se houver ressarcimentos pendentes): uma linha por pessoa, por
+  exemplo "Thiago te deve € 45,30 · 2 ressarcimentos pendentes". O valor é a soma dos gastos
+  originais dos ressarcimentos ainda sem valor ("ressarcimento <nome>"), de todos os meses
+  que estão no celular; um ressarcimento cujo gasto original não está no celular conta como
+  "sem valor". Tocar na pessoa mostra cada ressarcimento (data, Local e valor). "Cobrar"
+  abre o WhatsApp com a mensagem pronta (a lista e o total) para escolher o contato; sem
+  WhatsApp, abre o "Compartilhar" do Android. Quando o ressarcimento é marcado como
+  recebido na "Listar", ele sai da conta.
 - Resumo mês a mês: uma linha por mês ("Janeiro/2026" e o total do mês), do mais recente
   para o mais antigo.
 - Meses com gastos no celular: o total segue as mesmas regras do rodapé da "Listar" (o
@@ -174,7 +182,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | Módulo | Conteúdo |
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
-| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `CategoryBudget`, `BudgetProgress`, `ThemeMode`, `Credentials`) |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `CategoryBudget`, `BudgetProgress`, `PersonDebt`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
 | `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações) |
@@ -217,6 +225,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos), `feature/add`, `feature/list` (filtro,
-totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês) e `feature/settings`
+Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos, ressarcimentos por pessoa), `feature/add`, `feature/list` (filtro,
+totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, mensagem de cobrança) e `feature/settings`
 (regras de senha e configuração inicial).

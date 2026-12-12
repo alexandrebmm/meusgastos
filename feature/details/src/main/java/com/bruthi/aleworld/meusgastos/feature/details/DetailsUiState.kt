@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.details
 
 import com.bruthi.aleworld.meusgastos.core.model.MonthlyTotal
+import com.bruthi.aleworld.meusgastos.core.model.PersonDebt
 import java.time.YearMonth
 
 /** Estado da tela "Detalhes". */
@@ -16,6 +17,8 @@ data class DetailsUiState(
     val syncingMonths: Set<YearMonth> = emptySet(),
     /** Erro a exibir (snackbar); null sem erro. */
     val message: String? = null,
+    /** Quem deve ressarcimentos pendentes (cartão "A receber"); vazio sem pendências. */
+    val pendingDebts: List<PersonDebt> = emptyList(),
     /** true até o Room responder, para não piscar o aviso de "nenhum gasto". */
     val isLoading: Boolean = true,
 )

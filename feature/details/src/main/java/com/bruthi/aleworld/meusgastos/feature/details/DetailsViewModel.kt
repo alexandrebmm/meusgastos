@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.ReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.SheetReadResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Resumo mês a mês. Os meses com gastos no celular vêm do Room (offline-first); as abas
+ * Resumo mês a mês e, no topo, quem deve ressarcimentos ("A receber"). Os meses com gastos no celular vêm do Room (offline-first); as abas
  * da planilha que não estão no celular aparecem com o botão "Sincronizar", que traz só o
  * total delas (célula B1).
  *
@@ -31,6 +32,7 @@ class DetailsViewModel @Inject constructor(
     expenseRepository: ExpenseRepository,
     private val monthlyTotalRepository: MonthlyTotalRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    reimbursementRepository: ReimbursementRepository,
 ) : ViewModel() {
 
     private val syncingMonths = MutableStateFlow<Set<YearMonth>>(emptySet())
@@ -42,12 +44,14 @@ class DetailsViewModel @Inject constructor(
         userPreferencesRepository.hideAmounts,
         syncingMonths,
         message,
-    ) { monthlyTotals, hideAmounts, syncing, currentMessage ->
+        reimbursementRepository.observePendingDebts(),
+    ) { monthlyTotals, hideAmounts, syncing, currentMessage, pendingDebts ->
         DetailsUiState(
             monthlyTotals = monthlyTotals,
             hideAmounts = hideAmounts,
             syncingMonths = syncing,
             message = currentMessage,
+            pendingDebts = pendingDebts,
             isLoading = false,
         )
     }.stateIn(
