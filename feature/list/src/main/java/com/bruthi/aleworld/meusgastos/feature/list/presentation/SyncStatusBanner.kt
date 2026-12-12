@@ -30,11 +30,12 @@ import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.text.asString
 import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.RejectedOperationsBannerPreviewParameterProvider
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.dataprovider.SyncStatusBannerPreviewParameterProvider
 
 /**
- * Aviso acima da lista quando há gastos esperando envio à planilha ou a última
- * sincronização falhou: quantos são, o que está acontecendo (enviando, esperando internet
+ * Aviso acima da lista quando há alterações (gastos, ressarcimentos, Formas) esperando
+ * envio à planilha ou a última sincronização falhou: quantos são, o que está acontecendo (enviando, esperando internet
  * ou o motivo da falha) e "Tentar agora". Com falha, fica na cor de erro.
  */
 @Composable
@@ -77,7 +78,56 @@ internal fun SyncStatusBanner(
     }
 }
 
-/** "1 gasto aguardando envio", "3 gastos aguardando envio" ou, sem pendentes, a falha. */
+/**
+ * Aviso, na cor de erro, de alterações que a planilha recusou (ex.: ressarcimento cuja
+ * linha não existe mais, Forma com gastos lá): quantas são, o motivo da mais recente,
+ * "Tentar agora" (voltam para a fila) e "Descartar".
+ */
+@Composable
+internal fun RejectedOperationsBanner(
+    status: SyncStatus,
+    onRetryClick: () -> Unit,
+    onDiscardClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.Warning, contentDescription = null)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.sync_rejected_count,
+                            status.failedOperationCount,
+                            status.failedOperationCount,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = (status.failedOperationError ?: AppError.Unexpected).toUiText().asString(),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TextButton(onClick = onDiscardClick) { Text(stringResource(R.string.sync_discard)) }
+                TextButton(onClick = onRetryClick) { Text(stringResource(R.string.sync_retry_now)) }
+            }
+        }
+    }
+}
+
+/** "1 alteração aguardando envio", "3 alterações aguardando envio" ou, sem pendentes, a falha. */
 @Composable
 private fun SyncStatus.title(): String = when (pendingCount) {
     0 -> stringResource(R.string.sync_failed_title)
@@ -102,6 +152,16 @@ private fun SyncStatusBannerPreview(
 ) {
     MeusGastosTheme(dynamicColor = false) {
         SyncStatusBanner(status = status, onRetryClick = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RejectedOperationsBannerPreview(
+    @PreviewParameter(RejectedOperationsBannerPreviewParameterProvider::class) status: SyncStatus,
+) {
+    MeusGastosTheme(dynamicColor = false) {
+        RejectedOperationsBanner(status = status, onRetryClick = {}, onDiscardClick = {})
     }
 }
 

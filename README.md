@@ -69,13 +69,18 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   algum pendente, ou se a última sincronização falhou, um aviso acima da lista mostra
   quantos são, o que está acontecendo (enviando, esperando a internet ou o motivo da falha,
   ex.: senha errada, URL não configurada) e o botão "Tentar agora".
+- Se a planilha recusar uma alteração da fila (ex.: a linha do ressarcimento não existe
+  mais, ou uma Forma removida ainda tem gastos lá), aparece uma notificação e, acima da
+  lista, um aviso em vermelho com o motivo, "Tentar agora" (volta para a fila) e
+  "Descartar" (a próxima leitura da planilha volta a mandar).
 - Filtro por Forma e/ou Área (várias opções) e "Ver ressarcimentos pendentes" (só os
   ressarcimentos ainda sem Valor ou sem Forma, cada um com o gasto logo acima).
 - Rodapé com o total do mês e, com filtro, a soma filtrada e o percentual do total.
 - Tocar num gasto abre os detalhes. Num ressarcimento sem valor, dá para informar Valor e
   Forma e marcá-lo como **Ressarcido**: o valor sugerido é metade do gasto original, a
   Forma só pode ser uma das marcadas como "Aceita ressarcimento", e a data passa a ser a de hoje (no
-  celular e na planilha). O valor do ressarcimento é **sempre gravado negativo** (é dinheiro
+  celular e na planilha). Funciona sem internet: grava no celular na hora e, se a linha já
+  estava na planilha, a mudança entra na fila de envio. O valor do ressarcimento é **sempre gravado negativo** (é dinheiro
   que volta): digitado 3,00, vai para a planilha e para o celular como -3,00, e desconta do
   total do mês e da Área. Editar um ressarcimento mantém o sinal negativo.
 - Nos detalhes de um gasto com valor, **Editar** abre a tela "Editar despesa" (o mesmo
@@ -149,7 +154,10 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Formas: abre a tela "Formas", igual à "Áreas" (lista, arrastar para remover com
   confirmação, botão "Nova Forma"), nas colunas F, G e H. "Nova Forma" tem duas opções a
   mais: "Aceita ressarcimento" (coluna I) e "Esconde ressarcimento" (coluna J). Uma Forma
-  usada em algum gasto não pode ser removida.
+  usada em algum gasto não pode ser removida. Ao contrário das Áreas, adicionar e remover
+  Formas funciona sem internet: vale na hora no celular e vai para a planilha pela fila
+  de envio (se lá ainda houver gastos com a Forma removida, a planilha recusa e o app
+  avisa).
 - Gastos recorrentes: abre a tela "Gastos recorrentes" (renda, internet, ginásio...), com
   o dia do mês, o Local, a Descrição, a Área, a Forma, o valor e o que o app faz no dia.
   O "+" cadastra um; tocar num item edita (o ícone de lixeira exclui, com confirmação).
@@ -193,15 +201,23 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 
 ## Como funciona a sincronização
 
+Tudo o que mexe em gastos é **offline-first**: grava no Room na hora e quem fala com a
+planilha é sempre o `SheetsSyncWorker` (um `CoroutineWorker` do WorkManager), que só roda
+com internet e tenta de novo sozinho se a rede cair.
+
 1. Gastos novos ficam marcados como pendentes no Room.
-2. O `SheetsSyncWorker` (WorkManager) envia os pendentes num único POST; o script grava
-   cada um no fim da aba do mês (`dezembro/2026`), criando a aba a partir do modelo se
-   preciso.
+2. O `SheetsSyncWorker` envia os pendentes num único POST; o script grava cada um no fim
+   da aba do mês (`dezembro/2026`), criando a aba a partir do modelo se preciso.
    Em seguida, envia as edições pendentes (gastos já na planilha editados no celular),
    achando cada linha pelo ID da coluna H.
-3. Depois, lê as Áreas (colunas C a E) e as Formas (colunas F a J) da aba "Configurações"
+3. Depois, envia a fila de operações (tabela `pending_operations`), na ordem em que foram
+   feitas: os ressarcimentos marcados como "Ressarcido" e as Formas adicionadas ou
+   removidas (a lista inteira do celular vai para as colunas F a J). O que a planilha
+   recusar de vez fica marcado como recusado, com o motivo, e o app avisa (notificação e
+   aviso na "Listar").
+4. Depois, lê as Áreas (colunas C a E) e as Formas (colunas F a J) da aba "Configurações"
    e substitui as tabelas de Áreas e de Formas do Room.
-4. Por fim, lê a aba do mês e substitui, no Room, os gastos já sincronizados daquele mês.
+5. Por fim, lê a aba do mês e substitui, no Room, os gastos já sincronizados daquele mês.
    Os pendentes nunca são apagados.
 
 A sincronização roda ao abrir o app, depois de salvar um gasto, ao abrir/trocar o mês na

@@ -179,11 +179,10 @@
     <string name="action_edit">Editar</string>
     <string name="expense_detail_clear_amount">Apagar o valor</string>
     <string name="expense_detail_use_suggested_amount">Usar o valor sugerido</string>
-    <string name="expense_detail_not_found_in_sheet">Essa linha não foi encontrada na aba do mês da planilha. Ela pode ter sido alterada ou apagada; sincronize e tente de novo.</string>
     <string name="expense_row_pending_sync">Aguardando envio à planilha</string>
     <plurals name="sync_pending_count">
-        <item quantity="one">%1$d gasto aguardando envio</item>
-        <item quantity="other">%1$d gastos aguardando envio</item>
+        <item quantity="one">%1$d alteração aguardando envio</item>
+        <item quantity="other">%1$d alterações aguardando envio</item>
     </plurals>
 
     <!-- Detalhes: a receber e cobrança -->
@@ -341,7 +340,7 @@
     <string name="categories_add">Nova Área</string>
     <string name="payment_methods_add">Nova Forma</string>
     <string name="categories_description">As Áreas ficam na aba Configurações da planilha; adicionar e remover precisam de internet. Arraste uma Área para a esquerda para removê-la. Áreas usadas em gastos não podem ser removidas.</string>
-    <string name="payment_methods_description">As Formas ficam na aba Configurações da planilha; adicionar e remover precisam de internet. Arraste uma Forma para a esquerda para removê-la. Formas usadas em gastos não podem ser removidas.</string>
+    <string name="payment_methods_description">As Formas ficam na aba Configurações da planilha. Adicionar e remover valem na hora no celular e vão para a planilha quando houver internet. Arraste uma Forma para a esquerda para removê-la. Formas usadas em gastos não podem ser removidas.</string>
     <string name="categories_remove_title">Remover a Área %1$s?</string>
     <string name="payment_methods_remove_title">Remover a Forma %1$s?</string>
     <string name="categories_remove_message">A Área será removida da planilha (aba Configurações) e do celular. Se houver gastos com ela, a remoção não é feita.</string>
@@ -461,4 +460,20 @@
     <string name="budgets_dialog_title">Orçamento mensal</string>
     <string name="budgets_limit_per_month">Limite por mês</string>
     <string name="budgets_empty_means_no_limit">Vazio = sem limite</string>
+
+    <!-- Erros ao falar com a planilha e nas listas -->
+    <string name="error_reimbursement_row_not_found">Essa linha não foi encontrada na aba do mês da planilha. Ela pode ter sido alterada ou apagada; sincronize e tente de novo.</string>
+    <string name="error_payment_methods_in_use">A planilha não deixou remover: há gastos lá com %1$s.</string>
+
+    <!-- Notificações de sincronização -->
+    <string name="notification_sync_rejected_title">Não foi possível enviar à planilha</string>
+    <string name="notification_channel_sync">Sincronização com a planilha</string>
+    <string name="notification_channel_sync_description">Avisos de alterações que a planilha recusou</string>
+
+    <!-- Listar -->
+    <plurals name="sync_rejected_count">
+        <item quantity="one">%1$d alteração recusada pela planilha</item>
+        <item quantity="other">%1$d alterações recusadas pela planilha</item>
+    </plurals>
+    <string name="sync_discard">Descartar</string>
 </resources>

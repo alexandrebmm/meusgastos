@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
@@ -80,6 +81,8 @@ fun ListScreen(
         uiState = uiState,
         onMonthSelected = viewModel::onMonthSelected,
         onSyncClick = viewModel::onSyncClick,
+        onRetryRejectedClick = viewModel::onRetryRejectedClick,
+        onDiscardRejectedClick = viewModel::onDiscardRejectedClick,
         onHideAmountsToggle = viewModel::onHideAmountsToggle,
         onFilterClick = viewModel::onFilterClick,
         onFilterPaymentMethodToggle = viewModel::onFilterPaymentMethodToggle,
@@ -130,6 +133,8 @@ internal fun ListContent(
     onSettleReimbursement: () -> Unit,
     modifier: Modifier = Modifier,
     onEditExpense: (Long) -> Unit = {},
+    onRetryRejectedClick: () -> Unit = {},
+    onDiscardRejectedClick: () -> Unit = {},
 ) {
     var monthMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
@@ -168,9 +173,18 @@ internal fun ListContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
-            if (uiState.syncStatus.needsAttention) {
+            val syncStatus = uiState.syncStatus
+            if (syncStatus.failedOperationCount > 0) {
+                RejectedOperationsBanner(
+                    status = syncStatus,
+                    onRetryClick = onRetryRejectedClick,
+                    onDiscardClick = onDiscardRejectedClick,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            if (syncStatus.pendingCount > 0 || syncStatus.state == SyncState.FAILED) {
                 SyncStatusBanner(
-                    status = uiState.syncStatus,
+                    status = syncStatus,
                     onRetryClick = onSyncClick,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )

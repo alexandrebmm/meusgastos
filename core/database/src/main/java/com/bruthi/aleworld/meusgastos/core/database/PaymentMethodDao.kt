@@ -30,6 +30,14 @@ abstract class PaymentMethodDao {
     @Query("DELETE FROM payment_methods")
     abstract suspend fun deleteAll()
 
+    /** Adiciona uma Forma no celular (o envio à planilha fica na fila). */
+    @Insert
+    abstract suspend fun insert(paymentMethod: PaymentMethodEntity)
+
+    /** Remove a Forma [name] do celular (sem diferenciar maiúsculas). */
+    @Query("DELETE FROM payment_methods WHERE name = :name COLLATE NOCASE")
+    abstract suspend fun delete(name: String)
+
     @Insert
     abstract suspend fun insertAll(paymentMethods: List<PaymentMethodEntity>)
 }

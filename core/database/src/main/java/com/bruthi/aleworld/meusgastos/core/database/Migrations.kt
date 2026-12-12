@@ -423,3 +423,32 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
         db.execSQL("ALTER TABLE `expenses` ADD COLUMN `expectedReimbursement` TEXT")
     }
 }
+
+/**
+ * Versão 13 → 14: tabela `pending_operations`, a fila de operações feitas no celular que
+ * ainda vão para a planilha (ressarcimentos e Formas). Começa vazia.
+ */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `pending_operations` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `type` TEXT NOT NULL,
+                `createdAt` TEXT NOT NULL,
+                `sheetMonth` TEXT,
+                `originalDate` TEXT,
+                `category` TEXT,
+                `place` TEXT,
+                `description` TEXT,
+                `amount` TEXT,
+                `paymentMethod` TEXT,
+                `newDate` TEXT,
+                `name` TEXT,
+                `failed` INTEGER NOT NULL,
+                `errorCode` TEXT
+            )
+            """.trimIndent(),
+        )
+    }
+}

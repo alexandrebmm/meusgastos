@@ -1,6 +1,5 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
-import android.util.Log
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -14,30 +13,23 @@ import com.bruthi.aleworld.meusgastos.core.data.mapper.byLowercaseName
 import com.bruthi.aleworld.meusgastos.core.data.mapper.paymentMethodsByLowercaseName
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toEntity
-import com.bruthi.aleworld.meusgastos.core.data.mapper.toSheetDate
 import com.bruthi.aleworld.meusgastos.core.data.sync.SheetsSyncWorker
 import com.bruthi.aleworld.meusgastos.core.data.sync.appErrorFromCode
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
-import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
+import com.bruthi.aleworld.meusgastos.core.database.PendingOperationDao
+import com.bruthi.aleworld.meusgastos.core.database.PendingOperationEntity
 import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
-import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
-import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
-import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_NOT_FOUND
-import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
-import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementRequest
-import java.io.IOException
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -49,11 +41,9 @@ import kotlinx.coroutines.withContext
 class ExpenseRepositoryImpl @Inject constructor(
     private val dao: ExpenseDao,
     private val workManager: WorkManager,
-    private val credentialsStore: CredentialsStore,
     private val categoryDao: CategoryDao,
     private val paymentMethodDao: PaymentMethodDao,
-    private val appsScriptApiService: AppsScriptApiService,
-    private val appsScriptConfig: AppsScriptConfig,
+    private val pendingOperationDao: PendingOperationDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ExpenseRepository {
 
@@ -93,68 +83,28 @@ class ExpenseRepositoryImpl @Inject constructor(
         // 3,00 vira -3,00.
         val amountText = amount.abs().negate().setScale(2, RoundingMode.HALF_UP).toPlainString()
         val today = LocalDate.now()
+        // Aba em que a linha está: a do gasto original (o ressarcimento fica logo abaixo dele).
+        val sheetDate = entity.reimbursementOfId?.let { dao.getById(it)?.date } ?: entity.date
 
         if (entity.synced) {
-            val sheetResult = settleInSheet(entity, amountText, paymentMethod, today)
-            if (sheetResult != SettleReimbursementResult.Success) return@withContext sheetResult
-        }
-
-        dao.settle(expenseId, today, amountText, paymentMethod.name)
-        SettleReimbursementResult.Success
-    }
-
-    /** Preenche Data ([newDate]), Preço e Forma da linha na planilha. */
-    private suspend fun settleInSheet(
-        entity: ExpenseEntity,
-        amountText: String,
-        paymentMethod: PaymentMethod,
-        newDate: LocalDate,
-    ): SettleReimbursementResult {
-        if (!appsScriptConfig.isConfigured) {
-            return SettleReimbursementResult.Failure(
-                AppError.MissingAppsScriptUrl,
-            )
-        }
-        val password = credentialsStore.get().password
-        if (password.isEmpty()) {
-            return SettleReimbursementResult.Failure(AppError.MissingPassword)
-        }
-
-        val date = entity.date
-        val response = try {
-            appsScriptApiService.settleReimbursement(
-                SettleReimbursementRequest(
-                    token = password,
-                    month = date.format(SheetsSyncWorker.SHEET_NAME_FORMATTER),
-                    date = date.toString(),
+            // A linha é achada na planilha pelos dados de antes (data, Área, Local e Descrição).
+            pendingOperationDao.insert(
+                PendingOperationEntity(
+                    type = PendingOperationEntity.TYPE_SETTLE_REIMBURSEMENT,
+                    sheetMonth = sheetDate.format(SheetsSyncWorker.SHEET_NAME_FORMATTER),
+                    originalDate = entity.date.toString(),
                     category = entity.category,
                     place = entity.place,
                     description = entity.description,
-                    amount = amountText.replace('.', ','),
+                    amount = amountText,
                     paymentMethod = paymentMethod.label,
-                    newDate = newDate.toSheetDate(),
+                    newDate = today.toString(),
                 ),
             )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            Log.e(TAG, "Falha de rede ao atualizar o ressarcimento", e)
-            return SettleReimbursementResult.Failure(e.toAppsScriptError())
-        } catch (e: Exception) {
-            Log.e(TAG, "Erro ao atualizar o ressarcimento", e)
-            return SettleReimbursementResult.Failure(e.toAppsScriptError())
         }
-
-        return when {
-            response.ok -> SettleReimbursementResult.Success
-            response.code == ERROR_CODE_NOT_FOUND -> SettleReimbursementResult.NotFoundInSheet
-            response.code == ERROR_CODE_UNAUTHORIZED -> SettleReimbursementResult.Failure(
-                AppError.WrongPassword,
-            )
-            else -> SettleReimbursementResult.Failure(
-                AppError.SheetRejected(response.error),
-            )
-        }
+        dao.settle(expenseId, today, amountText, paymentMethod.name)
+        requestSync(YearMonth.from(sheetDate))
+        SettleReimbursementResult.Success
     }
 
     override suspend fun getExpense(id: Long): Expense? = withContext(ioDispatcher) {
@@ -208,8 +158,10 @@ class ExpenseRepositoryImpl @Inject constructor(
 
     override val syncStatus: Flow<SyncStatus> = combine(
         dao.observePendingCount(),
+        pendingOperationDao.observePendingCount(),
+        pendingOperationDao.observeFailed(),
         workManager.getWorkInfosForUniqueWorkFlow(SheetsSyncWorker.WORK_NAME),
-    ) { pendingCount, infos ->
+    ) { pendingExpenses, pendingOperations, failedOperations, infos ->
         val state = when {
             infos.any { it.state == WorkInfo.State.RUNNING } -> SyncState.RUNNING
             infos.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED } ->
@@ -218,8 +170,10 @@ class ExpenseRepositoryImpl @Inject constructor(
             else -> SyncState.IDLE
         }
         SyncStatus(
-            pendingCount = pendingCount,
+            pendingCount = pendingExpenses + pendingOperations,
             state = state,
+            failedOperationCount = failedOperations.size,
+            failedOperationError = failedOperations.firstOrNull()?.let { appErrorFromCode(it.errorCode) },
             error = if (state == SyncState.FAILED) {
                 appErrorFromCode(infos.lastOrNull()?.outputData?.getString(SheetsSyncWorker.KEY_ERROR))
             } else {
@@ -244,15 +198,20 @@ class ExpenseRepositoryImpl @Inject constructor(
     override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> =
         dao.observeMonthsWithExpenses().map { months -> months.map(YearMonth::parse) }
 
+    override suspend fun retryFailedOperations() {
+        withContext(ioDispatcher) { pendingOperationDao.retryFailed() }
+        requestSync()
+    }
+
+    override suspend fun discardFailedOperations() {
+        withContext(ioDispatcher) { pendingOperationDao.deleteFailed() }
+    }
+
     override fun requestSync(month: YearMonth) {
         workManager.enqueueUniqueWork(
             SheetsSyncWorker.WORK_NAME,
             ExistingWorkPolicy.APPEND_OR_REPLACE,
             SheetsSyncWorker.oneTimeRequest(month),
         )
-    }
-
-    private companion object {
-        const val TAG = "ExpenseRepository"
     }
 }

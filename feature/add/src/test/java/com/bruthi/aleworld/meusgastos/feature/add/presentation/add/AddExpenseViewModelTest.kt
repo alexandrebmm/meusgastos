@@ -67,6 +67,8 @@ class AddExpenseViewModelTest {
         }
 
         override fun requestSync(month: YearMonth) = Unit
+        override suspend fun retryFailedOperations() = Unit
+        override suspend fun discardFailedOperations() = Unit
 
         override fun observeExpenses(month: YearMonth): Flow<List<Expense>> =
             flowOf(added.filter { YearMonth.from(it.date) == month })

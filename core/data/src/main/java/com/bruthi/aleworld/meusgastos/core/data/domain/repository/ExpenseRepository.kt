@@ -20,9 +20,10 @@ interface ExpenseRepository {
     /**
      * Marca uma linha de ressarcimento como ressarcida, preenchendo [amount] e
      * [paymentMethod] e trocando a data para hoje. A linha continua no mesmo lugar (logo
-     * abaixo do gasto original, na aba do mês dele), mesmo que hoje seja de outro mês. Se a linha já foi enviada, atualiza primeiro a planilha e só depois
-     * o celular (precisa de internet); se ainda está pendente, só o celular (ela vai para
-     * a planilha já preenchida na próxima sincronização).
+     * abaixo do gasto original, na aba do mês dele), mesmo que hoje seja de outro mês.
+     * Offline-first: grava no celular na hora. Se a linha já foi enviada, a mudança entra
+     * na fila de envio e vai para a planilha pelo `SheetsSyncWorker` (sem internet, espera
+     * ela voltar); se ainda está pendente, ela vai para a planilha já preenchida.
      */
     suspend fun settleReimbursement(
         expenseId: Long,
@@ -53,10 +54,20 @@ interface ExpenseRepository {
     val isSyncing: Flow<Boolean>
 
     /**
-     * Gastos ainda não enviados e situação da sincronização (rodando, esperando internet ou
-     * com falha, e o motivo), para o aviso da tela "Listar".
+     * Gastos e operações ainda não enviados, as recusadas pela planilha e a situação da
+     * sincronização (rodando, esperando internet ou com falha, e o motivo), para o aviso da
+     * tela "Listar".
      */
     val syncStatus: Flow<SyncStatus>
+
+    /** "Tentar agora" nas operações recusadas: voltam para a fila, e a sincronização é agendada. */
+    suspend fun retryFailedOperations()
+
+    /**
+     * "Descartar" as operações recusadas: saem da fila (o celular volta a seguir a planilha
+     * na próxima leitura).
+     */
+    suspend fun discardFailedOperations()
 
     /** Meses com pelo menos um gasto no celular, do mais recente para o mais antigo. */
     fun observeMonthsWithExpenses(): Flow<List<YearMonth>>

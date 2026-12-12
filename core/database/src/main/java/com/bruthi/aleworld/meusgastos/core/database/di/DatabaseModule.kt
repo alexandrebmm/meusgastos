@@ -13,6 +13,7 @@ import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_10_11
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_11_12
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_12_13
+import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_13_14
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_1_2
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_2_3
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_3_4
@@ -23,6 +24,7 @@ import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_7_8
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_8_9
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_9_10
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
+import com.bruthi.aleworld.meusgastos.core.database.PendingOperationDao
 import com.bruthi.aleworld.meusgastos.core.database.RecurringExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.SheetMonthDao
 import com.bruthi.aleworld.meusgastos.core.database.insertDefaultCategories
@@ -55,6 +57,7 @@ object DatabaseModule {
                 MIGRATION_10_11,
                 MIGRATION_11_12,
                 MIGRATION_12_13,
+                MIGRATION_13_14,
             )
             // Instalação nova: começa com as Áreas e Formas iniciais, até a primeira
             // sincronização.
@@ -93,4 +96,8 @@ object DatabaseModule {
 
     @Provides
     fun provideBackupDao(database: AppDatabase): BackupDao = database.backupDao()
+
+    @Provides
+    fun providePendingOperationDao(database: AppDatabase): PendingOperationDao =
+        database.pendingOperationDao()
 }

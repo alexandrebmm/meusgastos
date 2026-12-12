@@ -19,7 +19,8 @@ import androidx.room.TypeConverters
  *   milissegundos — ver [MIGRATION_9_10];
  * - 11: gastos recorrentes, na tabela `recurring_expenses` — ver [MIGRATION_10_11];
  * - 12: orçamento mensal por Área, na tabela `budgets` — ver [MIGRATION_11_12];
- * - 13: valor a devolver nos ressarcimentos (`expectedReimbursement`) — ver [MIGRATION_12_13].
+ * - 13: valor a devolver nos ressarcimentos (`expectedReimbursement`) — ver [MIGRATION_12_13];
+ * - 14: fila de operações a enviar à planilha (`pending_operations`) — ver [MIGRATION_13_14].
  */
 @Database(
     entities = [
@@ -30,8 +31,9 @@ import androidx.room.TypeConverters
         SheetMonthEntity::class,
         RecurringExpenseEntity::class,
         BudgetEntity::class,
+        PendingOperationEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false,
 )
 @TypeConverters(LocalDateConverter::class, LocalDateTimeConverter::class)
@@ -44,4 +46,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recurringExpenseDao(): RecurringExpenseDao
     abstract fun budgetDao(): BudgetDao
     abstract fun backupDao(): BackupDao
+    abstract fun pendingOperationDao(): PendingOperationDao
 }

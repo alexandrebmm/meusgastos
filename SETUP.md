@@ -10,8 +10,10 @@ App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  �
 ```
 
 - Toda gravação vai primeiro para o Room. A tela nunca espera pela rede.
-- Um `WorkManager` (`SheetsSyncWorker`) envia os gastos pendentes num único POST e depois
-  lê a aba do mês, quando houver internet.
+- Um `WorkManager` (`SheetsSyncWorker`) envia os gastos pendentes num único POST, as
+  edições, a fila de operações (ressarcimentos marcados como "Ressarcido" e Formas
+  adicionadas/removidas, tabela `pending_operations`) e depois lê a aba do mês, quando
+  houver internet. Nada que mexe em gastos fala com a planilha direto da tela.
 - A tela "Detalhes" pede a lista de abas de mês (ação `getMonthSheets`) e, para os meses
   que não estão no celular, só o total da aba (ação `getMonthTotal`, que lê a célula B1,
   mesclada com C1 e com a fórmula `=SUM(B3:B)`).
@@ -131,7 +133,10 @@ letra branca, negrito):
 ### Formas (colunas F a J)
 
 - Funcionam como as Áreas: a planilha manda na lista, o app adiciona e remove na tela
-  **Configurações > Formas**, e a sincronização traz o que for editado à mão.
+  **Configurações > Formas**, e a sincronização traz o que for editado à mão. A diferença
+  é que, no app, adicionar e remover Formas vale na hora (sem internet) e a lista vai para
+  a planilha pela fila de envio; se a planilha recusar (Forma com gastos lá), o app
+  avisa e volta a seguir a lista da planilha.
 - F, G e H seguem as mesmas regras de C, D e E (cores, legenda pintada, formatação
   condicional da coluna Forma das abas dos meses e lista suspensa que lê
   `Configurações!F2:F`).

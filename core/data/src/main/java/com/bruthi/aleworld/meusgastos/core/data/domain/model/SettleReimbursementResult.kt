@@ -6,12 +6,12 @@ import com.bruthi.aleworld.meusgastos.core.model.AppError
 /** Resultado de [ExpenseRepository.settleReimbursement]. */
 sealed interface SettleReimbursementResult {
 
-    /** Preço e Forma gravados no celular e, se a linha já estava na planilha, nela também. */
+    /**
+     * Preço, Forma e data gravados no celular. Se a linha já estava na planilha, a mudança
+     * entrou na fila de envio (vai quando houver internet).
+     */
     data object Success : SettleReimbursementResult
 
-    /** A linha não foi encontrada na aba do mês (pode ter sido alterada ou apagada). */
-    data object NotFoundInSheet : SettleReimbursementResult
-
-    /** Não deu para falar com a planilha, senha recusada ou outro erro; nada foi alterado. */
+    /** O gasto não está mais no celular; nada foi alterado. */
     data class Failure(val error: AppError) : SettleReimbursementResult
 }

@@ -1,36 +1,33 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
-import android.util.Log
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ConfigListChangeResult
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toEntity
-import com.bruthi.aleworld.meusgastos.core.data.mapper.toPaymentMethodEntities
-import com.bruthi.aleworld.meusgastos.core.data.mapper.toRemote
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
+import com.bruthi.aleworld.meusgastos.core.database.PendingOperationDao
+import com.bruthi.aleworld.meusgastos.core.database.PendingOperationEntity
 import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
-import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
-import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
-import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_PAYMENT_METHOD_IN_USE
-import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
-import com.bruthi.aleworld.meusgastos.core.network.dto.SetPaymentMethodsRequest
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
+/**
+ * Formas: offline-first. Adicionar e remover gravam no celular na hora e entram na fila de
+ * envio; o `SheetsSyncWorker` grava a lista nas colunas F a J da aba Configurações quando
+ * houver internet (e, se a planilha recusar, avisa).
+ */
 @Singleton
 class RoomPaymentMethodRepository @Inject constructor(
     private val dao: PaymentMethodDao,
-    private val credentialsRepository: CredentialsRepository,
-    private val appsScriptApiService: AppsScriptApiService,
-    private val appsScriptConfig: AppsScriptConfig,
+    private val pendingOperationDao: PendingOperationDao,
+    private val expenseRepository: ExpenseRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : PaymentMethodRepository {
 
@@ -43,72 +40,35 @@ class RoomPaymentMethodRepository @Inject constructor(
             if (name.isEmpty()) {
                 return@withContext ConfigListChangeResult.Failure(AppError.EmptyPaymentMethodName)
             }
-            val current = dao.getAll().map { it.toDomain() }
+            val current = dao.getAll()
             if (current.any { it.name.equals(name, ignoreCase = true) }) {
                 return@withContext ConfigListChangeResult.Failure(AppError.PaymentMethodAlreadyExists)
             }
-            saveInSheet(current + paymentMethod.copy(name = name))
+            val position = (current.maxOfOrNull { it.position } ?: -1) + 1
+            dao.insert(paymentMethod.copy(name = name).toEntity(position))
+            enqueue(PendingOperationEntity.TYPE_ADD_PAYMENT_METHOD, name)
+            ConfigListChangeResult.Success
         }
 
     override suspend fun removePaymentMethod(name: String): ConfigListChangeResult =
         withContext(ioDispatcher) {
-            // Primeiro o celular: gastos ainda não enviados também contam.
+            // Primeiro o celular: gastos ainda não enviados também contam. Os que só estão
+            // na planilha são conferidos por ela no envio.
             if (dao.countExpensesWith(name) > 0) {
                 return@withContext ConfigListChangeResult.InUse(listOf(name))
             }
-            val current = dao.getAll().map { it.toDomain() }
-            val remaining = current.filterNot { it.name.equals(name, ignoreCase = true) }
-            if (remaining.isEmpty()) {
+            val current = dao.getAll()
+            if (current.none { !it.name.equals(name, ignoreCase = true) }) {
                 return@withContext ConfigListChangeResult.Failure(AppError.LastPaymentMethod)
             }
-            saveInSheet(remaining)
+            dao.delete(name)
+            enqueue(PendingOperationEntity.TYPE_REMOVE_PAYMENT_METHOD, name)
+            ConfigListChangeResult.Success
         }
 
-    /**
-     * Grava [paymentMethods] nas colunas F a J da planilha e, se ela aceitar, troca a lista
-     * do celular pela que ficou gravada lá.
-     */
-    private suspend fun saveInSheet(paymentMethods: List<PaymentMethod>): ConfigListChangeResult {
-        if (!appsScriptConfig.isConfigured) {
-            return ConfigListChangeResult.Failure(AppError.MissingAppsScriptUrl)
-        }
-        val password = credentialsRepository.currentPassword()
-        if (password.isEmpty()) {
-            return ConfigListChangeResult.Failure(AppError.MissingPassword)
-        }
-
-        val response = try {
-            appsScriptApiService.setPaymentMethods(
-                SetPaymentMethodsRequest(
-                    token = password,
-                    paymentMethods = paymentMethods.map { it.toRemote() },
-                ),
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Erro ao gravar as Formas na planilha", e)
-            return ConfigListChangeResult.Failure(e.toAppsScriptError())
-        }
-
-        return when {
-            response.ok -> {
-                val saved = response.paymentMethods?.toPaymentMethodEntities().orEmpty()
-                    .ifEmpty { paymentMethods.mapIndexed { position, it -> it.toEntity(position) } }
-                dao.replaceAll(saved)
-                ConfigListChangeResult.Success
-            }
-            response.code == ERROR_CODE_PAYMENT_METHOD_IN_USE ->
-                ConfigListChangeResult.InUse(response.inUse.orEmpty())
-            response.code == ERROR_CODE_UNAUTHORIZED ->
-                ConfigListChangeResult.Failure(AppError.WrongPassword)
-            else -> ConfigListChangeResult.Failure(
-                AppError.SheetRejected(response.error),
-            )
-        }
-    }
-
-    private companion object {
-        const val TAG = "PaymentMethodRepository"
+    /** Põe a mudança na fila e agenda o envio. */
+    private suspend fun enqueue(type: String, name: String) {
+        pendingOperationDao.insert(PendingOperationEntity(type = type, name = name))
+        expenseRepository.requestSync()
     }
 }

@@ -26,4 +26,9 @@ fun AppError.toUiText(): UiText = when (this) {
     AppError.EmptyPaymentMethodName -> uiText(R.string.error_empty_payment_method_name)
     AppError.PaymentMethodAlreadyExists -> uiText(R.string.error_payment_method_already_exists)
     AppError.LastPaymentMethod -> uiText(R.string.error_last_payment_method)
+    AppError.ReimbursementRowNotFound -> uiText(R.string.error_reimbursement_row_not_found)
+    is AppError.PaymentMethodsInUse -> uiText(
+        R.string.error_payment_methods_in_use,
+        names.map { it.toUiText() }.joinWithAnd(),
+    )
 }

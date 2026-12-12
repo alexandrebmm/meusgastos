@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.category.ObserveCategoriesUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.DiscardFailedSyncUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.ObserveExpensesUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.ObserveSyncStatusUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.RequestSyncUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.RetryFailedSyncUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.SettleReimbursementUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.monthlytotal.RefreshSheetMonthsUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.paymentmethod.ObservePaymentMethodsUseCase
@@ -16,9 +18,7 @@ import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.SetHi
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
-import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
-import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.list.domain.model.ExpenseFilter
 import com.bruthi.aleworld.meusgastos.feature.list.domain.usecase.ObserveAvailableMonthsUseCase
 import com.bruthi.aleworld.meusgastos.feature.list.domain.usecase.SuggestReimbursementAmountUseCase
@@ -50,6 +50,8 @@ class ListViewModel @Inject constructor(
     observeSyncStatus: ObserveSyncStatusUseCase,
     private val requestSync: RequestSyncUseCase,
     private val settleReimbursement: SettleReimbursementUseCase,
+    private val retryFailedSync: RetryFailedSyncUseCase,
+    private val discardFailedSync: DiscardFailedSyncUseCase,
     observeAvailableMonths: ObserveAvailableMonthsUseCase,
     private val refreshSheetMonths: RefreshSheetMonthsUseCase,
     observeHideAmounts: ObserveHideAmountsUseCase,
@@ -145,6 +147,16 @@ class ListViewModel @Inject constructor(
         requestSync(uiState.value.selectedMonth)
     }
 
+    /** "Tentar agora" no aviso de alterações recusadas: voltam para a fila de envio. */
+    fun onRetryRejectedClick() {
+        viewModelScope.launch { retryFailedSync() }
+    }
+
+    /** "Descartar" no aviso de alterações recusadas. */
+    fun onDiscardRejectedClick() {
+        viewModelScope.launch { discardFailedSync() }
+    }
+
     // region Filtro
 
     /** Abre o popup com o filtro atual. */
@@ -209,8 +221,9 @@ class ListViewModel @Inject constructor(
     }
 
     /**
-     * "Ressarcido": grava Valor e Forma na planilha e no celular. Só fecha o popup se der
-     * certo; senão, mostra o motivo.
+     * "Ressarcido": grava Valor e Forma no celular na hora (offline-first); se a linha já
+     * estava na planilha, a mudança vai para lá pela fila de envio. Só não fecha o popup se
+     * o gasto não existir mais no celular.
      */
     fun onSettleReimbursement() {
         val state = detail.value ?: return
@@ -222,12 +235,6 @@ class ListViewModel @Inject constructor(
             val result = settleReimbursement(state.expense.id, amount, paymentMethod)
             when (result) {
                 SettleReimbursementResult.Success -> detail.value = null
-                SettleReimbursementResult.NotFoundInSheet -> detail.update {
-                    it?.copy(
-                        isSaving = false,
-                        errorMessage = uiText(R.string.expense_detail_not_found_in_sheet),
-                    )
-                }
                 is SettleReimbursementResult.Failure -> detail.update {
                     it?.copy(isSaving = false, errorMessage = result.error.toUiText())
                 }

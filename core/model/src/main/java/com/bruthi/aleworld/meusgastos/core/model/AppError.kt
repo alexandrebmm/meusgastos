@@ -59,6 +59,12 @@ sealed interface AppError {
 
     /** Não dá para remover a última Forma. */
     data object LastPaymentMethod : AppError
+
+    /** A linha do ressarcimento não foi encontrada na aba do mês da planilha. */
+    data object ReimbursementRowNotFound : AppError
+
+    /** A planilha não removeu as Formas [names]: há gastos com elas lá. */
+    data class PaymentMethodsInUse(val names: List<String>) : AppError
 }
 
 /** Exceção que carrega um [AppError] (para quem trabalha com `Result`). */

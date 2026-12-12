@@ -70,6 +70,8 @@ class EditExpenseViewModelTest {
         override fun observeMonthsWithExpenses(): Flow<List<YearMonth>> = flowOf(emptyList())
 
         override fun requestSync(month: YearMonth) = Unit
+        override suspend fun retryFailedOperations() = Unit
+        override suspend fun discardFailedOperations() = Unit
     }
 
     private class FakeCategoryRepository : CategoryRepository {

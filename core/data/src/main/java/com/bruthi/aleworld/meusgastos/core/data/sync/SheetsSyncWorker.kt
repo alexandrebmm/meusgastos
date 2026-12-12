@@ -14,24 +14,34 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.service.SyncProblemNotifier
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toCategoryEntities
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toPaymentMethodEntities
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toRemote
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toSheetDate
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toSheetRow
 import com.bruthi.aleworld.meusgastos.core.data.mapper.toSyncedEntityOrNull
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
+import com.bruthi.aleworld.meusgastos.core.database.PendingOperationDao
+import com.bruthi.aleworld.meusgastos.core.database.PendingOperationEntity
 import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
 import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptHtmlResponseException
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_NOT_FOUND
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_PAYMENT_METHOD_IN_USE
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetPaymentMethodsRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.RemoteExpenseEdit
+import com.bruthi.aleworld.meusgastos.core.network.dto.SetPaymentMethodsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesRequest
 import dagger.assisted.Assisted
@@ -73,9 +83,11 @@ class SheetsSyncWorker @AssistedInject constructor(
     private val dao: ExpenseDao,
     private val categoryDao: CategoryDao,
     private val paymentMethodDao: PaymentMethodDao,
+    private val pendingOperationDao: PendingOperationDao,
     private val appsScriptApiService: AppsScriptApiService,
     private val appsScriptConfig: AppsScriptConfig,
     private val credentialsRepository: CredentialsRepository,
+    private val syncProblemNotifier: SyncProblemNotifier,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -92,6 +104,11 @@ class SheetsSyncWorker @AssistedInject constructor(
                 StepResult.ERROR -> return retryOrFail()
             }
             when (pushEdits(token)) {
+                StepResult.OK -> Unit
+                StepResult.UNAUTHORIZED -> return unauthorized()
+                StepResult.ERROR -> return retryOrFail()
+            }
+            when (pushOperations(token)) {
                 StepResult.OK -> Unit
                 StepResult.UNAUTHORIZED -> return unauthorized()
                 StepResult.ERROR -> return retryOrFail()
@@ -185,6 +202,75 @@ class SheetsSyncWorker @AssistedInject constructor(
         }
         withId.forEach { dao.markEditSent(it.id) }
         return StepResult.OK
+    }
+
+    /**
+     * Envia a fila de operações ([PendingOperationDao]), na ordem em que foram feitas:
+     * - ressarcimentos: preenche Data, Preço e Forma da linha (achada pelos dados de antes);
+     * - Formas adicionadas ou removidas: grava a lista inteira do celular nas colunas F a J
+     *   (uma vez só, por mais mudanças que haja) e fica com a lista que ficou gravada lá.
+     * Com sucesso, a operação sai da fila. Se a planilha recusar de vez (linha não
+     * encontrada, Forma com gastos lá...), ela fica marcada como recusada, com o motivo, e o
+     * usuário é avisado (notificação e aviso da "Listar"); a próxima leitura da planilha
+     * volta a mandar. Falha de rede interrompe tudo (exceção) e a fila fica para a próxima
+     * tentativa.
+     */
+    private suspend fun pushOperations(token: String): StepResult {
+        val pending = pendingOperationDao.getPending()
+        if (pending.isEmpty()) return StepResult.OK
+
+        pending.filter { it.type == PendingOperationEntity.TYPE_SETTLE_REIMBURSEMENT }.forEach { operation ->
+            val response = appsScriptApiService.settleReimbursement(
+                SettleReimbursementRequest(
+                    token = token,
+                    month = operation.sheetMonth.orEmpty(),
+                    date = operation.originalDate.orEmpty(),
+                    category = operation.category.orEmpty(),
+                    place = operation.place.orEmpty(),
+                    description = operation.description.orEmpty(),
+                    amount = operation.amount.orEmpty().replace('.', ','),
+                    paymentMethod = operation.paymentMethod.orEmpty(),
+                    newDate = operation.newDate?.let { LocalDate.parse(it).toSheetDate() }.orEmpty(),
+                ),
+            )
+            when {
+                response.ok -> pendingOperationDao.delete(listOf(operation.id))
+                response.code == ERROR_CODE_UNAUTHORIZED -> return StepResult.UNAUTHORIZED
+                response.code == ERROR_CODE_NOT_FOUND ->
+                    reject(listOf(operation), AppError.ReimbursementRowNotFound)
+                else -> reject(listOf(operation), AppError.SheetRejected(response.error))
+            }
+        }
+
+        val paymentMethodChanges = pending.filter {
+            it.type == PendingOperationEntity.TYPE_ADD_PAYMENT_METHOD ||
+                it.type == PendingOperationEntity.TYPE_REMOVE_PAYMENT_METHOD
+        }
+        if (paymentMethodChanges.isNotEmpty()) {
+            val local = paymentMethodDao.getAll().map { it.toDomain() }
+            val response = appsScriptApiService.setPaymentMethods(
+                SetPaymentMethodsRequest(token = token, paymentMethods = local.map { it.toRemote() }),
+            )
+            when {
+                response.ok -> {
+                    val saved = response.paymentMethods.orEmpty().toPaymentMethodEntities()
+                    if (saved.isNotEmpty()) paymentMethodDao.replaceAll(saved)
+                    pendingOperationDao.delete(paymentMethodChanges.map { it.id })
+                }
+                response.code == ERROR_CODE_UNAUTHORIZED -> return StepResult.UNAUTHORIZED
+                response.code == ERROR_CODE_PAYMENT_METHOD_IN_USE ->
+                    reject(paymentMethodChanges, AppError.PaymentMethodsInUse(response.inUse.orEmpty()))
+                else -> reject(paymentMethodChanges, AppError.SheetRejected(response.error))
+            }
+        }
+        return StepResult.OK
+    }
+
+    /** Marca [operations] como recusadas pela planilha e avisa o usuário. */
+    private suspend fun reject(operations: List<PendingOperationEntity>, error: AppError) {
+        Log.w(TAG, "A planilha recusou ${operations.size} operação(ões): $error")
+        pendingOperationDao.markFailed(operations.map { it.id }, error.toCode())
+        syncProblemNotifier.notifyRejected(error)
     }
 
     /**
@@ -297,7 +383,7 @@ class SheetsSyncWorker @AssistedInject constructor(
      * gastos esperando envio; senão, não há nada a fazer.
      */
     private suspend fun failIfPending(error: AppError): Result =
-        if (dao.countPending() > 0) failure(error) else Result.success()
+        if (dao.countPending() + pendingOperationDao.countPending() > 0) failure(error) else Result.success()
 
     /** Mês pedido em [KEY_MONTH] (yyyy-MM); se ausente ou inválido, o mês atual. */
     private fun requestedMonth(): YearMonth =
