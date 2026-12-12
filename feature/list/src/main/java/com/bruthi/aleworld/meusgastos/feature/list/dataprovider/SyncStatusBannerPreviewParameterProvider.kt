@@ -1,8 +1,8 @@
 package com.bruthi.aleworld.meusgastos.feature.list.dataprovider
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.bruthi.aleworld.meusgastos.core.data.repository.SyncState
-import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
 
 /** Esperando internet, enviando, com falha (com e sem pendentes) e parado. */
 class SyncStatusBannerPreviewParameterProvider : PreviewParameterProvider<SyncStatus> {

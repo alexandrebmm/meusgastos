@@ -1,6 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.list
 
-import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod

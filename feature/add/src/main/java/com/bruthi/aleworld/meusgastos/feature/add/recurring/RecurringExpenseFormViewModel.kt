@@ -2,9 +2,9 @@ package com.bruthi.aleworld.meusgastos.feature.add.recurring
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.RecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.RecurringExpense

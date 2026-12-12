@@ -2,10 +2,10 @@ package com.bruthi.aleworld.meusgastos.feature.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.BudgetRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.MonthlyTotalRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.BudgetProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth

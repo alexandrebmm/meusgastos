@@ -3,8 +3,8 @@ package com.bruthi.aleworld.meusgastos
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.recurring.RecurringExpenseScheduler
-import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 

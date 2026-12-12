@@ -40,6 +40,8 @@ kotlin {
 dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:data"))
+    // O backup (BackupContents) expõe as entidades do Room.
+    implementation(project(":core:database"))
 
     // Seletor de arquivos do backup (exportar e importar).
     implementation(libs.activity.compose)

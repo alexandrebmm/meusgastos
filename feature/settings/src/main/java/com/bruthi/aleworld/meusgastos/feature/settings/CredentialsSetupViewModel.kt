@@ -2,9 +2,9 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.SetupCredentialsResult
-import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SetupCredentialsResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow

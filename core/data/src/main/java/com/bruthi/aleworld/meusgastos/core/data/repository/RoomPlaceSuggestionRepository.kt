@@ -1,6 +1,11 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PlaceSuggestionRepository
+import com.bruthi.aleworld.meusgastos.core.data.mapper.buildPlaceSuggestions
+import com.bruthi.aleworld.meusgastos.core.data.mapper.byLowercaseName
+import com.bruthi.aleworld.meusgastos.core.data.mapper.paymentMethodsByLowercaseName
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao

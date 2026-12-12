@@ -2,7 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.add.recurring
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.RecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.model.RecurringExpense
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject

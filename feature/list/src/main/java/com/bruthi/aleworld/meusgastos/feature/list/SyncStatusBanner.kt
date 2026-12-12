@@ -20,8 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import com.bruthi.aleworld.meusgastos.core.data.repository.SyncState
-import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncState
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.ui.icon.ExpenseIcons
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.list.dataprovider.SyncStatusBannerPreviewParameterProvider

@@ -1,13 +1,18 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.mapper.byLowercaseName
+import com.bruthi.aleworld.meusgastos.core.data.mapper.paymentMethodsByLowercaseName
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toEntity
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toExpense
 import com.bruthi.aleworld.meusgastos.core.data.recurring.RecurringExpenseScheduler
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.RecurringExpenseDao
-import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.RecurringExpense
 import com.bruthi.aleworld.meusgastos.core.model.RecurringMode
-import com.bruthi.aleworld.meusgastos.core.model.dueDate
 import com.bruthi.aleworld.meusgastos.core.model.firstHandledMonth
 import com.bruthi.aleworld.meusgastos.core.model.isDue
 import java.time.LocalDate
@@ -92,15 +97,3 @@ class RoomRecurringExpenseRepository @Inject constructor(
     private suspend fun paymentMethodsByName() =
         paymentMethodDao.observeAll().first().map { it.toDomain() }.paymentMethodsByLowercaseName()
 }
-
-/** O gasto que um recorrente gera em [month], na data dele. */
-fun RecurringExpense.toExpense(month: YearMonth): Expense = Expense(
-    date = dueDate(month),
-    amount = amount,
-    paymentMethod = paymentMethod,
-    category = category,
-    place = place,
-    description = description,
-    requiresReimbursement = false,
-    reimbursementPerson = null,
-)

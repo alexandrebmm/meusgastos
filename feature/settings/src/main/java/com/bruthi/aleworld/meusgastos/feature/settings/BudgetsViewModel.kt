@@ -2,9 +2,9 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.BudgetRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.RoundingMode

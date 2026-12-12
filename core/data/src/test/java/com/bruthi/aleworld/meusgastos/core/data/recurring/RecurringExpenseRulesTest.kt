@@ -1,10 +1,10 @@
 package com.bruthi.aleworld.meusgastos.core.data.recurring
 
-import com.bruthi.aleworld.meusgastos.core.data.repository.byLowercaseName
-import com.bruthi.aleworld.meusgastos.core.data.repository.paymentMethodsByLowercaseName
-import com.bruthi.aleworld.meusgastos.core.data.repository.toDomain
-import com.bruthi.aleworld.meusgastos.core.data.repository.toEntity
-import com.bruthi.aleworld.meusgastos.core.data.repository.toExpense
+import com.bruthi.aleworld.meusgastos.core.data.mapper.byLowercaseName
+import com.bruthi.aleworld.meusgastos.core.data.mapper.paymentMethodsByLowercaseName
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toEntity
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toExpense
 import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.RecurringExpense

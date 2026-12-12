@@ -12,10 +12,19 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toCategoryEntities
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toPaymentMethodEntities
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toSheetRow
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toSyncedEntityOrNull
+import com.bruthi.aleworld.meusgastos.core.data.repository.HTML_RESPONSE_MESSAGE
+import com.bruthi.aleworld.meusgastos.core.data.repository.NO_CONNECTION_MESSAGE
+import com.bruthi.aleworld.meusgastos.core.data.repository.UNEXPECTED_ERROR_MESSAGE
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
-import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
+import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
@@ -27,24 +36,15 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.GetPaymentMethodsRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.RemoteExpenseEdit
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesRequest
-import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.HTML_RESPONSE_MESSAGE
-import com.bruthi.aleworld.meusgastos.core.data.repository.NO_CONNECTION_MESSAGE
-import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
-import com.bruthi.aleworld.meusgastos.core.data.repository.UNEXPECTED_ERROR_MESSAGE
-import com.bruthi.aleworld.meusgastos.core.data.repository.toCategoryEntities
-import com.bruthi.aleworld.meusgastos.core.data.repository.toPaymentMethodEntities
-import com.bruthi.aleworld.meusgastos.core.data.repository.toSheetRow
-import com.bruthi.aleworld.meusgastos.core.data.repository.toSyncedEntityOrNull
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 
 /**
  * Sincroniza o celular com a planilha, via Web App do Google Apps Script configurado em

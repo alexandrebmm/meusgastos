@@ -1,6 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.settings
 
-import com.bruthi.aleworld.meusgastos.core.data.repository.ConfigListChangeResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.ConfigListChangeResult
 import com.bruthi.aleworld.meusgastos.core.model.parseHexColor
 import com.bruthi.aleworld.meusgastos.core.model.toHexColor
 import kotlinx.coroutines.CoroutineScope

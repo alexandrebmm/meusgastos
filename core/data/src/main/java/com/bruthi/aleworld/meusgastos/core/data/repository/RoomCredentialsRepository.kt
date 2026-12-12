@@ -2,6 +2,11 @@ package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import android.util.Log
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangeLoginResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangePasswordResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SetupCredentialsResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.model.Credentials
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig

@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.AppsScriptUrl
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider

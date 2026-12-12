@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.RecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.model.RecurringMode
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject

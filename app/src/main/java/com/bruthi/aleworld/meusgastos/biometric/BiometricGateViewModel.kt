@@ -2,8 +2,8 @@ package com.bruthi.aleworld.meusgastos.biometric
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.AppLock
-import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.security.AppLock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted

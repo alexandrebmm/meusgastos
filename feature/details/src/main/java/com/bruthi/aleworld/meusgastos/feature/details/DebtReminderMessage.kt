@@ -8,7 +8,7 @@ private val ItemDateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /**
  * Texto da cobrança enviada pelo WhatsApp: uma saudação, o total e um item por
- * ressarcimento pendente (data e Local do gasto, e o valor ou "valor a combinar").
+ * ressarcimento pendente (data e Local do gasto, e o valor ou "valor a confirmar").
  */
 fun debtReminderMessage(debt: PersonDebt): String = buildString {
     append("Oi, ${debt.person}! ")
@@ -17,7 +17,7 @@ fun debtReminderMessage(debt: PersonDebt): String = buildString {
     append(":")
     debt.items.forEach { item ->
         append("\n• ${item.date.format(ItemDateFormatter)} – ${item.place}: ")
-        append(item.amount?.toEuroLabel() ?: "valor a combinar")
+        append(item.amount?.toEuroLabel() ?: "valor a confirmar")
     }
 }
 

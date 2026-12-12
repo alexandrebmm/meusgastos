@@ -2,17 +2,18 @@ package com.bruthi.aleworld.meusgastos.core.data.di
 
 import com.bruthi.aleworld.meusgastos.core.data.backup.BackupRepository
 import com.bruthi.aleworld.meusgastos.core.data.backup.RoomBackupRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.BudgetRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.MonthlyTotalRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PlaceSuggestionRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ReimbursementRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.DataStoreUserPreferencesRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepositoryImpl
-import com.bruthi.aleworld.meusgastos.core.data.repository.MonthlyTotalRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.ReimbursementRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomBudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomCredentialsRepository
@@ -21,7 +22,6 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPaymentMethodRepo
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomPlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomRecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.RoomReimbursementRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptUrlProvider
 import dagger.Binds
 import dagger.Module

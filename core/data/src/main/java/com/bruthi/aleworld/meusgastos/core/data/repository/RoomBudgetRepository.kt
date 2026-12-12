@@ -1,5 +1,9 @@
 package com.bruthi.aleworld.meusgastos.core.data.repository
 
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.BudgetRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.mapper.budgetProgress
 import com.bruthi.aleworld.meusgastos.core.database.BudgetDao
 import com.bruthi.aleworld.meusgastos.core.database.BudgetEntity
 import com.bruthi.aleworld.meusgastos.core.model.BudgetProgress

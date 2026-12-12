@@ -2,6 +2,13 @@ package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import android.util.Log
 import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.ConfigListChangeResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toCategoryEntities
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toDomain
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toEntity
+import com.bruthi.aleworld.meusgastos.core.data.mapper.toRemote
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.isValidCategoryName

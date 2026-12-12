@@ -2,11 +2,11 @@ package com.bruthi.aleworld.meusgastos.feature.add
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.EditExpenseResult
-import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.EditExpenseResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PlaceSuggestionRepository
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod

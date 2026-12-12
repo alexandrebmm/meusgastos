@@ -207,7 +207,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `CategoryBudget`, `BudgetProgress`, `PersonDebt`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
-| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações), backup em JSON |
+| `:core:data` | Camadas domain (interfaces dos repositórios, resultados e casos de uso compartilhados) e data (repositórios, mappers), `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações), backup em JSON |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
 | `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
@@ -217,6 +217,37 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
 manualmente no editor do Apps Script. O `:feature:settings` também o empacota como asset,
 para o guia do primeiro acesso copiá-lo para o usuário.
+
+## Arquitetura
+
+Arquitetura limpa, com as camadas **data**, **domain** e **presentation** organizadas em
+pacotes dentro de cada módulo (a refatoração está sendo feita por etapas; ver abaixo):
+
+- **domain** — o que o app faz, sem saber de Room, Retrofit nem Compose:
+  - `domain.repository`: as interfaces dos repositórios;
+  - `domain.model`: resultados e estados das operações (`EditExpenseResult`,
+    `SyncStatus`, `ConfigListChangeResult`...); os modelos puros continuam no `:core:model`;
+  - `domain.usecase`: um caso de uso por ação (`AddExpenseUseCase`,
+    `ObserveCategoriesUseCase`, `SetBudgetUseCase`...), classes com
+    `operator fun invoke`, injetadas pelo Hilt.
+- **data** — como o app faz: implementações dos repositórios (`repository`), conversões
+  entre entidades, DTOs e modelos (`mapper`), sincronização (`sync`), segurança
+  (`security`) e módulos do Hilt (`di`).
+- **presentation** — telas, ViewModels, estados de tela e navegação de cada feature. Os
+  ViewModels falam só com casos de uso, nunca direto com os repositórios.
+
+O que é usado por mais de uma feature fica no `:core:data` (gastos, Áreas, Formas,
+credenciais, preferências, totais por mês e orçamentos). O que é de uma feature só fica
+no módulo dela.
+
+Etapas da refatoração:
+
+1. `:core:data` em `domain` / `data` e casos de uso compartilhados — **feita**.
+2. `:feature:add` (inclui sugestões de Local e gastos recorrentes).
+3. `:feature:list`.
+4. `:feature:details` (inclui ressarcimentos por pessoa).
+5. `:feature:settings` (inclui backup).
+6. `:app`.
 
 ## Convenções do código
 

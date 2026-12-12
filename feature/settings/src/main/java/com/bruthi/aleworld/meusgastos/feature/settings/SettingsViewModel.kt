@@ -2,14 +2,14 @@ package com.bruthi.aleworld.meusgastos.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.repository.AppLock
-import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.ChangeLoginResult
-import com.bruthi.aleworld.meusgastos.core.data.repository.ChangePasswordResult
-import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
-import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangeLoginResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangePasswordResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
+import com.bruthi.aleworld.meusgastos.core.data.security.AppLock
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
