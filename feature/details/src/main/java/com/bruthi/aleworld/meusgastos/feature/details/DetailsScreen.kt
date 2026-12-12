@@ -47,13 +47,14 @@ import com.bruthi.aleworld.meusgastos.feature.details.dataprovider.MonthlyTotalR
 import java.time.YearMonth
 
 /**
- * Tela "Detalhes": o total de cada mês. Tocar num mês abre a tela "Listar" com aquele mês
- * selecionado ([onMonthClick]); se o mês só estiver na planilha, a "Listar" baixa a aba
- * inteira.
+ * Tela "Detalhes": o total de cada mês. Tocar num mês com gastos no celular abre o
+ * "Resumo do mês" ([onMonthSummaryClick]); num mês que só está na planilha, abre a
+ * "Listar" com aquele mês ([onMonthClick]), que baixa a aba inteira.
  */
 @Composable
 fun DetailsScreen(
     onMonthClick: (YearMonth) -> Unit,
+    onMonthSummaryClick: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetailsViewModel = hiltViewModel(),
 ) {
@@ -62,6 +63,7 @@ fun DetailsScreen(
     DetailsContent(
         uiState = uiState,
         onMonthClick = onMonthClick,
+        onMonthSummaryClick = onMonthSummaryClick,
         onSyncMonthClick = viewModel::onSyncMonthClick,
         onHideAmountsToggle = viewModel::onHideAmountsToggle,
         onMessageShown = viewModel::onMessageShown,
@@ -79,6 +81,7 @@ fun DetailsScreen(
 internal fun DetailsContent(
     uiState: DetailsUiState,
     onMonthClick: (YearMonth) -> Unit,
+    onMonthSummaryClick: (YearMonth) -> Unit,
     onSyncMonthClick: (YearMonth) -> Unit,
     onHideAmountsToggle: () -> Unit,
     onMessageShown: () -> Unit,
@@ -134,7 +137,13 @@ internal fun DetailsContent(
                         total = monthlyTotal.total?.toEuroLabel(hidden = uiState.hideAmounts),
                         isOnDevice = monthlyTotal.isOnDevice,
                         isSyncing = monthlyTotal.month in uiState.syncingMonths,
-                        onClick = { onMonthClick(monthlyTotal.month) },
+                        onClick = {
+                            if (monthlyTotal.isOnDevice) {
+                                onMonthSummaryClick(monthlyTotal.month)
+                            } else {
+                                onMonthClick(monthlyTotal.month)
+                            }
+                        },
                         onSyncClick = { onSyncMonthClick(monthlyTotal.month) },
                     )
                 }
@@ -146,7 +155,7 @@ internal fun DetailsContent(
 /**
  * Uma linha da lista: o mês à esquerda e, à direita, o total.
  *
- * A linha toda abre a "Listar" ([onClick]). Sem [isOnDevice] (mês só na planilha), o nome
+ * A linha toda abre o "Resumo do mês" ou, para um mês só na planilha, a "Listar" ([onClick]). Sem [isOnDevice] (mês só na planilha), o nome
  * do mês fica mais apagado e, à direita, aparece "Sincronizar" enquanto [total] for null,
  * ou o total e um botão para atualizá-lo; esses botões trazem só o total (célula B1). Com
  * [isSyncing], um indicador de progresso fica no lugar do botão.
@@ -228,6 +237,7 @@ private fun DetailsContentPreview(
         DetailsContent(
             uiState = uiState,
             onMonthClick = {},
+            onMonthSummaryClick = {},
             onSyncMonthClick = {},
             onHideAmountsToggle = {},
             onMessageShown = {},

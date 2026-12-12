@@ -72,8 +72,16 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Resumo mês a mês: uma linha por mês ("Janeiro/2026" e o total do mês), do mais recente
   para o mais antigo.
 - Meses com gastos no celular: o total segue as mesmas regras do rodapé da "Listar" (o
-  ressarcimento conta no mês do gasto original), e tocar no mês abre a "Listar" com
-  aquele mês selecionado.
+  ressarcimento conta no mês do gasto original), e tocar no mês abre o "Resumo do mês":
+  - o total, com o total do mês anterior e a variação ("+12%" em vermelho, "−5%" em
+    verde). Se o mês anterior só estiver na planilha, vale o total da aba já trazido em
+    "Sincronizar";
+  - "Por Área": um gráfico de barras horizontais, uma barra por Área na cor dela, com o
+    valor, a % do mês e a variação em relação ao mês anterior ("novo" se não houve gasto
+    nela; Áreas que só tiveram gasto no mês anterior aparecem com "−100%"). A variação
+    por Área precisa dos gastos do mês anterior no celular;
+  - "Por Forma": o mesmo gráfico, por Forma, sem a variação;
+  - "Ver gastos de <mês>" abre a "Listar" com aquele mês. O botão de olho também vale aqui.
 - Abas de mês da planilha que não estão no celular: aparecem com o nome mais apagado e
   o botão "Sincronizar" no lugar do valor. Ele traz só o total da aba (célula B1, mesclada
   com C1), sem os gastos; depois, um botão ao lado do valor o atualiza. Tocar no mês abre
@@ -164,7 +172,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, ícones) |
 | `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
-| `:feature:details` | Tela "Detalhes" (total de cada mês) |
+| `:feature:details` | Telas "Detalhes" (total de cada mês) e "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) |
 | `:feature:settings` | Tela "Configurações" e popup de configuração inicial |
 
 O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
@@ -201,5 +209,5 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ```
 
 Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes), `feature/add`, `feature/list` (filtro,
-totais, ressarcimento, formatação), `feature/details` (nome do mês) e `feature/settings`
+totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês) e `feature/settings`
 (regras de senha e configuração inicial).

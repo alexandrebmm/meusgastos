@@ -30,7 +30,9 @@ import com.bruthi.aleworld.meusgastos.feature.add.navigation.addExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.editExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.recurringExpenseFormEntry
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.recurringExpensesEntry
+import com.bruthi.aleworld.meusgastos.feature.details.navigation.MonthSummaryKey
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
+import com.bruthi.aleworld.meusgastos.feature.details.navigation.monthSummaryEntry
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.CredentialsSetupGate
@@ -53,8 +55,9 @@ import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinatio
  * Telas internas de uma aba (ex.: "Áreas" e "Formas", abertas pelas Configurações) entram por cima da
  * aba e saem com o "voltar"; a barra inferior continua destacando a aba de baixo.
  *
- * Na tela "Detalhes", tocar num mês abre a "Listar" com aquele mês ([ListKey.month]),
- * também como uma aba por cima de "Adicionar".
+ * Na tela "Detalhes", tocar num mês com gastos no celular abre o "Resumo do mês" por cima
+ * dela; o "Ver gastos" do resumo (ou tocar num mês que só está na planilha) abre a
+ * "Listar" com aquele mês ([ListKey.month]), como uma aba por cima de "Adicionar".
  *
  * "Gastos recorrentes" (e o formulário de cada um) abre por cima das Configurações. Tocar
  * na notificação de lembrete de um deles aumenta [openAddRequests], o que volta para
@@ -107,6 +110,14 @@ fun MeusGastosRoot(openAddRequests: Int = 0) {
                 )
                 detailsEntry(
                     onMonthClick = { month ->
+                        backStack.navigateToTopLevel(ListKey(month = month.toString()))
+                    },
+                    onMonthSummaryClick = { month -> backStack.add(MonthSummaryKey(month.toString())) },
+                    protectedContent = { content -> BiometricGate(content = content) },
+                )
+                monthSummaryEntry(
+                    onBack = { backStack.removeLastOrNull() },
+                    onSeeExpenses = { month ->
                         backStack.navigateToTopLevel(ListKey(month = month.toString()))
                     },
                     protectedContent = { content -> BiometricGate(content = content) },
