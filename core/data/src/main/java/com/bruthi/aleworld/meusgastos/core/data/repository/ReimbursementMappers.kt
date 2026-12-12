@@ -29,7 +29,8 @@ fun pendingDebts(rows: List<PendingReimbursementRow>): List<PersonDebt> =
                         id = row.id,
                         date = row.originalDate ?: row.date,
                         place = row.originalPlace?.takeIf(String::isNotBlank) ?: row.description,
-                        amount = row.expectedAmount?.toBigDecimalOrNull(),
+                        // Gravado negativo; aqui é o quanto a pessoa deve (positivo).
+                        amount = row.expectedAmount?.toBigDecimalOrNull()?.abs(),
                         originalAmount = row.originalAmount?.toBigDecimalOrNull(),
                     )
                 }

@@ -62,7 +62,8 @@ class ExpenseRepositoryImpl @Inject constructor(
             dao.insert(
                 reimbursementExpense.toEntity().copy(
                     reimbursementOfId = originalId,
-                    expectedReimbursement = expense.reimbursementAmount?.toPlainString(),
+                    // Gravado negativo, como todo valor de ressarcimento (digitado positivo).
+                    expectedReimbursement = expense.reimbursementAmount?.abs()?.negate()?.toPlainString(),
                 ),
             )
         }

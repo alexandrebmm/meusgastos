@@ -52,8 +52,9 @@ data class ExpenseEntity(
     val remoteId: String? = null,
     val editPending: Boolean = false,
     /**
-     * Só nas linhas de ressarcimento: quanto a pessoa deve devolver (string decimal, ex.
-     * "3.25"), informado ao adicionar o gasto ou ao cobrar; null se ainda não foi
+     * Só nas linhas de ressarcimento: quanto a pessoa deve devolver, negativo como todo
+     * valor de ressarcimento (string decimal, ex. "-3.25"; digitado positivo), informado ao
+     * adicionar o gasto ou ao cobrar; null se ainda não foi
      * confirmado. Fica só no celular (a planilha não tem essa coluna).
      */
     val expectedReimbursement: String? = null,

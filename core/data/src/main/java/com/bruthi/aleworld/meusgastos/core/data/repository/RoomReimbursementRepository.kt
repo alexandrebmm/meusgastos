@@ -17,6 +17,7 @@ class RoomReimbursementRepository @Inject constructor(
         dao.observeUnsettledRows().map { pendingDebts(it) }
 
     override suspend fun setExpectedAmounts(amounts: Map<Long, BigDecimal>) {
-        amounts.forEach { (id, amount) -> dao.setExpectedReimbursement(id, amount.toPlainString()) }
+        // Gravado negativo, como todo valor de ressarcimento (digitado positivo).
+        amounts.forEach { (id, amount) -> dao.setExpectedReimbursement(id, amount.abs().negate().toPlainString()) }
     }
 }

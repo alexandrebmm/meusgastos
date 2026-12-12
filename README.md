@@ -80,8 +80,9 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   de todos os meses que estão no celular. Esse valor é sempre informado em euros (nunca em
   %): no "Quanto devolve?" ao adicionar o gasto ou no "Cobrar". Ressarcimentos sem valor
   informado (os antigos e os que vêm da planilha) aparecem como "a confirmar" e não
-  entram na soma. Tocar na pessoa mostra cada ressarcimento (data, Local e "€ 3,25 de
-  € 6,50"). "Cobrar" abre um popup para confirmar o valor de cada ressarcimento (com o
+  entram na soma. Tocar na pessoa mostra cada ressarcimento (data, Local e "€ -3,25 de
+  € 6,50": como todo valor de ressarcimento, digitado positivo e exibido e gravado
+  negativo; a frase "te deve" continua positiva). "Cobrar" abre um popup para confirmar o valor de cada ressarcimento (com o
   atalho "Metade"; no máximo o valor do gasto) e, em "Enviar pelo WhatsApp", grava os
   valores e abre o WhatsApp com a mensagem pronta (a lista e o total) para escolher o
   contato; sem WhatsApp, abre o "Compartilhar" do Android. Quando o ressarcimento é

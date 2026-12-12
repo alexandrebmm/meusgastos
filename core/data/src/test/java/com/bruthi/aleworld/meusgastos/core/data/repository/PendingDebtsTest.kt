@@ -13,8 +13,9 @@ class PendingDebtsTest {
     fun `sums the confirmed amounts per person, ignoring case`() {
         val debts = pendingDebts(
             listOf(
-                row(1, "ressarcimento Thiago", expected = "3.25", original = "6.50", originalPlace = "Pingo Doce", day = 5),
-                row(2, "Ressarcimento thiago", expected = "2.00", original = "4.00", originalPlace = "Uber", day = 3),
+                // Gravados negativos no celular.
+                row(1, "ressarcimento Thiago", expected = "-3.25", original = "6.50", originalPlace = "Pingo Doce", day = 5),
+                row(2, "Ressarcimento thiago", expected = "-2.00", original = "4.00", originalPlace = "Uber", day = 3),
                 row(3, "ressarcimento Maria", expected = "1.00", original = "10.00", originalPlace = "Café", day = 1),
             ),
         )
@@ -24,6 +25,7 @@ class PendingDebtsTest {
         // Do mais antigo para o mais recente, com o valor do gasto original ao lado.
         assertEquals(listOf("Uber", "Pingo Doce"), debts[0].items.map { it.place })
         assertEquals(BigDecimal("4.00"), debts[0].items[0].originalAmount)
+        assertEquals(BigDecimal("2.00"), debts[0].items[0].amount)
     }
 
     @Test
