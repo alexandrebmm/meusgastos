@@ -43,4 +43,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun sheetMonthDao(): SheetMonthDao
     abstract fun recurringExpenseDao(): RecurringExpenseDao
     abstract fun budgetDao(): BudgetDao
+    abstract fun backupDao(): BackupDao
 }

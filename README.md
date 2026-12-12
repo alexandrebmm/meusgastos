@@ -154,6 +154,14 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   "Despesa salva. Alimentação: 86% do orçamento do mês (€ 344,00 de € 400,00)." aparece no
   lugar do "Despesa salva!". Os limites ficam só no celular. O "Resumo do mês" também mostra
   os orçamentos daquele mês.
+- Backup: abre a tela "Backup". "Exportar backup" cria um arquivo JSON
+  (`meusgastos-backup-AAAA-MM-DD.json`) no lugar escolhido no seletor do Android (no
+  celular, no Google Drive...), com tudo o que só existe no celular: gastos (com as
+  ligações de ressarcimento, os não enviados, as edições pendentes e quanto cada pessoa deve
+  devolver), gastos recorrentes e orçamentos. Áreas e Formas não vão (vêm da planilha), nem
+  a senha. "Importar backup" lê o arquivo, mostra o resumo (data, quantos gastos,
+  recorrentes e orçamentos, e um alerta se há gastos deste celular ainda não enviados, que
+  se perdem) e, confirmado, troca esses dados pelos do backup e sincroniza.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ •,••`.
 - "Biometria": ligada, "Listar" e "Detalhes" mostram uma tela de bloqueio e pedem a
   biometria (digital ou rosto) ou o bloqueio de tela do celular (PIN, padrão ou senha).
@@ -199,12 +207,12 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `CategoryBudget`, `BudgetProgress`, `PersonDebt`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
-| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações) |
+| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações), backup em JSON |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
 | `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Telas "Detalhes" (total de cada mês) e "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) |
-| `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas" e "Orçamentos") e popup de configuração inicial |
+| `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas", "Orçamentos" e "Backup") e popup de configuração inicial |
 
 O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
 manualmente no editor do Apps Script. O `:feature:settings` também o empacota como asset,
@@ -239,6 +247,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos, ressarcimentos por pessoa), `feature/add` (inclui gasto repetido), `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos, ressarcimentos por pessoa, arquivo de backup), `feature/add` (inclui gasto repetido), `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, mensagem de cobrança) e `feature/settings`
-(regras de senha e configuração inicial).
+(regras de senha, configuração inicial e textos do backup).

@@ -37,6 +37,8 @@ dependencies {
     // Notificações dos gastos recorrentes (NotificationCompat).
     implementation(libs.core.ktx)
     implementation(libs.datastore.preferences)
+    // Arquivo de backup (JSON).
+    implementation(libs.gson)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

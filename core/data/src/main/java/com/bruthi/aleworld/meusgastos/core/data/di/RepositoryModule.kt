@@ -1,5 +1,7 @@
 package com.bruthi.aleworld.meusgastos.core.data.di
 
+import com.bruthi.aleworld.meusgastos.core.data.backup.BackupRepository
+import com.bruthi.aleworld.meusgastos.core.data.backup.RoomBackupRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.BudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.CredentialsRepository
@@ -75,4 +77,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindReimbursementRepository(impl: RoomReimbursementRepository): ReimbursementRepository
+
+    @Binds
+    abstract fun bindBackupRepository(impl: RoomBackupRepository): BackupRepository
 }

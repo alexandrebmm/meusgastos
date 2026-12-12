@@ -41,8 +41,8 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePre
 /**
  * Tela "Configurações": tema do app, login, senha, URL do Apps Script, Áreas, Formas,
  * "Gastos recorrentes", "Orçamentos", "Exibir valores" e "Biometria". [onCategoriesClick],
- * [onPaymentMethodsClick], [onRecurringExpensesClick] e [onBudgetsClick] abrem as telas
- * "Áreas", "Formas", "Gastos recorrentes" e "Orçamentos".
+ * [onPaymentMethodsClick], [onRecurringExpensesClick], [onBudgetsClick] e [onBackupClick]
+ * abrem as telas "Áreas", "Formas", "Gastos recorrentes", "Orçamentos" e "Backup".
  */
 @Composable
 fun SettingsScreen(
@@ -50,6 +50,7 @@ fun SettingsScreen(
     onPaymentMethodsClick: () -> Unit,
     onRecurringExpensesClick: () -> Unit,
     onBudgetsClick: () -> Unit,
+    onBackupClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -95,6 +96,7 @@ fun SettingsScreen(
         onPaymentMethodsClick = onPaymentMethodsClick,
         onRecurringExpensesClick = onRecurringExpensesClick,
         onBudgetsClick = onBudgetsClick,
+        onBackupClick = onBackupClick,
         modifier = modifier,
     )
 }
@@ -130,6 +132,7 @@ internal fun SettingsContent(
     onPaymentMethodsClick: () -> Unit,
     onRecurringExpensesClick: () -> Unit,
     onBudgetsClick: () -> Unit,
+    onBackupClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -182,6 +185,11 @@ internal fun SettingsContent(
                 label = "Orçamentos",
                 value = "Limite mensal por Área",
                 onEditClick = onBudgetsClick,
+            )
+            CredentialSetting(
+                label = "Backup",
+                value = "Exportar ou importar os dados do celular",
+                onEditClick = onBackupClick,
             )
             HorizontalDivider()
             ShowAmountsSetting(
@@ -401,6 +409,7 @@ private fun SettingsContentPreview(
             onPaymentMethodsClick = {},
             onRecurringExpensesClick = {},
             onBudgetsClick = {},
+            onBackupClick = {},
         )
     }
 }

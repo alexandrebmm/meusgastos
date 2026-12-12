@@ -41,6 +41,8 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:data"))
 
+    // Seletor de arquivos do backup (exportar e importar).
+    implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation3.runtime)

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.bruthi.aleworld.meusgastos.core.database.AppDatabase
+import com.bruthi.aleworld.meusgastos.core.database.BackupDao
 import com.bruthi.aleworld.meusgastos.core.database.BudgetDao
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
@@ -89,4 +90,7 @@ object DatabaseModule {
 
     @Provides
     fun provideBudgetDao(database: AppDatabase): BudgetDao = database.budgetDao()
+
+    @Provides
+    fun provideBackupDao(database: AppDatabase): BackupDao = database.backupDao()
 }
