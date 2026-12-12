@@ -55,7 +55,8 @@ class AddExpenseViewModelTest {
 
         override fun requestSync(month: YearMonth) = Unit
 
-        override fun observeExpenses(month: YearMonth): Flow<List<Expense>> = flowOf(emptyList())
+        override fun observeExpenses(month: YearMonth): Flow<List<Expense>> =
+            flowOf(added.filter { YearMonth.from(it.date) == month })
 
         override val isSyncing: Flow<Boolean> = flowOf(false)
 
@@ -391,5 +392,65 @@ class AddExpenseViewModelTest {
         viewModel.onCategoryChanged(DefaultCategories.FOOD)
         viewModel.onPlaceChanged("Mercado")
         viewModel.onDescriptionChanged("Compras da semana")
+    }
+
+    @Test
+    fun `saving the same expense again asks before saving`() {
+        fillValidForm()
+        viewModel.onSaveClicked()
+        // Mesmo valor, Local (outra grafia) e data.
+        viewModel.onAmountChanged("12,34")
+        viewModel.onCategoryChanged(DefaultCategories.FOOD)
+        viewModel.onPlaceChanged(" mercado ")
+        viewModel.onDescriptionChanged("Outra descrição")
+
+        viewModel.onSaveClicked()
+
+        val warning = viewModel.uiState.value.duplicateWarning
+        assertEquals(
+            "Parece repetido: já existe um gasto de € 12,34 em \"mercado\" hoje. Salvar mesmo assim?",
+            warning,
+        )
+        assertEquals(1, repository.added.size)
+        assertEquals("12,34", viewModel.uiState.value.amountText)
+
+        viewModel.onDuplicateConfirmed()
+
+        assertEquals(2, repository.added.size)
+        assertEquals(null, viewModel.uiState.value.duplicateWarning)
+    }
+
+    @Test
+    fun `cancelling the duplicate warning keeps the form`() {
+        fillValidForm()
+        viewModel.onSaveClicked()
+        fillValidForm()
+        viewModel.onSaveClicked()
+
+        viewModel.onDuplicateDismissed()
+
+        assertEquals(null, viewModel.uiState.value.duplicateWarning)
+        assertEquals(1, repository.added.size)
+        assertEquals("Mercado", viewModel.uiState.value.place)
+    }
+
+    @Test
+    fun `different amount, place or date is not a duplicate`() {
+        val saved = Expense(
+            date = LocalDate.of(2026, 12, 5),
+            amount = BigDecimal("12.50"),
+            paymentMethod = DefaultPaymentMethods.ACTIVOBANK,
+            category = DefaultCategories.FOOD,
+            place = "Pingo Doce",
+            description = "Compras",
+            requiresReimbursement = false,
+            reimbursementPerson = null,
+        )
+        val list = listOf(saved)
+
+        assertEquals(saved, list.findDuplicateOf(saved.copy(amount = BigDecimal("12.5"), place = "pingo doce")))
+        assertEquals(null, list.findDuplicateOf(saved.copy(amount = BigDecimal("12.51"))))
+        assertEquals(null, list.findDuplicateOf(saved.copy(place = "Continente")))
+        assertEquals(null, list.findDuplicateOf(saved.copy(date = LocalDate.of(2026, 12, 6))))
     }
 }

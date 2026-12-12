@@ -36,6 +36,10 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   o atalho "Metade" preenche a metade). Esse valor fica só no celular e é usado em "A
   receber", na tela "Detalhes". O campo some quando a
   Forma escolhida está marcada como "Esconde ressarcimento".
+- Gasto repetido: ao salvar, se já existir um gasto com a mesma data, o mesmo valor e o
+  mesmo Local (sem diferenciar maiúsculas), o popup "Gasto repetido?" pergunta antes ("Parece
+  repetido: já existe um gasto de € 12,50 em "Pingo Doce" hoje. Salvar mesmo assim?").
+  "Cancelar" volta ao formulário sem perder nada. A comparação usa os gastos do celular.
 - O botão "Salvar" fica fixo embaixo (acima do teclado) e só ativa com tudo preenchido;
   "Concluir" no teclado da Descrição também salva.
 - Depois de salvar, o formulário é limpo, mas a Data e a Forma continuam (para lançar
@@ -235,6 +239,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos, ressarcimentos por pessoa), `feature/add`, `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes, orçamentos, ressarcimentos por pessoa), `feature/add` (inclui gasto repetido), `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, mensagem de cobrança) e `feature/settings`
 (regras de senha e configuração inicial).

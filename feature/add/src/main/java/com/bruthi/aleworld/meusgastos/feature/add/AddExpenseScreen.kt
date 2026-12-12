@@ -102,6 +102,8 @@ fun AddExpenseScreen(
         onRequiresReimbursementChanged = viewModel::onRequiresReimbursementChanged,
         onReimbursementPersonChanged = viewModel::onReimbursementPersonChanged,
         onReimbursementAmountChanged = viewModel::onReimbursementAmountChanged,
+        onDuplicateConfirmed = viewModel::onDuplicateConfirmed,
+        onDuplicateDismissed = viewModel::onDuplicateDismissed,
         onCategoryChanged = viewModel::onCategoryChanged,
         onPlaceChanged = viewModel::onPlaceChanged,
         onPlaceSuggestionSelected = viewModel::onPlaceSuggestionSelected,
@@ -156,7 +158,17 @@ internal fun AddExpenseContent(
     allowedMonth: YearMonth? = null,
     showsReimbursementField: Boolean = true,
     onReimbursementAmountChanged: (String) -> Unit = {},
+    onDuplicateConfirmed: () -> Unit = {},
+    onDuplicateDismissed: () -> Unit = {},
 ) {
+    uiState.duplicateWarning?.let { message ->
+        DuplicateExpenseDialog(
+            message = message,
+            onConfirm = onDuplicateConfirmed,
+            onDismiss = onDuplicateDismissed,
+        )
+    }
+
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val placeFocusRequester = remember { FocusRequester() }

@@ -183,6 +183,25 @@ class AddExpenseViewModel @Inject constructor(
     }
 
     fun onSaveClicked() {
+        save(confirmedDuplicate = false)
+    }
+
+    /** "Salvar mesmo assim" no aviso de gasto repetido. */
+    fun onDuplicateConfirmed() {
+        _uiState.update { it.copy(duplicateWarning = null) }
+        save(confirmedDuplicate = true)
+    }
+
+    /** "Cancelar" no aviso de gasto repetido: volta ao formulário como estava. */
+    fun onDuplicateDismissed() {
+        _uiState.update { it.copy(duplicateWarning = null) }
+    }
+
+    /**
+     * Valida e grava. Sem [confirmedDuplicate], antes confere se já existe um gasto com a
+     * mesma data, valor e Local ([findDuplicateOf]); se existir, mostra o aviso e não grava.
+     */
+    private fun save(confirmedDuplicate: Boolean) {
         val state = _uiState.value
         if (state.isSaving) return
         val amount = state.amountText.replace(',', '.').toBigDecimalOrNull()
@@ -219,6 +238,18 @@ class AddExpenseViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
+            if (!confirmedDuplicate) {
+                val sameMonth = repository.observeExpenses(YearMonth.from(expense.date)).first()
+                if (sameMonth.findDuplicateOf(expense) != null) {
+                    val message = duplicateWarningMessage(
+                        expense = expense,
+                        today = LocalDate.now(),
+                        hideAmounts = userPreferencesRepository.hideAmounts.first(),
+                    )
+                    _uiState.update { it.copy(isSaving = false, duplicateWarning = message) }
+                    return@launch
+                }
+            }
             repository.addExpense(expense)
             // Limpa o gasto, mas mantém a Data e a Forma: quem lança vários gastos seguidos
             // costuma repetir as duas.

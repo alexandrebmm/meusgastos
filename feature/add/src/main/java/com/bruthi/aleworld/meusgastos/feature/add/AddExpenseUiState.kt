@@ -37,6 +37,11 @@ data class AddExpenseUiState(
     val paymentMethodError: String? = null,
     val categoryError: String? = null,
     val isSaving: Boolean = false,
+    /**
+     * Aviso de gasto repetido (mesma data, valor e Local de um já salvo) esperando a
+     * confirmação; null sem aviso.
+     */
+    val duplicateWarning: String? = null,
 ) {
     /** true só quando todos os campos estão preenchidos; controla o botão "Salvar". */
     val isFormValid: Boolean
