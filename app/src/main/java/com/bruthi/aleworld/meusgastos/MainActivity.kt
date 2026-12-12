@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -11,9 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.data.recurring.RecurringPrefillRequests
 import com.bruthi.aleworld.meusgastos.core.data.repository.AppLock
 import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
@@ -35,10 +39,18 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var appLock: AppLock
 
+    @Inject
+    lateinit var recurringPrefillRequests: RecurringPrefillRequests
+
+    // Aumenta a cada toque numa notificação de lembrete: a navegação abre "Adicionar".
+    private var openAddRequests by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // O app desenha atrás das barras do sistema; cada tela cuida dos próprios espaços.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Ao recriar a Activity (ex.: girar), o Intent já foi tratado.
+        if (savedInstanceState == null) handleRecurringReminder(intent)
         setContent {
             // O tema escolhido em Configurações é aplicado assim que muda.
             val themeMode by userPreferencesRepository.themeMode
@@ -71,10 +83,29 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    MeusGastosRoot()
+                    MeusGastosRoot(openAddRequests = openAddRequests)
                 }
             }
         }
+    }
+
+    /** Toque na notificação com o app já aberto. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleRecurringReminder(intent)
+    }
+
+    /**
+     * Notificação de lembrete de um gasto recorrente: pede para "Adicionar" vir preenchida
+     * com ele e abre essa aba.
+     */
+    private fun handleRecurringReminder(intent: Intent?) {
+        val id = intent?.getLongExtra(RecurringPrefillRequests.EXTRA_RECURRING_EXPENSE_ID, 0L) ?: 0L
+        if (id <= 0L) return
+        intent?.removeExtra(RecurringPrefillRequests.EXTRA_RECURRING_EXPENSE_ID)
+        recurringPrefillRequests.request(id)
+        openAddRequests++
     }
 
     /**

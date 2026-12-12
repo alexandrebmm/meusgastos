@@ -37,6 +37,9 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:data"))
 
+    // Pedido da permissão de notificações (gastos recorrentes).
+    implementation(libs.activity.compose)
+    implementation(libs.core.ktx)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation3.runtime)

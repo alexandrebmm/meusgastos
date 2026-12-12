@@ -6,6 +6,10 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.EditExpenseResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.recurring.RecurringPrefillRequests
+import com.bruthi.aleworld.meusgastos.core.model.RecurringExpense
+import com.bruthi.aleworld.meusgastos.core.model.RecurringMode
 import com.bruthi.aleworld.meusgastos.core.data.repository.SettleReimbursementResult
 import com.bruthi.aleworld.meusgastos.core.data.repository.SyncStatus
 import kotlinx.coroutines.flow.Flow
@@ -92,6 +96,33 @@ class AddExpenseViewModelTest {
         override fun observePlaceSuggestions(): Flow<List<PlaceSuggestion>> = flowOf(suggestions)
     }
 
+    private class FakeRecurringExpenseRepository(
+        private val stored: List<RecurringExpense>,
+    ) : RecurringExpenseRepository {
+        override fun observeRecurringExpenses(): Flow<List<RecurringExpense>> = flowOf(stored)
+
+        override suspend fun getRecurringExpense(id: Long): RecurringExpense? = stored.firstOrNull { it.id == id }
+
+        override suspend fun saveRecurringExpense(recurringExpense: RecurringExpense) = Unit
+
+        override suspend fun deleteRecurringExpense(id: Long) = Unit
+
+        override suspend fun processDue(today: LocalDate): List<RecurringExpense> = emptyList()
+    }
+
+    private val internet = RecurringExpense(
+        id = 4L,
+        dayOfMonth = 8,
+        amount = BigDecimal("35.99"),
+        paymentMethod = DefaultPaymentMethods.REVOLUT,
+        category = DefaultCategories.COMMUNICATION,
+        place = "MEO",
+        description = "Internet",
+        mode = RecurringMode.REMIND,
+    )
+
+    private val prefillRequests = RecurringPrefillRequests()
+
     private val pingoDoce = PlaceSuggestion(
         place = "Pingo Doce",
         category = DefaultCategories.FOOD,
@@ -111,6 +142,8 @@ class AddExpenseViewModelTest {
             FakeCategoryRepository(),
             FakePaymentMethodRepository(),
             FakePlaceSuggestionRepository(listOf(pingoDoce)),
+            FakeRecurringExpenseRepository(listOf(internet)),
+            prefillRequests,
         )
     }
 
@@ -246,6 +279,20 @@ class AddExpenseViewModelTest {
         viewModel.onPlaceSuggestionSelected(pingoDoce.copy(paymentMethod = DefaultPaymentMethods.THIAGO))
 
         assertFalse(viewModel.uiState.value.requiresReimbursement)
+    }
+
+    @Test
+    fun `reminder of a recurring expense fills the form and is consumed`() {
+        prefillRequests.request(internet.id)
+
+        val state = viewModel.uiState.value
+        assertEquals(YearMonth.now().atDay(8), state.date)
+        assertEquals("35,99", state.amountText)
+        assertEquals(DefaultPaymentMethods.REVOLUT, state.paymentMethod)
+        assertEquals(DefaultCategories.COMMUNICATION, state.category)
+        assertEquals("MEO", state.place)
+        assertEquals("Internet", state.description)
+        assertEquals(null, prefillRequests.pending.value)
     }
 
     private fun fillValidForm() {

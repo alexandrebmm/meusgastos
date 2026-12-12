@@ -10,15 +10,20 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.repository.PlaceSuggestionRepository
+import com.bruthi.aleworld.meusgastos.core.data.repository.RecurringExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.recurring.RecurringPrefillRequests
+import com.bruthi.aleworld.meusgastos.core.model.dueDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -31,6 +36,8 @@ class AddExpenseViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
     paymentMethodRepository: PaymentMethodRepository,
     placeSuggestionRepository: PlaceSuggestionRepository,
+    private val recurringExpenseRepository: RecurringExpenseRepository,
+    private val prefillRequests: RecurringPrefillRequests,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddExpenseUiState())
@@ -74,6 +81,41 @@ class AddExpenseViewModel @Inject constructor(
         placeSuggestionRepository.observePlaceSuggestions()
             .onEach { suggestions -> _uiState.update { it.copy(placeSuggestions = suggestions) } }
             .launchIn(viewModelScope)
+
+        // Toque na notificação de lembrete de um gasto recorrente: preenche o formulário.
+        prefillRequests.pending
+            .filterNotNull()
+            .onEach { id -> prefillFromRecurring(id) }
+            .launchIn(viewModelScope)
+    }
+
+    /**
+     * Preenche com o gasto recorrente [id]: a data dele neste mês, o valor (se tiver), Forma,
+     * Área, Local e Descrição. O usuário confere e salva.
+     */
+    private suspend fun prefillFromRecurring(id: Long) {
+        val recurring = recurringExpenseRepository.getRecurringExpense(id)
+        prefillRequests.consume(id)
+        if (recurring == null) return
+        _uiState.update { state ->
+            state.copy(
+                date = recurring.dueDate(YearMonth.now()),
+                amountText = recurring.amount?.toAmountText().orEmpty(),
+                amountError = null,
+                paymentMethod = state.paymentMethods
+                    .firstOrNull { it.name.equals(recurring.paymentMethod.name, ignoreCase = true) }
+                    ?: recurring.paymentMethod,
+                paymentMethodError = null,
+                category = state.categories
+                    .firstOrNull { it.name.equals(recurring.category.name, ignoreCase = true) }
+                    ?: recurring.category,
+                categoryError = null,
+                place = recurring.place,
+                showPlaceSuggestions = false,
+                description = recurring.description,
+                requiresReimbursement = false,
+            ).withReimbursementVisibility()
+        }
     }
 
     fun onDateChanged(date: LocalDate) {

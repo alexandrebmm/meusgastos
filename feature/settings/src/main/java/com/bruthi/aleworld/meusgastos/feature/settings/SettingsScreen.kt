@@ -1,5 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.settings
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,13 +40,15 @@ import com.bruthi.aleworld.meusgastos.feature.settings.dataprovider.ThemeModePre
 
 /**
  * Tela "Configurações": tema do app, login, senha, URL do Apps Script, Áreas, Formas,
- * "Exibir valores" e "Biometria". [onCategoriesClick] e [onPaymentMethodsClick] abrem as telas "Áreas" e
- * "Formas".
+ * "Gastos recorrentes", "Exibir valores" e "Biometria". [onCategoriesClick],
+ * [onPaymentMethodsClick] e [onRecurringExpensesClick] abrem as telas "Áreas", "Formas" e
+ * "Gastos recorrentes".
  */
 @Composable
 fun SettingsScreen(
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
+    onRecurringExpensesClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -88,6 +92,7 @@ fun SettingsScreen(
         onPasswordDialogConfirm = viewModel::onPasswordDialogConfirm,
         onCategoriesClick = onCategoriesClick,
         onPaymentMethodsClick = onPaymentMethodsClick,
+        onRecurringExpensesClick = onRecurringExpensesClick,
         modifier = modifier,
     )
 }
@@ -121,6 +126,7 @@ internal fun SettingsContent(
     onPasswordDialogConfirm: () -> Unit,
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
+    onRecurringExpensesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -132,6 +138,7 @@ internal fun SettingsContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
             ThemeModeSetting(
@@ -162,6 +169,11 @@ internal fun SettingsContent(
                 label = "Formas",
                 value = itemsSummary(uiState.paymentMethods.size, "forma", "formas"),
                 onEditClick = onPaymentMethodsClick,
+            )
+            CredentialSetting(
+                label = "Gastos recorrentes",
+                value = "Lançar ou lembrar todo mês",
+                onEditClick = onRecurringExpensesClick,
             )
             HorizontalDivider()
             ShowAmountsSetting(
@@ -379,6 +391,7 @@ private fun SettingsContentPreview(
             onPasswordDialogConfirm = {},
             onCategoriesClick = {},
             onPaymentMethodsClick = {},
+            onRecurringExpensesClick = {},
         )
     }
 }

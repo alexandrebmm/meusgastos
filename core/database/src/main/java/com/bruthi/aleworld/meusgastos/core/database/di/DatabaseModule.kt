@@ -8,6 +8,7 @@ import com.bruthi.aleworld.meusgastos.core.database.AppDatabase
 import com.bruthi.aleworld.meusgastos.core.database.CategoryDao
 import com.bruthi.aleworld.meusgastos.core.database.CredentialsDao
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
+import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_10_11
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_1_2
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_2_3
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_3_4
@@ -18,6 +19,7 @@ import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_7_8
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_8_9
 import com.bruthi.aleworld.meusgastos.core.database.MIGRATION_9_10
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
+import com.bruthi.aleworld.meusgastos.core.database.RecurringExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.SheetMonthDao
 import com.bruthi.aleworld.meusgastos.core.database.insertDefaultCategories
 import com.bruthi.aleworld.meusgastos.core.database.insertDefaultPaymentMethods
@@ -46,6 +48,7 @@ object DatabaseModule {
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
+                MIGRATION_10_11,
             )
             // Instalação nova: começa com as Áreas e Formas iniciais, até a primeira
             // sincronização.
@@ -74,4 +77,8 @@ object DatabaseModule {
 
     @Provides
     fun provideSheetMonthDao(database: AppDatabase): SheetMonthDao = database.sheetMonthDao()
+
+    @Provides
+    fun provideRecurringExpenseDao(database: AppDatabase): RecurringExpenseDao =
+        database.recurringExpenseDao()
 }

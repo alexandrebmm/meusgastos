@@ -10,6 +10,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -23,8 +24,12 @@ import com.bruthi.aleworld.meusgastos.biometric.BiometricGate
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.EditExpenseKey
+import com.bruthi.aleworld.meusgastos.feature.add.navigation.RecurringExpenseFormKey
+import com.bruthi.aleworld.meusgastos.feature.add.navigation.RecurringExpensesKey
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.addExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.add.navigation.editExpenseEntry
+import com.bruthi.aleworld.meusgastos.feature.add.navigation.recurringExpenseFormEntry
+import com.bruthi.aleworld.meusgastos.feature.add.navigation.recurringExpensesEntry
 import com.bruthi.aleworld.meusgastos.feature.details.navigation.detailsEntry
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.ListKey
 import com.bruthi.aleworld.meusgastos.feature.list.navigation.listEntry
@@ -51,14 +56,21 @@ import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinatio
  * Na tela "Detalhes", tocar num mês abre a "Listar" com aquele mês ([ListKey.month]),
  * também como uma aba por cima de "Adicionar".
  *
+ * "Gastos recorrentes" (e o formulário de cada um) abre por cima das Configurações. Tocar
+ * na notificação de lembrete de um deles aumenta [openAddRequests], o que volta para
+ * "Adicionar" (já preenchida pela própria tela).
+ *
  * Por cima de tudo, [CredentialsSetupGate] guia o primeiro acesso: sem URL do Apps Script,
  * explica como criar a planilha (e leva às Configurações para colar a URL); sem senha
  * salva no celular, pede login e senha.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MeusGastosRoot() {
+fun MeusGastosRoot(openAddRequests: Int = 0) {
     val backStack = rememberNavBackStack(AddExpenseKey)
+    LaunchedEffect(openAddRequests) {
+        if (openAddRequests > 0) backStack.navigateToTopLevel(AddExpenseKey)
+    }
     // A aba destacada é a da última chave de aba da pilha (ignora telas internas).
     val currentKey = backStack.lastOrNull { key ->
         TopLevelDestination.entries.any { key.isSameDestinationAs(it.key) }
@@ -102,9 +114,16 @@ fun MeusGastosRoot() {
                 settingsEntry(
                     onCategoriesClick = { backStack.add(CategoriesKey) },
                     onPaymentMethodsClick = { backStack.add(PaymentMethodsKey) },
+                    onRecurringExpensesClick = { backStack.add(RecurringExpensesKey) },
                 )
                 categoriesEntry(onBack = { backStack.removeLastOrNull() })
                 paymentMethodsEntry(onBack = { backStack.removeLastOrNull() })
+                recurringExpensesEntry(
+                    onBack = { backStack.removeLastOrNull() },
+                    onAdd = { backStack.add(RecurringExpenseFormKey()) },
+                    onEdit = { id -> backStack.add(RecurringExpenseFormKey(id)) },
+                )
+                recurringExpenseFormEntry(onBack = { backStack.removeLastOrNull() })
             },
             modifier = Modifier
                 .padding(innerPadding)

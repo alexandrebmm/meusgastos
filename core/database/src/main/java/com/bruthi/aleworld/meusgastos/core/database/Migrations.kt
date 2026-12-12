@@ -381,3 +381,24 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         )
     }
 }
+
+/** Versão 10 → 11: tabela `recurring_expenses`, dos gastos recorrentes (só no celular). */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `recurring_expenses` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `dayOfMonth` INTEGER NOT NULL,
+                `amount` TEXT,
+                `paymentMethod` TEXT NOT NULL,
+                `category` TEXT NOT NULL,
+                `place` TEXT NOT NULL,
+                `description` TEXT NOT NULL,
+                `mode` TEXT NOT NULL,
+                `lastHandledMonth` TEXT
+            )
+            """.trimIndent(),
+        )
+    }
+}

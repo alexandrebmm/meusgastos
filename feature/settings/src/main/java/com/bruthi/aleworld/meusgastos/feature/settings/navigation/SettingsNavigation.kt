@@ -20,17 +20,20 @@ data object CategoriesKey : NavKey
 data object PaymentMethodsKey : NavKey
 
 /**
- * Registra a tela "Configurações" no `entryProvider` do NavDisplay. [onCategoriesClick] e
- * [onPaymentMethodsClick] abrem as telas "Áreas" e "Formas" (quem navega é o app).
+ * Registra a tela "Configurações" no `entryProvider` do NavDisplay. [onCategoriesClick],
+ * [onPaymentMethodsClick] e [onRecurringExpensesClick] abrem as telas "Áreas", "Formas" e
+ * "Gastos recorrentes" (quem navega é o app).
  */
 fun EntryProviderScope<NavKey>.settingsEntry(
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
+    onRecurringExpensesClick: () -> Unit,
 ) {
     entry<SettingsKey> {
         SettingsScreen(
             onCategoriesClick = onCategoriesClick,
             onPaymentMethodsClick = onPaymentMethodsClick,
+            onRecurringExpensesClick = onRecurringExpensesClick,
         )
     }
 }

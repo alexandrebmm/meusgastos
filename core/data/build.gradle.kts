@@ -34,6 +34,8 @@ dependencies {
 
     api(libs.kotlinx.coroutines.android)
     implementation(libs.work.runtime.ktx)
+    // Notificações dos gastos recorrentes (NotificationCompat).
+    implementation(libs.core.ktx)
     implementation(libs.datastore.preferences)
 
     implementation(libs.hilt.android)

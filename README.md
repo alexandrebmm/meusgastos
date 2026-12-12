@@ -90,6 +90,24 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   confirmação, botão "Nova Forma"), nas colunas F, G e H. "Nova Forma" tem duas opções a
   mais: "Aceita ressarcimento" (coluna I) e "Esconde ressarcimento" (coluna J). Uma Forma
   usada em algum gasto não pode ser removida.
+- Gastos recorrentes: abre a tela "Gastos recorrentes" (renda, internet, ginásio...), com
+  o dia do mês, o Local, a Descrição, a Área, a Forma, o valor e o que o app faz no dia.
+  O "+" cadastra um; tocar num item edita (o ícone de lixeira exclui, com confirmação).
+  Cada um escolhe o que acontece no dia:
+  - "Lançar sozinho": o gasto (com valor obrigatório) é gravado e enviado à planilha como
+    qualquer outro, e uma notificação avisa;
+  - "Só lembrar": uma notificação lembra, e tocar nela abre "Adicionar" já preenchida (a
+    data dele neste mês, o valor, se tiver, Forma, Área, Local e Descrição) para conferir
+    e salvar. Bom para contas cujo valor muda (luz, água).
+
+  O app confere uma vez por dia (mesmo fechado, pelo WorkManager), ao abrir e ao salvar
+  um gasto recorrente. Só o mês atual conta: meses que passaram sem o celular conferir
+  (desligado, por exemplo) não são lançados depois. Dias 29 a 31 caem no último dia nos
+  meses mais curtos. Um gasto recorrente novo cujo dia já passou neste mês só começa no
+  mês que vem. Os gastos recorrentes ficam só no celular (não vão para a planilha); os
+  gastos lançados por eles vão. Ao salvar o primeiro, o app pede a permissão de
+  notificações (Android 13+); sem ela, os automáticos são lançados mesmo assim, só sem
+  aviso.
 - "Exibir valores": desligado, os valores exibidos aparecem como `€ •,••`.
 - "Biometria": ligada, "Listar" e "Detalhes" mostram uma tela de bloqueio e pedem a
   biometria (digital ou rosto) ou o bloqueio de tela do celular (PIN, padrão ou senha).
@@ -132,12 +150,12 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | Módulo | Conteúdo |
 | ------ | -------- |
 | `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
-| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `ThemeMode`, `Credentials`) |
-| `:core:database` | Room: gastos, credenciais, Áreas, Formas e abas de mês da planilha, DAOs e migrações |
+| `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `PlaceSuggestion`, `RecurringExpense`, `ThemeMode`, `Credentials`) |
+| `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha e gastos recorrentes, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
-| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore) |
+| `:core:data` | Repositórios, `SheetsSyncWorker`, preferências (DataStore: tema, exibir valores, URL do Apps Script), cifragem da senha da planilha (Android Keystore), gastos recorrentes (`RecurringExpensesWorker` diário e notificações) |
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, ícones) |
-| `:feature:add` | Tela "Adicionar" |
+| `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
 | `:feature:details` | Tela "Detalhes" (total de cada mês) |
 | `:feature:settings` | Tela "Configurações" e popup de configuração inicial |
@@ -175,6 +193,6 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ./gradlew test
 ```
 
-Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local), `feature/add`, `feature/list` (filtro,
+Testes unitários em `core/data` (totais por mês, cifragem da senha, sugestões de Local, regras dos gastos recorrentes), `feature/add`, `feature/list` (filtro,
 totais, ressarcimento, formatação), `feature/details` (nome do mês) e `feature/settings`
 (regras de senha e configuração inicial).
