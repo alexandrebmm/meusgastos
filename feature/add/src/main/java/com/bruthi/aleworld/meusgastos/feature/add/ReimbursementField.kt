@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.add
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,6 +9,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,17 +24,24 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import com.bruthi.aleworld.meusgastos.core.ui.component.CurrencyTextField
+import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
+import java.math.BigDecimal
+import java.math.RoundingMode
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ReimbursementFieldPreviewData
 import com.bruthi.aleworld.meusgastos.feature.add.dataprovider.ReimbursementFieldPreviewParameterProvider
 
 /**
  * "[ ] Requer ressarcimento?" — quando marcado, aparece à frente o campo "Quem?" (uma
- * única linha) para digitar o nome. Por enquanto, só guarda o estado no ViewModel.
+ * única linha) para digitar o nome e, embaixo, "Quanto devolve?": o valor que a pessoa
+ * deve, sempre informado em euros (de € 0,01 até o valor do gasto, [expenseAmount]). O
+ * atalho "Metade" preenche a metade do gasto, o caso mais comum.
  *
  * O ícone à direita do "Quem?" apaga o nome, coloca o foco no campo e abre o teclado
  * para digitar outro.
@@ -43,15 +52,20 @@ internal fun ReimbursementField(
     onRequiresReimbursementChanged: (Boolean) -> Unit,
     person: String,
     onPersonChanged: (String) -> Unit,
+    amountText: String,
+    onAmountChanged: (String) -> Unit,
+    expenseAmount: BigDecimal?,
+    amountError: String?,
     modifier: Modifier = Modifier,
 ) {
     val personFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         // Checkbox + texto formam um único alvo de toque.
         Row(
@@ -92,6 +106,34 @@ internal fun ReimbursementField(
             )
         }
     }
+
+    if (requiresReimbursement) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            CurrencyTextField(
+                label = "Quanto devolve?",
+                value = amountText,
+                onValueChange = onAmountChanged,
+                showEmptyMask = false,
+                isError = amountError != null,
+                supportingText = amountError,
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+            val half = expenseAmount?.takeIf { it.signum() > 0 }
+                ?.divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
+            if (half != null) {
+                AssistChip(
+                    onClick = { onAmountChanged(half.toPlainString().replace('.', ',')) },
+                    label = { Text("Metade (${half.toEuroLabel()})") },
+                )
+            }
+        }
+    }
+    }
 }
 
 // region Preview
@@ -107,6 +149,10 @@ private fun ReimbursementFieldPreview(
             onRequiresReimbursementChanged = {},
             person = data.person,
             onPersonChanged = {},
+            amountText = data.amountText,
+            onAmountChanged = {},
+            expenseAmount = data.expenseAmount,
+            amountError = data.amountError,
         )
     }
 }

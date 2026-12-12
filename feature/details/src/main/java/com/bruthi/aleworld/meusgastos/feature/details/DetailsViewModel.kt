@@ -10,10 +10,14 @@ import com.bruthi.aleworld.meusgastos.core.data.repository.UserPreferencesReposi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
 import javax.inject.Inject
+import com.bruthi.aleworld.meusgastos.core.model.PersonDebt
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,12 +36,17 @@ class DetailsViewModel @Inject constructor(
     expenseRepository: ExpenseRepository,
     private val monthlyTotalRepository: MonthlyTotalRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    reimbursementRepository: ReimbursementRepository,
+    private val reimbursementRepository: ReimbursementRepository,
 ) : ViewModel() {
 
     private val syncingMonths = MutableStateFlow<Set<YearMonth>>(emptySet())
 
     private val message = MutableStateFlow<String?>(null)
+
+    private val chargeDialog = MutableStateFlow<ChargeDialogState?>(null)
+
+    private val _events = Channel<DetailsEvent>(Channel.BUFFERED)
+    val events: Flow<DetailsEvent> = _events.receiveAsFlow()
 
     val uiState: StateFlow<DetailsUiState> = combine(
         monthlyTotalRepository.observeMonthlyTotals(),
@@ -54,7 +63,7 @@ class DetailsViewModel @Inject constructor(
             pendingDebts = pendingDebts,
             isLoading = false,
         )
-    }.stateIn(
+    }.combine(chargeDialog) { state, dialog -> state.copy(chargeDialog = dialog) }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DetailsUiState(),
@@ -79,6 +88,33 @@ class DetailsViewModel @Inject constructor(
             val result = monthlyTotalRepository.syncSheetTotal(month)
             syncingMonths.update { it - month }
             if (result is SheetReadResult.Failure) message.value = result.message
+        }
+    }
+
+    /** "Cobrar": abre o popup para confirmar quanto [debt] deve em cada ressarcimento. */
+    fun onChargeClick(debt: PersonDebt) {
+        chargeDialog.value = ChargeDialogState.from(debt)
+    }
+
+    fun onChargeAmountChange(id: Long, text: String) {
+        chargeDialog.update { it?.copy(amountTexts = it.amountTexts + (id to text)) }
+    }
+
+    fun onChargeDismiss() {
+        chargeDialog.value = null
+    }
+
+    /**
+     * "Enviar pelo WhatsApp": grava os valores confirmados (o cartão passa a usá-los) e
+     * pede para a tela abrir o WhatsApp com a mensagem.
+     */
+    fun onChargeConfirm() {
+        val state = chargeDialog.value ?: return
+        if (!state.isValid) return
+        chargeDialog.value = null
+        viewModelScope.launch {
+            reimbursementRepository.setExpectedAmounts(state.confirmedAmounts())
+            _events.send(DetailsEvent.SendCharge(debtReminderMessage(state.confirmedDebt())))
         }
     }
 

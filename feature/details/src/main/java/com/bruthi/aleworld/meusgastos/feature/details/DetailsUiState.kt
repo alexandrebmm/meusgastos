@@ -19,6 +19,13 @@ data class DetailsUiState(
     val message: String? = null,
     /** Quem deve ressarcimentos pendentes (cartão "A receber"); vazio sem pendências. */
     val pendingDebts: List<PersonDebt> = emptyList(),
+    /** Popup "Cobrar" (confirmar os valores antes de enviar); null fechado. */
+    val chargeDialog: ChargeDialogState? = null,
     /** true até o Room responder, para não piscar o aviso de "nenhum gasto". */
     val isLoading: Boolean = true,
 )
+
+sealed interface DetailsEvent {
+    /** Valores confirmados: abrir o WhatsApp com [message]. */
+    data class SendCharge(val message: String) : DetailsEvent
+}

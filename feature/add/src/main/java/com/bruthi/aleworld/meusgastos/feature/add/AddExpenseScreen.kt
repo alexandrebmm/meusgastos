@@ -101,6 +101,7 @@ fun AddExpenseScreen(
         onPaymentMethodChanged = viewModel::onPaymentMethodChanged,
         onRequiresReimbursementChanged = viewModel::onRequiresReimbursementChanged,
         onReimbursementPersonChanged = viewModel::onReimbursementPersonChanged,
+        onReimbursementAmountChanged = viewModel::onReimbursementAmountChanged,
         onCategoryChanged = viewModel::onCategoryChanged,
         onPlaceChanged = viewModel::onPlaceChanged,
         onPlaceSuggestionSelected = viewModel::onPlaceSuggestionSelected,
@@ -154,6 +155,7 @@ internal fun AddExpenseContent(
     autoFocusAmount: Boolean = true,
     allowedMonth: YearMonth? = null,
     showsReimbursementField: Boolean = true,
+    onReimbursementAmountChanged: (String) -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -255,6 +257,10 @@ internal fun AddExpenseContent(
                     onRequiresReimbursementChanged = onRequiresReimbursementChanged,
                     person = uiState.reimbursementPerson,
                     onPersonChanged = onReimbursementPersonChanged,
+                    amountText = uiState.reimbursementAmountText,
+                    onAmountChanged = onReimbursementAmountChanged,
+                    expenseAmount = uiState.amount,
+                    amountError = uiState.reimbursementAmountError,
                 )
             }
 

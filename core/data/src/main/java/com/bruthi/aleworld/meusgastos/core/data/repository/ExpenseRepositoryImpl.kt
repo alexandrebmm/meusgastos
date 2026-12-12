@@ -58,7 +58,12 @@ class ExpenseRepositoryImpl @Inject constructor(
                 reimbursementPerson = null
             )
             // Ligado ao gasto original: fica sempre logo abaixo dele na lista.
-            dao.insert(reimbursementExpense.toEntity().copy(reimbursementOfId = originalId))
+            dao.insert(
+                reimbursementExpense.toEntity().copy(
+                    reimbursementOfId = originalId,
+                    expectedReimbursement = expense.reimbursementAmount?.toPlainString(),
+                ),
+            )
         }
         requestSync(YearMonth.from(expense.date))
     }

@@ -65,12 +65,22 @@ fun DetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is DetailsEvent.SendCharge -> context.sendDebtReminder(event.message)
+            }
+        }
+    }
 
     DetailsContent(
         uiState = uiState,
         onMonthClick = onMonthClick,
         onMonthSummaryClick = onMonthSummaryClick,
-        onChargeDebt = { debt -> context.sendDebtReminder(debt) },
+        onChargeDebt = viewModel::onChargeClick,
+        onChargeAmountChange = viewModel::onChargeAmountChange,
+        onChargeDismiss = viewModel::onChargeDismiss,
+        onChargeConfirm = viewModel::onChargeConfirm,
         onSyncMonthClick = viewModel::onSyncMonthClick,
         onHideAmountsToggle = viewModel::onHideAmountsToggle,
         onMessageShown = viewModel::onMessageShown,
@@ -94,7 +104,19 @@ internal fun DetailsContent(
     onHideAmountsToggle: () -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
+    onChargeAmountChange: (id: Long, text: String) -> Unit = { _, _ -> },
+    onChargeDismiss: () -> Unit = {},
+    onChargeConfirm: () -> Unit = {},
 ) {
+    uiState.chargeDialog?.let { dialog ->
+        ChargeDialog(
+            state = dialog,
+            onAmountChange = onChargeAmountChange,
+            onDismiss = onChargeDismiss,
+            onConfirm = onChargeConfirm,
+        )
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -245,13 +267,13 @@ internal fun MonthlyTotalRow(
 }
 
 /**
- * Abre o WhatsApp com a cobrança ([debtReminderMessage]) para o usuário escolher o contato.
- * Sem WhatsApp, abre o "Compartilhar" do Android com o mesmo texto.
+ * Abre o WhatsApp com a cobrança ([message], ver [debtReminderMessage]) para o usuário
+ * escolher o contato. Sem WhatsApp, abre o "Compartilhar" do Android com o mesmo texto.
  */
-private fun Context.sendDebtReminder(debt: PersonDebt) {
+private fun Context.sendDebtReminder(message: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_TEXT, debtReminderMessage(debt))
+        .putExtra(Intent.EXTRA_TEXT, message)
     try {
         startActivity(Intent(send).setPackage(WHATSAPP_PACKAGE))
     } catch (e: ActivityNotFoundException) {
