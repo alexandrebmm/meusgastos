@@ -40,7 +40,8 @@ private val ShortDateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 /**
  * Cartão "A receber" da tela "Detalhes": uma linha por pessoa ("Thiago te deve € 45,30" e
  * quantos ressarcimentos), com o botão "Cobrar" ([onCharge], que manda a cobrança pelo
- * WhatsApp). Tocar na pessoa mostra ou esconde os ressarcimentos dela.
+ * WhatsApp, depois de confirmar os valores). Tocar na pessoa mostra ou esconde os
+ * ressarcimentos dela, com quanto devolve de cada gasto ou "a confirmar".
  */
 @Composable
 internal fun PendingDebtsCard(
@@ -121,7 +122,10 @@ private fun PersonDebtRow(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = item.amount?.toEuroLabel(hideAmounts) ?: "sem valor",
+                            text = item.amount?.let { amount ->
+                                val original = item.originalAmount?.let { " de ${it.toEuroLabel(hideAmounts)}" }.orEmpty()
+                                amount.toEuroLabel(hideAmounts) + original
+                            } ?: "a confirmar",
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (item.amount == null) {
                                 MaterialTheme.colorScheme.onSurfaceVariant

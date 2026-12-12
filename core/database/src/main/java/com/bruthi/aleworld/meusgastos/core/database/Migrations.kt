@@ -412,3 +412,14 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
         )
     }
 }
+
+/**
+ * Versão 12 → 13: coluna `expectedReimbursement` em `expenses`, com quanto a pessoa deve
+ * devolver num ressarcimento. Os ressarcimentos que já existiam ficam sem valor (a
+ * confirmar).
+ */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `expenses` ADD COLUMN `expectedReimbursement` TEXT")
+    }
+}

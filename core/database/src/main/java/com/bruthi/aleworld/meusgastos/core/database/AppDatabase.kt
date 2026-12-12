@@ -18,7 +18,8 @@ import androidx.room.TypeConverters
  * - 10: `createdAt` dos gastos como texto "yyyy-MM-dd HH:mm:ss.SSS" em vez de
  *   milissegundos — ver [MIGRATION_9_10];
  * - 11: gastos recorrentes, na tabela `recurring_expenses` — ver [MIGRATION_10_11];
- * - 12: orçamento mensal por Área, na tabela `budgets` — ver [MIGRATION_11_12].
+ * - 12: orçamento mensal por Área, na tabela `budgets` — ver [MIGRATION_11_12];
+ * - 13: valor a devolver nos ressarcimentos (`expectedReimbursement`) — ver [MIGRATION_12_13].
  */
 @Database(
     entities = [
@@ -30,7 +31,7 @@ import androidx.room.TypeConverters
         RecurringExpenseEntity::class,
         BudgetEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = false,
 )
 @TypeConverters(LocalDateConverter::class, LocalDateTimeConverter::class)

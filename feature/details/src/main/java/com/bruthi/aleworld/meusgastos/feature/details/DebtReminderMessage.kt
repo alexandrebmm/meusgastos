@@ -26,16 +26,16 @@ fun PersonDebt.headline(hideAmounts: Boolean): String =
     if (total.signum() > 0) {
         "$person te deve ${total.toEuroLabel(hideAmounts)}"
     } else {
-        "$person tem ressarcimento pendente"
+        "$person: valor a confirmar"
     }
 
-/** "3 ressarcimentos pendentes, 1 sem valor". */
+/** "3 ressarcimentos pendentes, 1 a confirmar". */
 fun PersonDebt.itemsSummary(): String {
     val count = items.size
     val base = if (count == 1) "1 ressarcimento pendente" else "$count ressarcimentos pendentes"
     return when (unknownAmountCount) {
         0 -> base
-        1 -> "$base, 1 sem valor"
-        else -> "$base, $unknownAmountCount sem valor"
+        1 -> "$base, 1 a confirmar"
+        else -> "$base, $unknownAmountCount a confirmar"
     }
 }

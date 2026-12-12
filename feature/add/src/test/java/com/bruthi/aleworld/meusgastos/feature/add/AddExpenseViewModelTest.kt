@@ -248,7 +248,29 @@ class AddExpenseViewModelTest {
         assertFalse(viewModel.uiState.value.isFormValid)
 
         viewModel.onReimbursementPersonChanged("Ana")
+        // Sem "Quanto devolve?" ainda não vale.
+        assertFalse(viewModel.uiState.value.isFormValid)
+
+        viewModel.onReimbursementAmountChanged("6,17")
         assertTrue(viewModel.uiState.value.isFormValid)
+    }
+
+    @Test
+    fun `reimbursement amount must be at most the expense amount and is saved`() {
+        fillValidForm()
+        viewModel.onRequiresReimbursementChanged(true)
+        viewModel.onReimbursementPersonChanged("Ana")
+
+        viewModel.onReimbursementAmountChanged("12,35")
+        assertFalse(viewModel.uiState.value.isFormValid)
+        assertEquals("No máximo o valor do gasto (€ 12,34)", viewModel.uiState.value.reimbursementAmountError)
+
+        viewModel.onReimbursementAmountChanged("2,30")
+        assertTrue(viewModel.uiState.value.isFormValid)
+
+        viewModel.onSaveClicked()
+
+        assertEquals(BigDecimal("2.30"), repository.added.single().reimbursementAmount)
     }
 
     @Test

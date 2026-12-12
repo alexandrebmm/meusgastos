@@ -31,7 +31,10 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   (ex.: "Pingo Doce" → Alimentação e ActivoBank) e leva o cursor para a Descrição. Vale
   também na edição de um gasto.
 - "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
-  (Local "ressarcimento <nome>", Descrição com o Local do gasto). O campo some quando a
+  (Local "ressarcimento <nome>", Descrição com o Local do gasto). Marcado, pede "Quem?" e
+  "Quanto devolve?": o valor, em euros, que a pessoa deve (de € 0,01 até o valor do gasto;
+  o atalho "Metade" preenche a metade). Esse valor fica só no celular e é usado em "A
+  receber", na tela "Detalhes". O campo some quando a
   Forma escolhida está marcada como "Esconde ressarcimento".
 - O botão "Salvar" fica fixo embaixo (acima do teclado) e só ativa com tudo preenchido;
   "Concluir" no teclado da Descrição também salva.
@@ -70,13 +73,17 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 
 **Detalhes**
 - "A receber" (no topo, se houver ressarcimentos pendentes): uma linha por pessoa, por
-  exemplo "Thiago te deve € 45,30 · 2 ressarcimentos pendentes". O valor é a soma dos gastos
-  originais dos ressarcimentos ainda sem valor ("ressarcimento <nome>"), de todos os meses
-  que estão no celular; um ressarcimento cujo gasto original não está no celular conta como
-  "sem valor". Tocar na pessoa mostra cada ressarcimento (data, Local e valor). "Cobrar"
-  abre o WhatsApp com a mensagem pronta (a lista e o total) para escolher o contato; sem
-  WhatsApp, abre o "Compartilhar" do Android. Quando o ressarcimento é marcado como
-  recebido na "Listar", ele sai da conta.
+  exemplo "Thiago te deve € 5,25 · 2 ressarcimentos pendentes". O valor é a soma do que a
+  pessoa deve devolver em cada ressarcimento ainda não recebido ("ressarcimento <nome>"),
+  de todos os meses que estão no celular. Esse valor é sempre informado em euros (nunca em
+  %): no "Quanto devolve?" ao adicionar o gasto ou no "Cobrar". Ressarcimentos sem valor
+  informado (os antigos e os que vêm da planilha) aparecem como "a confirmar" e não
+  entram na soma. Tocar na pessoa mostra cada ressarcimento (data, Local e "€ 3,25 de
+  € 6,50"). "Cobrar" abre um popup para confirmar o valor de cada ressarcimento (com o
+  atalho "Metade"; no máximo o valor do gasto) e, em "Enviar pelo WhatsApp", grava os
+  valores e abre o WhatsApp com a mensagem pronta (a lista e o total) para escolher o
+  contato; sem WhatsApp, abre o "Compartilhar" do Android. Quando o ressarcimento é
+  marcado como recebido na "Listar", ele sai da conta.
 - Resumo mês a mês: uma linha por mês ("Janeiro/2026" e o total do mês), do mais recente
   para o mais antigo.
 - Meses com gastos no celular: o total segue as mesmas regras do rodapé da "Listar" (o

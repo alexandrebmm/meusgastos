@@ -75,11 +75,26 @@ abstract class ExpenseDao {
      */
     @Query(
         "SELECT r.id AS id, r.place AS place, r.description AS description, r.date AS date, " +
-            "p.amount AS originalAmount, p.date AS originalDate, p.place AS originalPlace " +
+            "p.amount AS originalAmount, p.date AS originalDate, p.place AS originalPlace, " +
+            "r.expectedReimbursement AS expectedAmount " +
             "FROM expenses r LEFT JOIN expenses p ON r.reimbursementOfId = p.id " +
             "WHERE r.amount IS NULL OR TRIM(r.amount) = ''",
     )
     abstract fun observeUnsettledRows(): Flow<List<PendingReimbursementRow>>
+
+    /** Confirma quanto a pessoa deve no ressarcimento [id] (string decimal). */
+    @Query("UPDATE expenses SET expectedReimbursement = :amount WHERE id = :id")
+    abstract suspend fun setExpectedReimbursement(id: Long, amount: String)
+
+    /**
+     * Valores a devolver já confirmados das linhas que estão na planilha, para não se
+     * perderem quando a sincronização troca as linhas do mês ([replaceSyncedBetween]).
+     */
+    @Query(
+        "SELECT remoteId, expectedReimbursement FROM expenses " +
+            "WHERE remoteId IS NOT NULL AND expectedReimbursement IS NOT NULL",
+    )
+    abstract suspend fun getExpectedReimbursements(): List<ExpectedReimbursementRow>
 
     @Query("SELECT * FROM expenses WHERE id = :id")
     abstract suspend fun getById(id: Long): ExpenseEntity?
@@ -176,6 +191,8 @@ abstract class ExpenseDao {
         val pendingEdits = getPendingEdits()
             .mapNotNull { entity -> entity.remoteId?.let { it to entity.id } }
             .toMap()
+        // O valor a devolver só existe no celular: passa para a linha nova (mesmo ID).
+        val expected = getExpectedReimbursements().associate { it.remoteId to it.expectedReimbursement }
         deleteSyncedReimbursementsOfPeriod(fromDate, toDate)
         deleteSyncedBetween(fromDate, toDate)
         var lastOriginalId: Long? = null
@@ -186,7 +203,12 @@ abstract class ExpenseDao {
                 // (novo id), então a ligação é refeita.
                 keptId != null && row.isReimbursement -> setReimbursementOf(keptId, lastOriginalId)
                 keptId != null -> lastOriginalId = keptId
-                row.isReimbursement -> insert(row.entity.copy(reimbursementOfId = lastOriginalId))
+                row.isReimbursement -> insert(
+                    row.entity.copy(
+                        reimbursementOfId = lastOriginalId,
+                        expectedReimbursement = row.entity.remoteId?.let(expected::get),
+                    ),
+                )
                 else -> lastOriginalId = insert(row.entity)
             }
         }

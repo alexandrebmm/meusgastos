@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.core.data.repository
 
 import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.model.PersonDebt
+import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -14,4 +15,8 @@ class RoomReimbursementRepository @Inject constructor(
 
     override fun observePendingDebts(): Flow<List<PersonDebt>> =
         dao.observeUnsettledRows().map { pendingDebts(it) }
+
+    override suspend fun setExpectedAmounts(amounts: Map<Long, BigDecimal>) {
+        amounts.forEach { (id, amount) -> dao.setExpectedReimbursement(id, amount.toPlainString()) }
+    }
 }

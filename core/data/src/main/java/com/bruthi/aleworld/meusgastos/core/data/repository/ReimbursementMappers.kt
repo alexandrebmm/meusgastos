@@ -12,9 +12,10 @@ const val UNKNOWN_PERSON = "Sem nome"
 
 /**
  * Agrupa as linhas de ressarcimento sem valor ([rows]) por pessoa (o nome depois de
- * "ressarcimento" no Local, sem diferenciar maiúsculas). Cada item usa a data, o Local e o
- * valor do gasto original; sem o original, a data da linha, a Descrição (que guarda o Local
- * do gasto) e valor desconhecido. Linhas que não são de ressarcimento ficam de fora.
+ * "ressarcimento" no Local, sem diferenciar maiúsculas). Cada item usa a data e o Local do
+ * gasto original (sem ele, a data da linha e a Descrição, que guarda o Local do gasto) e,
+ * como valor, o que a pessoa deve devolver já confirmado (sem ele, "a confirmar", que não
+ * soma no total). Linhas que não são de ressarcimento ficam de fora.
  */
 fun pendingDebts(rows: List<PendingReimbursementRow>): List<PersonDebt> =
     rows
@@ -28,7 +29,8 @@ fun pendingDebts(rows: List<PendingReimbursementRow>): List<PersonDebt> =
                         id = row.id,
                         date = row.originalDate ?: row.date,
                         place = row.originalPlace?.takeIf(String::isNotBlank) ?: row.description,
-                        amount = row.originalAmount?.toBigDecimalOrNull(),
+                        amount = row.expectedAmount?.toBigDecimalOrNull(),
+                        originalAmount = row.originalAmount?.toBigDecimalOrNull(),
                     )
                 }
                 .sortedWith(compareBy<PendingReimbursement> { it.date }.thenBy { it.id })

@@ -14,4 +14,12 @@ data class PendingReimbursementRow(
     val originalAmount: String?,
     val originalDate: LocalDate?,
     val originalPlace: String?,
+    /** Quanto a pessoa deve, já confirmado ([ExpenseEntity.expectedReimbursement]). */
+    val expectedAmount: String?,
+)
+
+/** Valor a devolver já confirmado de uma linha que já está na planilha ([remoteId]). */
+data class ExpectedReimbursementRow(
+    val remoteId: String,
+    val expectedReimbursement: String,
 )
