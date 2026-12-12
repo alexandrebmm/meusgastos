@@ -108,7 +108,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   - "Por Área": um gráfico de barras horizontais, uma barra por Área na cor dela, com o
     valor, a % do mês e a variação em relação ao mês anterior ("novo" se não houve gasto
     nela; Áreas que só tiveram gasto no mês anterior aparecem com "−100%"). A variação
-    por Área precisa dos gastos do mês anterior no celular;
+    por Área precisa dos gastos do mês anterior no celular. Tocar numa Área abre a
+    "Evolução por Área" dela;
   - "Orçamentos" (se alguma Área tiver limite): a barra de progresso de cada uma no mês;
   - "Por Forma": o mesmo gráfico, por Forma, sem a variação;
   - "Ver gastos de <mês>" abre a "Listar" com aquele mês. O botão de olho também vale aqui.
@@ -118,6 +119,20 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   a "Listar", que baixa a aba inteira para o celular.
 - A lista de abas da planilha é atualizada a cada vez que a tela abre (com internet).
 - Botão de olho na barra superior, o mesmo "Ocultar valores" da "Listar".
+- "Evolução por Área" (botão no topo da tela, ou tocando numa Área no "Resumo do mês"):
+  - escolha da Área (as etiquetas coloridas, em linha rolável) e do período: "6 meses"
+    (padrão) ou "12 meses", sempre até o mês atual;
+  - a frase da tendência, a partir dos meses completos (o mês atual não entra): "Alimentação
+    subindo desde agosto" (2 ou mais meses seguidos subindo), "... caindo desde ...",
+    "<mês> acima/abaixo da média dos meses anteriores" (mais de 15% de diferença) ou
+    "estável". Precisa de pelo menos 3 meses completos com dados;
+  - o gráfico de linhas, na cor da Área. O mês atual é um círculo vazado; o orçamento da
+    Área, se houver, é uma linha tracejada vermelha. Os valores vêm dos gastos do celular
+    (ressarcimentos inclusive, que descontam);
+  - meses que só estão na planilha ficam sem dados (a linha é interrompida), com um aviso;
+    tocar neles na lista abre a "Listar" para sincronizá-los;
+  - a lista mês a mês (o mais recente em cima), com o valor em vermelho quando passou do
+    orçamento. O botão de olho também vale aqui.
 
 **Configurações**
 - Tema do app (claro, escuro ou do sistema).
@@ -219,7 +234,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 | `:core:ui` | Tema, componentes compartilhados (campo de valor, menus, popup que respeita o teclado, cores de Forma/Área, botão de olho, formato dos valores em euro, pedido de biometria, barra de orçamento, ícones) |
 | `:feature:add` | Telas "Adicionar", "Editar despesa" e "Gastos recorrentes" (lista e formulário), sugestões de Local, gastos recorrentes (`RecurringExpensesWorker` diário e notificações), detecção de gasto repetido e leitura da foto do recibo (ML Kit) |
 | `:feature:list` | Tela "Listar" (filtro, detalhes, ressarcimento) |
-| `:feature:details` | Telas "Detalhes" (total de cada mês e "A receber": ressarcimentos por pessoa e cobrança) e "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) |
+| `:feature:details` | Telas "Detalhes" (total de cada mês e "A receber": ressarcimentos por pessoa e cobrança), "Resumo do mês" (gráficos por Área e Forma, comparação com o mês anterior) e "Evolução por Área" (gráfico de linhas de 6 ou 12 meses, tendência) |
 | `:feature:settings` | Tela "Configurações" (e "Áreas", "Formas", "Orçamentos" e "Backup"), popup de configuração inicial e o backup local em JSON (exportar e importar) |
 
 O script da planilha fica em [apps-script/Code.gs](apps-script/Code.gs) e é colado
@@ -306,5 +321,5 @@ Etapas da refatoração:
 ```
 
 Testes unitários em `core/data` (totais por mês, cifragem da senha, orçamentos), `feature/add` (formulário, gasto repetido, sugestões de Local, regras dos gastos recorrentes, leitura do recibo), `feature/list` (filtro,
-totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, ressarcimentos por pessoa, mensagem de cobrança) e `feature/settings`
+totais, ressarcimento, formatação), `feature/details` (nome do mês, resumo do mês, evolução e tendência por Área, ressarcimentos por pessoa, mensagem de cobrança) e `feature/settings`
 (regras de senha, configuração inicial, arquivo e textos do backup).

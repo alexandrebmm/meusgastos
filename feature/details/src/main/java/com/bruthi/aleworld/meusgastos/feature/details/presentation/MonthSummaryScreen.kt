@@ -1,6 +1,7 @@
 package com.bruthi.aleworld.meusgastos.feature.details.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.ui.color.colors
 import com.bruthi.aleworld.meusgastos.core.ui.component.BudgetProgressRow
 import com.bruthi.aleworld.meusgastos.core.ui.component.CategoryTag
@@ -63,6 +65,7 @@ fun MonthSummaryScreen(
     month: YearMonth,
     onBack: () -> Unit,
     onSeeExpenses: (YearMonth) -> Unit,
+    onCategoryClick: (ExpenseCategory) -> Unit,
     viewModel: MonthSummaryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -74,6 +77,7 @@ fun MonthSummaryScreen(
         onBack = onBack,
         onSeeExpenses = { onSeeExpenses(month) },
         onHideAmountsToggle = viewModel::onHideAmountsToggle,
+        onCategoryClick = onCategoryClick,
     )
 }
 
@@ -86,6 +90,7 @@ internal fun MonthSummaryContent(
     onSeeExpenses: () -> Unit,
     onHideAmountsToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    onCategoryClick: (ExpenseCategory) -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -165,7 +170,7 @@ internal fun MonthSummaryContent(
                     } else {
                         "Sem os gastos de ${summary.previousMonth.toMonthYearLabel()} no celular " +
                             "para comparar cada Área"
-                    },
+                    } + ". Toque numa Área para ver a evolução dela.",
                 ) {
                     val maxTotal = summary.byCategory.maxOfPositive { it.total }
                     summary.byCategory.forEach { share ->
@@ -176,6 +181,7 @@ internal fun MonthSummaryContent(
                             amount = share.total.toEuroLabel(hidden = uiState.hideAmounts),
                             share = share.shareOfMonth?.toPercentLabel(),
                             change = if (summary.hasPreviousDetails) share.changeLabel() else null,
+                            onClick = { onCategoryClick(share.category) },
                         )
                     }
                 }
@@ -276,8 +282,19 @@ private fun ShareBar(
     amount: String,
     share: String?,
     change: ChangeLabel?,
+    onClick: (() -> Unit)? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = if (onClick != null) {
+            Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp)
+        } else {
+            Modifier
+        },
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

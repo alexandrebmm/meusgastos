@@ -29,7 +29,9 @@ import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.addExp
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.editExpenseEntry
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.recurringExpenseFormEntry
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.recurringExpensesEntry
+import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.CategoryTrendKey
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.MonthSummaryKey
+import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.categoryTrendEntry
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.detailsEntry
 import com.bruthi.aleworld.meusgastos.feature.details.presentation.navigation.monthSummaryEntry
 import com.bruthi.aleworld.meusgastos.feature.list.presentation.navigation.ListKey
@@ -117,11 +119,21 @@ fun MeusGastosRoot(openAddRequests: Int = 0) {
                         backStack.navigateToTopLevel(ListKey(month = month.toString()))
                     },
                     onMonthSummaryClick = { month -> backStack.add(MonthSummaryKey(month.toString())) },
+                    onCategoryTrendClick = { backStack.add(CategoryTrendKey()) },
                     protectedContent = { content -> BiometricGate(content = content) },
                 )
                 monthSummaryEntry(
                     onBack = { backStack.removeLastOrNull() },
                     onSeeExpenses = { month ->
+                        backStack.navigateToTopLevel(ListKey(month = month.toString()))
+                    },
+                    onCategoryClick = { name -> backStack.add(CategoryTrendKey(categoryName = name)) },
+                    protectedContent = { content -> BiometricGate(content = content) },
+                )
+                // "Evolução por Área" abre por cima de "Detalhes" ou do "Resumo do mês".
+                categoryTrendEntry(
+                    onBack = { backStack.removeLastOrNull() },
+                    onMonthClick = { month ->
                         backStack.navigateToTopLevel(ListKey(month = month.toString()))
                     },
                     protectedContent = { content -> BiometricGate(content = content) },

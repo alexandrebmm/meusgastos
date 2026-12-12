@@ -60,6 +60,7 @@ import java.time.YearMonth
 fun DetailsScreen(
     onMonthClick: (YearMonth) -> Unit,
     onMonthSummaryClick: (YearMonth) -> Unit,
+    onCategoryTrendClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetailsViewModel = hiltViewModel(),
 ) {
@@ -77,6 +78,7 @@ fun DetailsScreen(
         uiState = uiState,
         onMonthClick = onMonthClick,
         onMonthSummaryClick = onMonthSummaryClick,
+        onCategoryTrendClick = onCategoryTrendClick,
         onChargeDebt = viewModel::onChargeClick,
         onChargeAmountChange = viewModel::onChargeAmountChange,
         onChargeDismiss = viewModel::onChargeDismiss,
@@ -107,6 +109,7 @@ internal fun DetailsContent(
     onChargeAmountChange: (id: Long, text: String) -> Unit = { _, _ -> },
     onChargeDismiss: () -> Unit = {},
     onChargeConfirm: () -> Unit = {},
+    onCategoryTrendClick: () -> Unit = {},
 ) {
     uiState.chargeDialog?.let { dialog ->
         ChargeDialog(
@@ -157,6 +160,17 @@ internal fun DetailsContent(
                     .fillMaxSize()
                     .padding(paddingValues),
             ) {
+                item(key = "category-trend") {
+                    OutlinedButton(
+                        onClick = onCategoryTrendClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text("Evolução por Área")
+                    }
+                }
                 if (uiState.pendingDebts.isNotEmpty()) {
                     item(key = "pending-debts") {
                         PendingDebtsCard(
