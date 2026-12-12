@@ -17,12 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
-import com.bruthi.aleworld.meusgastos.core.data.security.AppLock
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.applock.LockAppUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.ObserveThemeModeUseCase
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.RecurringPrefillRequests
-import com.bruthi.aleworld.meusgastos.navigation.MeusGastosRoot
+import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.RequestRecurringPrefillUseCase
+import com.bruthi.aleworld.meusgastos.presentation.navigation.MeusGastosRoot
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -34,13 +35,13 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity() {
 
     @Inject
-    lateinit var userPreferencesRepository: UserPreferencesRepository
+    lateinit var observeThemeMode: ObserveThemeModeUseCase
 
     @Inject
-    lateinit var appLock: AppLock
+    lateinit var lockApp: LockAppUseCase
 
     @Inject
-    lateinit var recurringPrefillRequests: RecurringPrefillRequests
+    lateinit var requestRecurringPrefill: RequestRecurringPrefillUseCase
 
     // Aumenta a cada toque numa notificação de lembrete: a navegação abre "Adicionar".
     private var openAddRequests by mutableIntStateOf(0)
@@ -53,7 +54,7 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) handleLaunchIntent(intent)
         setContent {
             // O tema escolhido em Configurações é aplicado assim que muda.
-            val themeMode by userPreferencesRepository.themeMode
+            val themeMode by observeThemeMode()
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val darkTheme = when (themeMode) {
                 ThemeMode.DARK -> true
@@ -118,7 +119,7 @@ class MainActivity : FragmentActivity() {
         val id = intent?.getLongExtra(RecurringPrefillRequests.EXTRA_RECURRING_EXPENSE_ID, 0L) ?: 0L
         if (id <= 0L) return
         intent?.removeExtra(RecurringPrefillRequests.EXTRA_RECURRING_EXPENSE_ID)
-        recurringPrefillRequests.request(id)
+        requestRecurringPrefill(id)
         openAddRequests++
     }
 
@@ -128,7 +129,7 @@ class MainActivity : FragmentActivity() {
      */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) appLock.lock()
+        if (!isChangingConfigurations) lockApp()
     }
 
     companion object {

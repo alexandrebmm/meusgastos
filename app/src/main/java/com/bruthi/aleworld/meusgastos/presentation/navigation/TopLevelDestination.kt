@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.navigation
+package com.bruthi.aleworld.meusgastos.presentation.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List

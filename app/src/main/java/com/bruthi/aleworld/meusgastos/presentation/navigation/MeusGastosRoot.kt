@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.navigation
+package com.bruthi.aleworld.meusgastos.presentation.navigation
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,7 +20,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.bruthi.aleworld.meusgastos.biometric.BiometricGate
 import com.bruthi.aleworld.meusgastos.core.ui.theme.MeusGastosTheme
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.AddExpenseKey
 import com.bruthi.aleworld.meusgastos.feature.add.presentation.navigation.EditExpenseKey
@@ -46,7 +45,8 @@ import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.b
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.categoriesEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.paymentMethodsEntry
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.navigation.settingsEntry
-import com.bruthi.aleworld.meusgastos.navigation.dataprovider.TopLevelDestinationPreviewParameterProvider
+import com.bruthi.aleworld.meusgastos.presentation.biometric.BiometricGate
+import com.bruthi.aleworld.meusgastos.presentation.navigation.dataprovider.TopLevelDestinationPreviewParameterProvider
 
 /**
  * Raiz da UI: barra inferior com 4 destinos + NavDisplay (Navigation 3).

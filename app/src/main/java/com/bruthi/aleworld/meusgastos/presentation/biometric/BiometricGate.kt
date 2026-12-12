@@ -1,4 +1,4 @@
-package com.bruthi.aleworld.meusgastos.biometric
+package com.bruthi.aleworld.meusgastos.presentation.biometric
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

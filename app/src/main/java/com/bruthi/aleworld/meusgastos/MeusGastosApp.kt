@@ -3,8 +3,8 @@ package com.bruthi.aleworld.meusgastos
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
-import com.bruthi.aleworld.meusgastos.feature.add.data.recurring.RecurringExpenseScheduler
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.RequestSyncUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.recurring.StartRecurringExpensesUseCase
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -15,10 +15,10 @@ class MeusGastosApp : Application(), Configuration.Provider {
     lateinit var workerFactory: HiltWorkerFactory
 
     @Inject
-    lateinit var expenseRepository: ExpenseRepository
+    lateinit var requestSync: RequestSyncUseCase
 
     @Inject
-    lateinit var recurringExpenseScheduler: RecurringExpenseScheduler
+    lateinit var startRecurringExpenses: StartRecurringExpensesUseCase
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -28,9 +28,8 @@ class MeusGastosApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         // A cada abertura do app: envia o que estiver pendente e traz o que há na planilha.
-        expenseRepository.requestSync()
+        requestSync()
         // Gastos recorrentes: confere uma vez por dia e também agora.
-        recurringExpenseScheduler.scheduleDaily()
-        recurringExpenseScheduler.runNow()
+        startRecurringExpenses()
     }
 }

@@ -1,9 +1,10 @@
-package com.bruthi.aleworld.meusgastos.biometric
+package com.bruthi.aleworld.meusgastos.presentation.biometric
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
-import com.bruthi.aleworld.meusgastos.core.data.security.AppLock
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.applock.ObserveAppUnlockedUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.applock.UnlockAppUseCase
+import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.ObserveRequireBiometricsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,13 +26,14 @@ enum class BiometricGateState {
 
 @HiltViewModel
 class BiometricGateViewModel @Inject constructor(
-    userPreferencesRepository: UserPreferencesRepository,
-    private val appLock: AppLock,
+    observeRequireBiometrics: ObserveRequireBiometricsUseCase,
+    observeAppUnlocked: ObserveAppUnlockedUseCase,
+    private val unlockApp: UnlockAppUseCase,
 ) : ViewModel() {
 
     val state: StateFlow<BiometricGateState> = combine(
-        userPreferencesRepository.requireBiometrics,
-        appLock.isUnlocked,
+        observeRequireBiometrics(),
+        observeAppUnlocked(),
     ) { required, unlocked ->
         if (required && !unlocked) BiometricGateState.LOCKED else BiometricGateState.UNLOCKED
     }.stateIn(
@@ -42,6 +44,6 @@ class BiometricGateViewModel @Inject constructor(
 
     /** Biometria confirmada: libera "Listar" e "Detalhes" até o app sair da tela. */
     fun onUnlocked() {
-        appLock.unlock()
+        unlockApp()
     }
 }

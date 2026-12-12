@@ -20,7 +20,7 @@ class RecurringExpenseScheduler @Inject constructor(
 ) : RecurringExpensesTrigger {
 
     /** Agenda a execução diária; chamar de novo não cria outra. */
-    fun scheduleDaily() {
+    override fun scheduleDaily() {
         workManager.enqueueUniquePeriodicWork(
             DAILY_WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,

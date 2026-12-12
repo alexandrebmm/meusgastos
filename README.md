@@ -203,7 +203,7 @@ Single Activity, offline-first, `minSdk` 26, `compileSdk` 36, JVM 17.
 
 | Módulo | Conteúdo |
 | ------ | -------- |
-| `:app` | `Application`, `MainActivity`, navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
+| `:app` | `Application`, `MainActivity`, widget, e em `presentation/` a navegação (barra inferior + `NavDisplay`) e o bloqueio por biometria de "Listar" e "Detalhes" |
 | `:core:model` | Modelos puros em Kotlin (`Expense`, `PaymentMethod`, `ExpenseCategory`, `MonthlyTotal`, `CategoryBudget`, `BudgetProgress`, `ThemeMode`, `Credentials`) |
 | `:core:database` | Room: gastos, credenciais, Áreas, Formas, abas de mês da planilha, gastos recorrentes e orçamentos, DAOs e migrações |
 | `:core:network` | Retrofit: API do Apps Script e DTOs; URL das Configurações ou do `local.properties` |
@@ -221,7 +221,7 @@ para o guia do primeiro acesso copiá-lo para o usuário.
 ## Arquitetura
 
 Arquitetura limpa, com as camadas **data**, **domain** e **presentation** organizadas em
-pacotes dentro de cada módulo (a refatoração está sendo feita por etapas; ver abaixo):
+pacotes dentro de cada módulo (a refatoração foi feita por etapas; ver abaixo):
 
 - **domain** — o que o app faz, sem saber de Room, Retrofit nem Compose:
   - `domain.repository`: as interfaces dos repositórios;
@@ -263,7 +263,10 @@ Etapas da refatoração:
 3. `:feature:list` — **feita**. Não tem camada data própria: usa os repositórios do `:core:data`.
 4. `:feature:details` (inclui ressarcimentos por pessoa) — **feita**.
 5. `:feature:settings` (inclui backup) — **feita**.
-6. `:app`.
+6. `:app` — **feita**. A `MainActivity`, o `MeusGastosApp` e o widget continuam no pacote
+   raiz (os nomes estão no `AndroidManifest.xml`; mudá-los quebraria atalhos e widgets já
+   colocados na tela inicial); a navegação e o bloqueio por biometria foram para
+   `presentation/`.
 
 ## Convenções do código
 
