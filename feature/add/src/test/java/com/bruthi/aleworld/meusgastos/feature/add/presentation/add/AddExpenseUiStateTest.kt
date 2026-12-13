@@ -64,6 +64,19 @@ class AddExpenseUiStateTest {
     }
 
     @Test
+    fun `a chosen payment method outside the shortcuts takes the place of the last one`() {
+        val all = DefaultPaymentMethods.all
+        val noChoice = AddExpenseUiState(paymentMethods = all)
+
+        assertEquals(all.take(3), noChoice.collapsedPaymentMethods)
+        assertEquals(all.take(3), noChoice.copy(paymentMethod = all[2]).collapsedPaymentMethods)
+        assertEquals(
+            listOf(all[0], all[1], DefaultPaymentMethods.MONTEPIO),
+            noChoice.copy(paymentMethod = DefaultPaymentMethods.MONTEPIO).collapsedPaymentMethods,
+        )
+    }
+
+    @Test
     fun `payment method shortcuts are the first three of the list`() {
         val state = AddExpenseUiState(paymentMethods = DefaultPaymentMethods.all)
 

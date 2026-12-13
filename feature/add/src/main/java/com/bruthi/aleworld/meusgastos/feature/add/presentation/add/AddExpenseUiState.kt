@@ -121,6 +121,18 @@ const val VISIBLE_PAYMENT_METHOD_COUNT = 3
 val AddExpenseUiState.shortcutPaymentMethods: List<PaymentMethod>
     get() = paymentMethods.take(VISIBLE_PAYMENT_METHOD_COUNT)
 
+/**
+ * As Formas exibidas com a lista recolhida: sempre no máximo [VISIBLE_PAYMENT_METHOD_COUNT].
+ * Com uma Forma escolhida fora de [shortcutPaymentMethods], ela ocupa o lugar da última
+ * (ex.: ActivoBank, Revolut e Montepio, em vez de Coverflex).
+ */
+val AddExpenseUiState.collapsedPaymentMethods: List<PaymentMethod>
+    get() {
+        val shortcuts = shortcutPaymentMethods
+        val chosen = paymentMethod?.takeIf { it !in shortcuts } ?: return shortcuts
+        return shortcuts.take(VISIBLE_PAYMENT_METHOD_COUNT - 1) + chosen
+    }
+
 /** Máximo de sugestões de Local exibidas de uma vez. */
 const val MAX_PLACE_SUGGESTIONS = 4
 

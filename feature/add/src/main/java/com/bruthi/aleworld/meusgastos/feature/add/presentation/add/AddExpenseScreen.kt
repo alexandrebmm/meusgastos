@@ -282,7 +282,7 @@ internal fun AddExpenseContent(
             ColoredChipGroup(
                 label = stringResource(R.string.label_payment_method),
                 options = uiState.paymentMethods,
-                collapsedOptions = uiState.shortcutPaymentMethods,
+                collapsedOptions = uiState.collapsedPaymentMethods,
                 expanded = showAllPaymentMethods,
                 onExpandedChange = { showAllPaymentMethods = it },
                 selected = uiState.paymentMethod,

@@ -23,7 +23,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Forma e Área aparecem como etiquetas coloridas (as cores da planilha): um toque escolhe,
   sem abrir menu. A Forma inicial é a primeira da lista. A Forma mostra só as 3 primeiras
   da lista e "Ver mais" mostra as outras; escolher uma Forma com a lista aberta a recolhe
-  na hora (a escolhida continua visível). A Área mostra só Alimentação, Moradia e
+  na hora. Uma Forma escolhida fora dessas toma o lugar da terceira, então ficam sempre
+  só 3 visíveis. A Área mostra só Alimentação, Moradia e
   Transporte (as que existirem na lista) e "Ver mais" mostra as outras; escolher uma Área
   com a lista aberta a recolhe na hora. Uma Área escolhida fora dessas toma o lugar de
   Transporte (ex.: Alimentação, Moradia e Lazer), então ficam sempre só 3 visíveis.
