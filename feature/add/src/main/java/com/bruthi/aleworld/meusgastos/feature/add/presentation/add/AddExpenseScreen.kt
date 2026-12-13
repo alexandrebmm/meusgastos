@@ -115,7 +115,6 @@ fun AddExpenseScreen(
         onPaymentMethodChanged = viewModel::onPaymentMethodChanged,
         onRequiresReimbursementChanged = viewModel::onRequiresReimbursementChanged,
         onReimbursementPersonChanged = viewModel::onReimbursementPersonChanged,
-        onReimbursementAmountChanged = viewModel::onReimbursementAmountChanged,
         onDuplicateConfirmed = viewModel::onDuplicateConfirmed,
         onDuplicateDismissed = viewModel::onDuplicateDismissed,
         onCategoryChanged = viewModel::onCategoryChanged,
@@ -180,7 +179,6 @@ internal fun AddExpenseContent(
     autoFocusAmount: Boolean = true,
     allowedMonth: YearMonth? = null,
     showsReimbursementField: Boolean = true,
-    onReimbursementAmountChanged: (String) -> Unit = {},
     onDuplicateConfirmed: () -> Unit = {},
     onDuplicateDismissed: () -> Unit = {},
     topBarActions: @Composable RowScope.() -> Unit = {},
@@ -303,10 +301,6 @@ internal fun AddExpenseContent(
                     onRequiresReimbursementChanged = onRequiresReimbursementChanged,
                     person = uiState.reimbursementPerson,
                     onPersonChanged = onReimbursementPersonChanged,
-                    amountText = uiState.reimbursementAmountText,
-                    onAmountChanged = onReimbursementAmountChanged,
-                    expenseAmount = uiState.amount,
-                    amountError = uiState.reimbursementAmountError?.asString(),
                 )
             }
 

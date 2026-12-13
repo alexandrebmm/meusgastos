@@ -179,10 +179,6 @@ class AddExpenseViewModel @Inject constructor(
         _uiState.update { it.copy(requiresReimbursement = requiresReimbursement) }
     }
 
-    fun onReimbursementAmountChanged(text: String) {
-        _uiState.update { it.copy(reimbursementAmountText = text) }
-    }
-
     fun onReimbursementPersonChanged(person: String) {
         _uiState.update { it.copy(reimbursementPerson = person) }
     }
@@ -271,8 +267,6 @@ class AddExpenseViewModel @Inject constructor(
             description = state.description.trim(),
             requiresReimbursement = state.requiresReimbursement,
             reimbursementPerson = state.reimbursementPerson,
-            reimbursementAmount = state.reimbursementAmount
-                .takeIf { state.requiresReimbursement && state.showsReimbursement },
         )
 
         viewModelScope.launch {

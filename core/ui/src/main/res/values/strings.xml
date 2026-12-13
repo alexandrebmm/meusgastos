@@ -97,7 +97,6 @@
     <string name="error_invalid_amount">Informe um valor válido</string>
     <string name="error_select_payment_method">Selecione a forma de pagamento</string>
     <string name="error_select_category">Selecione a área</string>
-    <string name="error_reimbursement_above_total">No máximo o valor do gasto (%1$s)</string>
     <string name="add_title">Nova despesa</string>
 
     <!-- Editar despesa -->
@@ -109,8 +108,6 @@
     <string name="reimbursement_required">Requer ressarcimento?</string>
     <string name="reimbursement_person">Quem?</string>
     <string name="reimbursement_clear_person">Apagar o nome e digitar outro</string>
-    <string name="reimbursement_amount">Quanto devolve?</string>
-    <string name="reimbursement_half">Metade (%1$s)</string>
     <string name="date_label_with_value">Data · %1$s</string>
     <string name="date_today">Hoje</string>
     <string name="date_yesterday">Ontem</string>

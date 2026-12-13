@@ -33,10 +33,9 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   (ex.: "Pingo Doce" → Alimentação e ActivoBank) e leva o cursor para a Descrição. Vale
   também na edição de um gasto.
 - "Requer ressarcimento?": cria, junto com o gasto, uma linha de ressarcimento sem valor
-  (Local "ressarcimento <nome>", Descrição com o Local do gasto). Marcado, pede "Quem?" e
-  "Quanto devolve?": o valor, em euros, que a pessoa deve (de € 0,01 até o valor do gasto;
-  o atalho "Metade" preenche a metade). Esse valor fica só no celular e é usado em "A
-  receber", na tela "Detalhes". O campo some quando a
+  (Local "ressarcimento <nome>", Descrição com o Local do gasto). Marcado, pede só "Quem?";
+  o valor a devolver é informado depois, no "Cobrar" (tela "Detalhes") ou ao marcar como
+  "Ressarcido". O campo some quando a
   Forma escolhida está marcada como "Esconde ressarcimento".
 - Gasto repetido: ao salvar, se já existir um gasto com a mesma data, o mesmo valor e o
   mesmo Local (sem diferenciar maiúsculas), o popup "Gasto repetido?" pergunta antes ("Parece
@@ -96,7 +95,7 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   exemplo "Thiago te deve € 5,25 · 2 ressarcimentos pendentes". O valor é a soma do que a
   pessoa deve devolver em cada ressarcimento ainda não recebido ("ressarcimento <nome>"),
   de todos os meses que estão no celular. Esse valor é sempre informado em euros (nunca em
-  %): no "Quanto devolve?" ao adicionar o gasto ou no "Cobrar". Ressarcimentos sem valor
+  %), no "Cobrar". Ressarcimentos sem valor
   informado (os antigos e os que vêm da planilha) aparecem como "a confirmar" e não
   entram na soma. Tocar na pessoa mostra cada ressarcimento (data, Local e "€ -3,25 de
   € 6,50": como todo valor de ressarcimento, digitado positivo e exibido e gravado

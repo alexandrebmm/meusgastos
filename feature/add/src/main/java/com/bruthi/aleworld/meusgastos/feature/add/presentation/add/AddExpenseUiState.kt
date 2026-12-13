@@ -2,10 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.add.presentation.add
 
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
-import com.bruthi.aleworld.meusgastos.core.ui.R
-import com.bruthi.aleworld.meusgastos.core.ui.format.toEuroLabel
 import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
-import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import java.math.BigDecimal
 import java.text.Normalizer
@@ -22,8 +19,6 @@ data class AddExpenseUiState(
     val requiresReimbursement: Boolean = false,
     /** Campo "Quem?", exibido quando [requiresReimbursement] está marcado. */
     val reimbursementPerson: String = DEFAULT_REIMBURSEMENT_PERSON,
-    /** Campo "Quanto devolve?": o valor que a pessoa deve, como o campo de valor guarda. */
-    val reimbursementAmountText: String = "",
     val category: ExpenseCategory? = null,
     /** Opções do campo Área: as Áreas do usuário (Configurações), na ordem da planilha. */
     val categories: List<ExpenseCategory> = emptyList(),
@@ -59,33 +54,16 @@ data class AddExpenseUiState(
 
     /**
      * Com "Requer ressarcimento?" marcado (e visível), o "Quem?" precisa ter pelo menos
-     * [MIN_REIMBURSEMENT_PERSON_LENGTH] caracteres, sem contar espaços nas pontas, e o
-     * "Quanto devolve?" um valor de € 0,01 até o valor do gasto.
+     * [MIN_REIMBURSEMENT_PERSON_LENGTH] caracteres, sem contar espaços nas pontas.
      */
     private val isReimbursementValid: Boolean
         get() = !showsReimbursement ||
             !requiresReimbursement ||
-            (
-                reimbursementPerson.trim().length >= MIN_REIMBURSEMENT_PERSON_LENGTH &&
-                    reimbursementAmount != null &&
-                    reimbursementAmountError == null
-                )
+            reimbursementPerson.trim().length >= MIN_REIMBURSEMENT_PERSON_LENGTH
 
     /** O valor do gasto, se for um número maior que zero. */
     val amount: BigDecimal?
         get() = amountText.replace(',', '.').toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO }
-
-    /** "Quanto devolve?", se for um número maior que zero. */
-    val reimbursementAmount: BigDecimal?
-        get() = reimbursementAmountText.replace(',', '.').toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO }
-
-    /** Erro do "Quanto devolve?": acima do valor do gasto. */
-    val reimbursementAmountError: UiText?
-        get() {
-            val value = reimbursementAmount ?: return null
-            val total = amount ?: return null
-            return if (value > total) uiText(R.string.error_reimbursement_above_total, total.toEuroLabel()) else null
-        }
 }
 
 /** Mínimo de caracteres no campo "Quem?" quando o ressarcimento está marcado. */
