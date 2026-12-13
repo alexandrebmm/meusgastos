@@ -25,7 +25,8 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   da lista e "Ver mais" mostra as outras; escolher uma Forma com a lista aberta a recolhe
   na hora (a escolhida continua visível). A Área mostra só Alimentação, Moradia e
   Transporte (as que existirem na lista) e "Ver mais" mostra as outras; escolher uma Área
-  com a lista aberta a recolhe na hora, e uma Área escolhida fora dessas continua visível.
+  com a lista aberta a recolhe na hora. Uma Área escolhida fora dessas toma o lugar de
+  Transporte (ex.: Alimentação, Moradia e Lazer), então ficam sempre só 3 visíveis.
   Escolher a Área leva o cursor direto para o Local.
 - Ao digitar o Local, aparecem os Locais já usados (sem diferenciar maiúsculas nem
   acentos; os que começam com o texto primeiro, depois os mais usados). Cada sugestão

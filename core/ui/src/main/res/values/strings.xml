@@ -113,7 +113,7 @@
     <string name="date_yesterday">Ontem</string>
     <string name="date_other">Outra data</string>
     <string name="show_less">Ver menos</string>
-    <string name="show_more_count">mais %1$d</string>
+    <string name="show_more_count">+ %1$d</string>
 
     <!-- Gastos recorrentes -->
     <string name="recurring_title">Gastos recorrentes</string>

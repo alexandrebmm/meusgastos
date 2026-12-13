@@ -45,6 +45,25 @@ class AddExpenseUiStateTest {
     }
 
     @Test
+    fun `collapsed categories show the shortcuts while none outside them is chosen`() {
+        val noChoice = AddExpenseUiState(categories = DefaultCategories.all)
+        val shortcutChosen = noChoice.copy(category = DefaultCategories.TRANSPORT)
+
+        assertEquals(noChoice.shortcutCategories, noChoice.collapsedCategories)
+        assertEquals(noChoice.shortcutCategories, shortcutChosen.collapsedCategories)
+    }
+
+    @Test
+    fun `a chosen category outside the shortcuts takes the place of the last one`() {
+        val state = AddExpenseUiState(categories = DefaultCategories.all, category = DefaultCategories.LEISURE)
+
+        assertEquals(
+            listOf(DefaultCategories.FOOD, DefaultCategories.HOUSING, DefaultCategories.LEISURE),
+            state.collapsedCategories,
+        )
+    }
+
+    @Test
     fun `payment method shortcuts are the first three of the list`() {
         val state = AddExpenseUiState(paymentMethods = DefaultPaymentMethods.all)
 

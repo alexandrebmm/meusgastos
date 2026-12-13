@@ -140,7 +140,8 @@ fun AddExpenseScreen(
  * - a Data é "Hoje" e muda em um toque ("Ontem" ou o calendário);
  * - Forma e Área aparecem como etiquetas coloridas: um toque escolhe, sem abrir menu. A
  *   Área começa só com as 3 mais usadas ([DEFAULT_VISIBLE_CATEGORY_NAMES]) e "Ver mais"
- *   mostra as outras. Escolher a Área recolhe a lista ("Ver menos") e já leva o cursor
+ *   mostra as outras; uma Área escolhida fora delas toma o lugar da última
+ *   ([collapsedCategories]). Escolher a Área recolhe a lista ("Ver menos") e já leva o cursor
  *   para o Local;
  * - ao digitar o Local, aparecem os Locais já usados ([PlaceSuggestionList]); escolher um
  *   preenche também a Área e a Forma que costumam ir com ele e leva o cursor para a
@@ -308,7 +309,7 @@ internal fun AddExpenseContent(
             ColoredChipGroup(
                 label = stringResource(R.string.label_category),
                 options = uiState.orderedCategories,
-                collapsedOptions = uiState.shortcutCategories,
+                collapsedOptions = uiState.collapsedCategories,
                 expanded = showAllCategories,
                 onExpandedChange = { showAllCategories = it },
                 selected = uiState.category,

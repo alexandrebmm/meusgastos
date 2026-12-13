@@ -92,6 +92,19 @@ val AddExpenseUiState.shortcutCategories: List<ExpenseCategory>
     }
 
 /**
+ * As Áreas exibidas com a lista recolhida: sempre no máximo
+ * [DEFAULT_VISIBLE_CATEGORY_NAMES].size. Com uma Área escolhida fora de
+ * [shortcutCategories], ela ocupa o lugar da última (ex.: Alimentação, Moradia e Lazer, em
+ * vez de Transporte).
+ */
+val AddExpenseUiState.collapsedCategories: List<ExpenseCategory>
+    get() {
+        val shortcuts = shortcutCategories
+        val chosen = category?.takeIf { it !in shortcuts } ?: return shortcuts
+        return shortcuts.take(DEFAULT_VISIBLE_CATEGORY_NAMES.size - 1) + chosen
+    }
+
+/**
  * Todas as Áreas, com as de [shortcutCategories] primeiro: ao tocar em "Ver mais", as já
  * exibidas não mudam de lugar e as outras aparecem depois delas, na ordem da planilha.
  */
