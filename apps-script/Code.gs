@@ -413,7 +413,8 @@ function getMonthTotal(rawMonth) {
  * - mês atual ou futuro: ERROR_CODE_MONTH_NOT_PAST;
  * - aba com ressarcimentos pendentes (Local "ressarcimento ..." sem Preço):
  *   ERROR_CODE_PENDING_REIMBURSEMENTS, com quantos em "pending".
- * Um mês já encerrado responde ok sem mudar nada.
+ * Em seguida, todas as linhas abaixo dela são excluídas: a "encerrado" é a última linha da
+ * aba. Um mês já encerrado responde ok, só excluindo o que estiver abaixo da linha.
  */
 function closeMonth(rawMonth) {
   var month = String(rawMonth || '').trim().toLowerCase();
@@ -423,6 +424,8 @@ function closeMonth(rawMonth) {
     return jsonResponse({ ok: false, code: ERROR_CODE_NOT_FOUND, error: 'aba "' + month + '" não encontrada' });
   }
   if (isMonthClosed(sheet)) {
+    // Já encerrado: só garante que a linha "encerrado" seja a última da aba.
+    deleteRowsBelowClosed(sheet);
     return jsonResponse({ ok: true, alreadyClosed: true });
   }
 
@@ -470,7 +473,8 @@ function pendingReimbursementCount(sheet) {
 /**
  * Acrescenta, depois da última linha preenchida, a linha "encerrado": colunas A a G
  * mescladas, fundo preto, letra branca em Courier New negrito, centralizada. A linha não
- * tem data, então a leitura da aba (doGet) a ignora como gasto.
+ * tem data, então a leitura da aba (doGet) a ignora como gasto. Depois, as linhas abaixo
+ * dela são excluídas: a "encerrado" fica sendo a última linha da aba.
  */
 function appendClosedRow(sheet) {
   var row = sheet.getLastRow() + 1;
@@ -488,6 +492,27 @@ function appendClosedRow(sheet) {
     .setFontFamily('Courier New')
     .setFontWeight('bold')
     .setHorizontalAlignment('center');
+  deleteRowsBelowClosed(sheet);
+}
+
+/**
+ * Exclui todas as linhas abaixo da linha "encerrado" (as vazias que sobram do modelo e
+ * qualquer outra), para que ela seja a última linha da aba. Sem a linha, nada muda.
+ */
+function deleteRowsBelowClosed(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 1) return;
+  var values = sheet.getRange(1, 1, lastRow, 1).getValues();
+  var closedRow = 0;
+  for (var i = values.length - 1; i >= 0; i--) {
+    if (String(values[i][0]).trim().toLowerCase() === CLOSED_MARKER) {
+      closedRow = i + 1;
+      break;
+    }
+  }
+  if (!closedRow) return;
+  var maxRows = sheet.getMaxRows();
+  if (maxRows > closedRow) sheet.deleteRows(closedRow + 1, maxRows - closedRow);
 }
 
 // endregion
@@ -1413,6 +1438,14 @@ function monthSheetKey(sheet) {
  */
 function sortAllSheets() {
   sortSheets(SpreadsheetApp.getActiveSpreadsheet());
+}
+
+/**
+ * Para rodar uma vez, à mão, no editor do Apps Script: nas abas de meses já encerrados,
+ * exclui as linhas abaixo da "encerrado" (ver deleteRowsBelowClosed).
+ */
+function trimClosedMonthSheets() {
+  monthSheets(SpreadsheetApp.getActiveSpreadsheet()).forEach(deleteRowsBelowClosed);
 }
 
 /**

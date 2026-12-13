@@ -134,7 +134,7 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - "Finalizar" (meses anteriores ao atual que estão no celular): depois de confirmar, o mês
   fica encerrado — só para consulta. A aba do mês na planilha ganha, no fim, a linha
   "encerrado" (colunas A a G mescladas, fundo preto, letra branca em Courier New
-  negrito). É offline-first: o mês fica encerrado no celular na hora e a linha vai para a
+  negrito), e as linhas abaixo dela são excluídas: ela fica sendo a última linha da aba. É offline-first: o mês fica encerrado no celular na hora e a linha vai para a
   planilha pela fila de envio (`SheetsSyncWorker`); se a planilha recusar, o mês volta a
   ficar aberto e o motivo aparece no aviso de sincronização. Só é possível finalizar um
   mês sincronizado (no celular, sem gastos, edições ou ressarcimentos esperando envio) e

@@ -62,7 +62,9 @@ partir de uma aba oculta `modelo`, que o próprio script cria na primeira vez.
 **Mês encerrado:** ao "Finalizar" um mês na tela Detalhes, o script acrescenta no fim da
 aba a linha `encerrado` (A a G mescladas, fundo preto, letra branca em Courier New
 negrito). A partir daí a aba fica só para consulta: o script recusa linhas novas, edições
-e ressarcimentos nela. Para reabrir o mês, apague essa linha à mão na planilha; o app passa
+e ressarcimentos nela. As linhas abaixo da `encerrado` são excluídas: ela fica sendo a
+última linha da aba (a função `trimClosedMonthSheets` faz isso nas abas que já estavam
+encerradas). Para reabrir o mês, apague essa linha à mão na planilha; o app passa
 a vê-lo aberto na próxima leitura do mês.
 
 ## 2. URL do Web App
@@ -173,6 +175,8 @@ em **Executar**):
   junto com a planilha. Planilhas novas não precisam: o script já a remove ao criar a aba
   "Configurações" e cada aba de mês. Só abas totalmente vazias, que não sejam Configurações,
   `modelo` nem de mês, são removidas.
+- `trimClosedMonthSheets`: nas abas de meses encerrados, exclui as linhas abaixo da
+  `encerrado`, deixando-a como a última linha da aba.
 - `sortAllSheets`: coloca as abas em ordem, da esquerda para a direita: os meses do mais
   recente para o mais antigo (dezembro/2026, novembro/2026, ..., janeiro/2026), depois o
   `modelo` (oculto) e, por último, "Configurações". Planilhas novas não precisam: o script
