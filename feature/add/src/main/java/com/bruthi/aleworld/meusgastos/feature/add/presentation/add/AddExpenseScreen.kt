@@ -141,8 +141,8 @@ fun AddExpenseScreen(
  * - Forma e Área aparecem como etiquetas coloridas: um toque escolhe, sem abrir menu. A
  *   Área começa só com as 3 mais usadas ([DEFAULT_VISIBLE_CATEGORY_NAMES]) e "Ver mais"
  *   mostra as outras; uma Área escolhida fora delas toma o lugar da última
- *   ([collapsedCategories]). Escolher a Área recolhe a lista ("Ver menos") e já leva o cursor
- *   para o Local;
+ *   ([collapsedCategories]). Escolher a Área recolhe a lista ("Ver menos"), sem levar o
+ *   cursor para o Local nem abrir o teclado;
  * - ao digitar o Local, aparecem os Locais já usados ([PlaceSuggestionList]); escolher um
  *   preenche também a Área e a Forma que costumam ir com ele e leva o cursor para a
  *   Descrição;
@@ -195,9 +195,8 @@ internal fun AddExpenseContent(
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val placeFocusRequester = remember { FocusRequester() }
     val descriptionFocusRequester = remember { FocusRequester() }
-    // Área: começa só com as 5 mais usadas; "Ver mais" mostra as outras.
+    // Área: começa só com as 3 mais usadas; "Ver mais" mostra as outras.
     var showAllCategories by rememberSaveable { mutableStateOf(false) }
     var showAllPaymentMethods by rememberSaveable { mutableStateOf(false) }
     // As sugestões de Local só aparecem com o campo Local em foco.
@@ -317,13 +316,9 @@ internal fun AddExpenseContent(
                 optionColors = { it.colors() },
                 onSelected = { category ->
                     onCategoryChanged(category)
-                    // Recolhe a lista na hora; a Área escolhida continua visível.
+                    // Recolhe a lista na hora; a Área escolhida continua visível. O foco não
+                    // vai para o Local nem abre o teclado.
                     showAllCategories = false
-                    // Com o Local ainda vazio, segue direto para ele.
-                    if (uiState.place.isBlank()) {
-                        placeFocusRequester.requestFocus()
-                        keyboardController?.show()
-                    }
                 },
                 errorText = uiState.categoryError?.asString(),
             )
@@ -344,7 +339,6 @@ internal fun AddExpenseContent(
                     keyboardActions = KeyboardActions(onNext = { descriptionFocusRequester.requestFocus() }),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusRequester(placeFocusRequester)
                         .onFocusChanged { isPlaceFocused = it.isFocused },
                 )
 

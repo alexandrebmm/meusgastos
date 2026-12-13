@@ -33,7 +33,7 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   Transporte (as que existirem na lista) e "Ver mais" mostra as outras; escolher uma Área
   com a lista aberta a recolhe na hora. Uma Área escolhida fora dessas toma o lugar de
   Transporte (ex.: Alimentação, Moradia e Lazer), então ficam sempre só 3 visíveis.
-  Escolher a Área leva o cursor direto para o Local.
+  Escolher a Área não leva o cursor para o Local nem abre o teclado.
 - Ao digitar o Local, aparecem os Locais já usados (sem diferenciar maiúsculas nem
   acentos; os que começam com o texto primeiro, depois os mais usados). Cada sugestão
   mostra a Área e a Forma mais usadas com aquele Local, e escolhê-la preenche as duas
