@@ -21,7 +21,9 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
 - Data em um toque, com botões grandes: "Hoje" (padrão), "Ontem" ou "Outra data"
   (calendário).
 - Forma e Área aparecem como etiquetas coloridas (as cores da planilha): um toque escolhe,
-  sem abrir menu. A Forma inicial é a primeira da lista. A Área mostra só Alimentação,
+  sem abrir menu. A Forma inicial é a primeira da lista. A Forma mostra só as 3 primeiras
+  da lista e "Ver mais" mostra as outras; escolher uma Forma com a lista aberta a recolhe
+  na hora (a escolhida continua visível). A Área mostra só Alimentação,
   Lazer, Outro, Moradia e Transporte (as que existirem na lista) e "Ver mais" mostra as
   outras; uma Área escolhida fora dessas continua visível. Escolher a Área leva o cursor
   direto para o Local.

@@ -123,6 +123,13 @@ val AddExpenseUiState.orderedCategories: List<ExpenseCategory>
         return shortcuts + categories.filterNot { it in shortcuts }
     }
 
+/** Quantas Formas aparecem no campo Forma antes de "Ver mais". */
+const val VISIBLE_PAYMENT_METHOD_COUNT = 3
+
+/** As primeiras [VISIBLE_PAYMENT_METHOD_COUNT] Formas, na ordem da planilha. */
+val AddExpenseUiState.shortcutPaymentMethods: List<PaymentMethod>
+    get() = paymentMethods.take(VISIBLE_PAYMENT_METHOD_COUNT)
+
 /** Máximo de sugestões de Local exibidas de uma vez. */
 const val MAX_PLACE_SUGGESTIONS = 4
 

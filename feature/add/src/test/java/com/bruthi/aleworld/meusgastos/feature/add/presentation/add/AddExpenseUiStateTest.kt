@@ -45,6 +45,17 @@ class AddExpenseUiStateTest {
     }
 
     @Test
+    fun `payment method shortcuts are the first three of the list`() {
+        val state = AddExpenseUiState(paymentMethods = DefaultPaymentMethods.all)
+
+        assertEquals(DefaultPaymentMethods.all.take(3), state.shortcutPaymentMethods)
+        assertEquals(
+            DefaultPaymentMethods.all.take(2),
+            AddExpenseUiState(paymentMethods = DefaultPaymentMethods.all.take(2)).shortcutPaymentMethods,
+        )
+    }
+
+    @Test
     fun `place suggestions starting with the text come before the ones that only contain it`() {
         val state = typing("doce", suggestions("Pastelaria Doce Lar", "Doces da Avó", "Fnac"))
 

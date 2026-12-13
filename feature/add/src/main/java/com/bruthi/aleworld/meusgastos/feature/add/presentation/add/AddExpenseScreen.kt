@@ -199,6 +199,7 @@ internal fun AddExpenseContent(
     val descriptionFocusRequester = remember { FocusRequester() }
     // Área: começa só com as 5 mais usadas; "Ver mais" mostra as outras.
     var showAllCategories by rememberSaveable { mutableStateOf(false) }
+    var showAllPaymentMethods by rememberSaveable { mutableStateOf(false) }
     // As sugestões de Local só aparecem com o campo Local em foco.
     var isPlaceFocused by remember { mutableStateOf(false) }
     // Rola a tela para o Local e as sugestões ficarem acima do teclado e do "Salvar".
@@ -281,10 +282,18 @@ internal fun AddExpenseContent(
             ColoredChipGroup(
                 label = stringResource(R.string.label_payment_method),
                 options = uiState.paymentMethods,
+                collapsedOptions = uiState.shortcutPaymentMethods,
+                expanded = showAllPaymentMethods,
+                onExpandedChange = { showAllPaymentMethods = it },
                 selected = uiState.paymentMethod,
                 optionLabel = PaymentMethod::label,
                 optionColors = { it.colors() },
-                onSelected = onPaymentMethodChanged,
+                onSelected = { paymentMethod ->
+                    onPaymentMethodChanged(paymentMethod)
+                    // Escolhida a Forma, a lista volta a ficar recolhida (a escolhida
+                    // continua visível mesmo se não for uma das 3 primeiras).
+                    showAllPaymentMethods = false
+                },
                 errorText = uiState.paymentMethodError?.asString(),
             )
 
