@@ -12,11 +12,11 @@ import org.junit.Test
 class AddExpenseUiStateTest {
 
     @Test
-    fun `shortcut categories are the 5 default ones in the defined order`() {
+    fun `shortcut categories are the 3 default ones in the defined order`() {
         val state = AddExpenseUiState(categories = DefaultCategories.all)
 
         assertEquals(
-            listOf("Alimentação", "Lazer", "Outro", "Moradia", "Transporte"),
+            listOf("Alimentação", "Moradia", "Transporte"),
             state.shortcutCategories.map { it.name },
         )
     }
@@ -28,20 +28,20 @@ class AddExpenseUiStateTest {
         val ordered = state.orderedCategories
 
         assertEquals(DefaultCategories.all.size, ordered.size)
-        assertEquals(state.shortcutCategories, ordered.take(5))
+        assertEquals(state.shortcutCategories, ordered.take(3))
         assertEquals(
             DefaultCategories.all.filterNot { it in state.shortcutCategories },
-            ordered.drop(5),
+            ordered.drop(3),
         )
     }
 
     @Test
     fun `shortcuts missing from the user list are ignored`() {
         val pets = ExpenseCategory("Pets", 0xFF8E7CC3, 0xFFFFFFFF)
-        val state = AddExpenseUiState(categories = listOf(pets, DefaultCategories.LEISURE))
+        val state = AddExpenseUiState(categories = listOf(pets, DefaultCategories.TRANSPORT))
 
-        assertEquals(listOf(DefaultCategories.LEISURE), state.shortcutCategories)
-        assertEquals(listOf(DefaultCategories.LEISURE, pets), state.orderedCategories)
+        assertEquals(listOf(DefaultCategories.TRANSPORT), state.shortcutCategories)
+        assertEquals(listOf(DefaultCategories.TRANSPORT, pets), state.orderedCategories)
     }
 
     @Test

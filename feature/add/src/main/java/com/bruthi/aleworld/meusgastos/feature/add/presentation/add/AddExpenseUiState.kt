@@ -83,7 +83,7 @@ val AddExpenseUiState.showsReimbursement: Boolean
  * Áreas exibidas no campo Área antes de "Ver mais", nesta ordem. As que não existirem na
  * lista do usuário (ex.: renomeadas nas Configurações) são ignoradas.
  */
-val DEFAULT_VISIBLE_CATEGORY_NAMES = listOf("Alimentação", "Lazer", "Outro", "Moradia", "Transporte")
+val DEFAULT_VISIBLE_CATEGORY_NAMES = listOf("Alimentação", "Moradia", "Transporte")
 
 /** As Áreas de [DEFAULT_VISIBLE_CATEGORY_NAMES] que existem na lista do usuário. */
 val AddExpenseUiState.shortcutCategories: List<ExpenseCategory>

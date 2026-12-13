@@ -139,8 +139,9 @@ fun AddExpenseScreen(
  * - o Valor já abre com o cursor e o teclado numérico (se estiver vazio);
  * - a Data é "Hoje" e muda em um toque ("Ontem" ou o calendário);
  * - Forma e Área aparecem como etiquetas coloridas: um toque escolhe, sem abrir menu. A
- *   Área começa só com as 5 mais usadas ([DEFAULT_VISIBLE_CATEGORY_NAMES]) e "Ver mais"
- *   mostra as outras. Escolher a Área já leva o cursor para o Local;
+ *   Área começa só com as 3 mais usadas ([DEFAULT_VISIBLE_CATEGORY_NAMES]) e "Ver mais"
+ *   mostra as outras. Escolher a Área recolhe a lista ("Ver menos") e já leva o cursor
+ *   para o Local;
  * - ao digitar o Local, aparecem os Locais já usados ([PlaceSuggestionList]); escolher um
  *   preenche também a Área e a Forma que costumam ir com ele e leva o cursor para a
  *   Descrição;
@@ -315,6 +316,8 @@ internal fun AddExpenseContent(
                 optionColors = { it.colors() },
                 onSelected = { category ->
                     onCategoryChanged(category)
+                    // Recolhe a lista na hora; a Área escolhida continua visível.
+                    showAllCategories = false
                     // Com o Local ainda vazio, segue direto para ele.
                     if (uiState.place.isBlank()) {
                         placeFocusRequester.requestFocus()
