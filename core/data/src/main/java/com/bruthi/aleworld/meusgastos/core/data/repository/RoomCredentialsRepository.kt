@@ -5,6 +5,7 @@ import com.bruthi.aleworld.meusgastos.core.data.di.IoDispatcher
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangeLoginResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangePasswordResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SetupCredentialsResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SignInResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CredentialsRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
 import com.bruthi.aleworld.meusgastos.core.model.AppError
@@ -17,6 +18,7 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_ALREADY_CONFIGURED
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
 import com.bruthi.aleworld.meusgastos.core.network.dto.SetupCredentialsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.SignInRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.VerifyPasswordRequest
 import java.io.IOException
 import javax.inject.Inject
@@ -89,6 +91,12 @@ class RoomCredentialsRepository @Inject constructor(
         }
 
         when {
+            // A aba já existia, mas com o mesmo login e senha: só guarda no celular.
+            response.ok && response.code == ERROR_CODE_ALREADY_CONFIGURED -> {
+                store.save(login = login.trim(), password = password)
+                expenseRepository.requestSync()
+                SetupCredentialsResult.SignedIn
+            }
             response.ok -> {
                 store.save(login = login.trim(), password = password)
                 // Com a senha configurada, os gastos pendentes já podem ir para a planilha.
@@ -99,6 +107,28 @@ class RoomCredentialsRepository @Inject constructor(
             else -> SetupCredentialsResult.Failure(response.refusal())
         }
     }
+
+    override suspend fun signIn(login: String, password: String): SignInResult =
+        withContext(ioDispatcher) {
+            val outcome = callAppsScript {
+                appsScriptApiService.signIn(SignInRequest(login = login.trim(), password = password))
+            }
+            val response = when (outcome) {
+                is CallOutcome.Error -> return@withContext SignInResult.Failure(outcome.error)
+                is CallOutcome.Answered -> outcome.response
+            }
+
+            when {
+                response.ok -> {
+                    store.save(login = login.trim(), password = password)
+                    // Com a senha salva, os gastos pendentes já podem ir para a planilha.
+                    expenseRepository.requestSync()
+                    SignInResult.Success
+                }
+                response.code == ERROR_CODE_UNAUTHORIZED -> SignInResult.WrongCredentials
+                else -> SignInResult.Failure(response.refusal())
+            }
+        }
 
     override suspend fun changePassword(
         currentPassword: String,

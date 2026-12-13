@@ -10,10 +10,13 @@ import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.usecase.LoadAppsScriptCodeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -21,8 +24,10 @@ import kotlinx.coroutines.launch
 /**
  * Primeiro acesso: enquanto não houver senha salva no celular, mostra o popup
  * "Configurar Credenciais". Ele some sozinho quando a senha é salva (aqui ou nas
- * Configurações). Se a planilha já tiver a aba Configurações, o popup fecha, aparece o
- * aviso e só volta na próxima abertura do app (caso a senha continue sem configurar).
+ * Configurações). Se a planilha já tiver a aba Configurações com o mesmo login e senha
+ * digitados, as credenciais são salvas e o app dá as boas-vindas ([CredentialsSetupEvent]).
+ * Com credenciais diferentes, o popup fecha, aparece o aviso para entrar pela tela de
+ * Configurações e só volta na próxima abertura do app (caso a senha continue sem configurar).
  */
 @HiltViewModel
 class CredentialsSetupViewModel @Inject constructor(
@@ -41,6 +46,11 @@ class CredentialsSetupViewModel @Inject constructor(
 
     /** true depois de "Depois" ou "Já tenho a URL" no guia: não insiste nesta abertura. */
     private val guideDismissed = MutableStateFlow(false)
+
+    private val _events = Channel<CredentialsSetupEvent>(Channel.BUFFERED)
+
+    /** Avisos de uma vez só (o Toast de boas-vindas). */
+    val events: Flow<CredentialsSetupEvent> = _events.receiveAsFlow()
 
     /** Conteúdo do Code.gs (asset), lido uma vez. */
     private val appsScriptCode = MutableStateFlow<String?>(null)
@@ -102,7 +112,10 @@ class CredentialsSetupViewModel @Inject constructor(
         form.update { it.copy(confirmPassword = value, errorMessage = null) }
     }
 
-    /** Cria a aba Configurações na planilha e salva as credenciais no celular. */
+    /**
+     * Cria a aba Configurações na planilha e salva as credenciais no celular. Se a aba já
+     * existir, a planilha confere se login e senha são os mesmos (ver [SetupCredentialsResult]).
+     */
     fun onConfirm() {
         val state = form.value
         if (!state.canConfirm) return
@@ -111,6 +124,11 @@ class CredentialsSetupViewModel @Inject constructor(
             when (val result = setupCredentials(state.login, state.password)) {
                 // O popup some sozinho: a senha salva chega pelo Flow de credenciais.
                 SetupCredentialsResult.Success -> form.value = CredentialsSetupDialogState()
+                // Eram as credenciais que já estavam na planilha: salvas, segue o fluxo normal.
+                SetupCredentialsResult.SignedIn -> {
+                    form.value = CredentialsSetupDialogState()
+                    _events.send(CredentialsSetupEvent.Welcome(state.login.trim()))
+                }
                 SetupCredentialsResult.AlreadyConfigured -> {
                     form.value = CredentialsSetupDialogState()
                     dismissed.value = true

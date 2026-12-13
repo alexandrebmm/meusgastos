@@ -44,8 +44,6 @@ import com.bruthi.aleworld.meusgastos.feature.settings.presentation.dataprovider
  * - "Alterar" só fica ativo quando [PasswordDialogState.canConfirm] e vira "Alterando…"
  *   enquanto a troca é enviada para a planilha;
  * - Falha de conexão com a planilha aparece em vermelho abaixo dos campos;
- * - Sem senha salva no celular ([PasswordDialogState.requiresCurrentPassword] = false), não
- *   há "Senha atual": a senha digitada é conferida com a célula B2 da planilha;
  * - Cada campo tem um olho para revelar/ocultar o que foi digitado. Todos começam ocultos
  *   e voltam a ficar ocultos sempre que o popup é reaberto.
  */
@@ -60,7 +58,6 @@ internal fun ChangePasswordDialog(
     modifier: Modifier = Modifier,
 ) {
     val wrongPassword = state.isCurrentPasswordWrong
-    val requiresCurrent = state.requiresCurrentPassword
     val showRequirements = state.newPassword.isNotEmpty() && state.missingRequirements.isNotEmpty()
     val showMismatch = state.confirmPassword.isNotEmpty() && !state.confirmationMatches
 
@@ -76,23 +73,16 @@ internal fun ChangePasswordDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                if (requiresCurrent) {
-                    PasswordField(
-                        label = stringResource(R.string.password_current),
-                        value = state.currentPassword,
-                        onValueChange = onCurrentPasswordChange,
-                        passwordVisible = currentVisible,
-                        onPasswordVisibleChange = { currentVisible = it },
-                        isError = wrongPassword,
-                        supportingText = if (wrongPassword) stringResource(R.string.password_current_wrong) else null,
-                        imeAction = ImeAction.Next,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.password_no_saved),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                PasswordField(
+                    label = stringResource(R.string.password_current),
+                    value = state.currentPassword,
+                    onValueChange = onCurrentPasswordChange,
+                    passwordVisible = currentVisible,
+                    onPasswordVisibleChange = { currentVisible = it },
+                    isError = wrongPassword,
+                    supportingText = if (wrongPassword) stringResource(R.string.password_current_wrong) else null,
+                    imeAction = ImeAction.Next,
+                )
                 PasswordField(
                     label = stringResource(R.string.password_new),
                     value = state.newPassword,
@@ -100,11 +90,7 @@ internal fun ChangePasswordDialog(
                     passwordVisible = newVisible,
                     onPasswordVisibleChange = { newVisible = it },
                     isError = wrongPassword || showRequirements,
-                    supportingText = when {
-                        wrongPassword && !requiresCurrent -> stringResource(R.string.password_mismatch_sheet)
-                        showRequirements -> state.missingRequirements.missingRequirementsText()
-                        else -> null
-                    },
+                    supportingText = if (showRequirements) state.missingRequirements.missingRequirementsText() else null,
                     imeAction = ImeAction.Next,
                 )
                 PasswordField(

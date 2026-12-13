@@ -29,6 +29,11 @@ data class SettingsUiState(
     val urlDialog: AppsScriptUrlDialogState? = null,
     val loginDialog: LoginDialogState? = null,
     val passwordDialog: PasswordDialogState? = null,
+    /**
+     * Popup "Entrar", aberto ao tocar em Login ou Senha enquanto não há senha salva no
+     * celular; null com o popup fechado.
+     */
+    val signInDialog: SignInDialogState? = null,
     /** Áreas do usuário (só para o resumo "16 áreas"; a edição é na tela "Áreas"). */
     val categories: List<ExpenseCategory> = emptyList(),
     /** Formas do usuário (só para o resumo "6 formas"; a edição é na tela "Formas"). */
@@ -47,31 +52,42 @@ data class LoginDialogState(
 }
 
 /**
- * Popup "Alterar Senha".
- *
- * Com [requiresCurrentPassword] = false (não há senha salva no celular), o popup só tem
- * Nova senha e Confirmar nova senha: a senha digitada é conferida com a célula B2 da
- * planilha e salva no celular, sem exigir os critérios de segurança (é a senha que já
- * está na planilha).
+ * Popup "Entrar": login e senha que já estão na aba Configurações da planilha. Não exige os
+ * critérios de segurança (é a senha que já existe, não uma nova).
  */
+data class SignInDialogState(
+    val login: String = "",
+    val password: String = "",
+    /** true depois que a planilha recusou login ou senha; volta a false ao editar um deles. */
+    val isWrongCredentials: Boolean = false,
+    /** true enquanto as credenciais são conferidas na planilha. */
+    val isSigningIn: Boolean = false,
+    /** Falha ao falar com a planilha (ex.: sem internet); some ao editar qualquer campo. */
+    val errorMessage: UiText? = null,
+) {
+    /** "Entrar" só fica ativo com os dois campos preenchidos e nada em andamento. */
+    val canConfirm: Boolean
+        get() = login.isNotBlank() &&
+            password.isNotEmpty() &&
+            !isWrongCredentials &&
+            !isSigningIn
+}
+
+/** Popup "Alterar Senha": senha atual, nova senha e confirmação. */
 data class PasswordDialogState(
-    val requiresCurrentPassword: Boolean = true,
     val currentPassword: String = "",
     val newPassword: String = "",
     val confirmPassword: String = "",
-    /**
-     * true depois que a planilha recusou a senha: a atual (com [requiresCurrentPassword])
-     * ou a digitada (sem). Volta a false ao editar o campo conferido.
-     */
+    /** true depois que a planilha recusou a senha atual; volta a false ao editá-la. */
     val isCurrentPasswordWrong: Boolean = false,
     /** true enquanto a troca está sendo enviada para a planilha. */
     val isSaving: Boolean = false,
     /** Falha ao falar com a planilha (ex.: sem internet); some ao editar qualquer campo. */
     val errorMessage: UiText? = null,
 ) {
-    /** Critérios de segurança pendentes; só valem quando é uma senha nova de verdade. */
+    /** Critérios de segurança que a nova senha ainda não cumpre. */
     val missingRequirements: List<PasswordRequirement>
-        get() = if (requiresCurrentPassword) missingPasswordRequirements(newPassword) else emptyList()
+        get() = missingPasswordRequirements(newPassword)
 
     val confirmationMatches: Boolean get() = confirmPassword == newPassword
 
@@ -80,7 +96,7 @@ data class PasswordDialogState(
      * nenhuma troca em andamento.
      */
     val canConfirm: Boolean
-        get() = (!requiresCurrentPassword || currentPassword.isNotEmpty()) &&
+        get() = currentPassword.isNotEmpty() &&
             newPassword.isNotEmpty() &&
             missingRequirements.isEmpty() &&
             confirmationMatches &&

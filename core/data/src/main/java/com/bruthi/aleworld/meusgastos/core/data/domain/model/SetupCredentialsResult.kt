@@ -9,7 +9,13 @@ sealed interface SetupCredentialsResult {
     /** Aba "Configurações" criada na planilha e credenciais salvas no celular. */
     data object Success : SetupCredentialsResult
 
-    /** A planilha já tem a aba "Configurações"; nada foi alterado. */
+    /**
+     * A planilha já tinha a aba "Configurações" com esse mesmo login e senha: nada foi
+     * alterado na planilha e as credenciais foram salvas no celular.
+     */
+    data object SignedIn : SetupCredentialsResult
+
+    /** A planilha já tem a aba "Configurações" com outras credenciais; nada foi alterado. */
     data object AlreadyConfigured : SetupCredentialsResult
 
     /** Não deu para falar com a planilha (sem internet, URL não configurada, erro do script). */

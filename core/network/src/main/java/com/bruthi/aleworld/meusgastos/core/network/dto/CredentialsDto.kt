@@ -3,7 +3,10 @@ package com.bruthi.aleworld.meusgastos.core.network.dto
 /** Código que o Apps Script devolve quando a senha enviada não bate com a célula B2. */
 const val ERROR_CODE_UNAUTHORIZED = "UNAUTHORIZED"
 
-/** Código da configuração inicial quando a aba "Configurações" já existe na planilha. */
+/**
+ * Código da configuração inicial quando a aba "Configurações" já existe na planilha. Vem com
+ * `ok = true` quando o login e a senha enviados são os mesmos da planilha.
+ */
 const val ERROR_CODE_ALREADY_CONFIGURED = "ALREADY_CONFIGURED"
 
 /**
@@ -14,6 +17,16 @@ data class SetupCredentialsRequest(
     val login: String,
     val password: String,
     val action: String = "setupCredentials",
+)
+
+/**
+ * POST que confere se [login] e [password] são os da aba "Configurações" (A2 e B2), para
+ * entrar com credenciais que já estão na planilha. Também não leva token.
+ */
+data class SignInRequest(
+    val login: String,
+    val password: String,
+    val action: String = "signIn",
 )
 
 /** POST que troca o login da célula A2. [token] é a senha da célula B2. */

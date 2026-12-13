@@ -7,8 +7,7 @@ import com.bruthi.aleworld.meusgastos.feature.settings.presentation.PasswordDial
 
 /**
  * Vazio, senha fraca, confirmação diferente, tudo certo, senha atual incorreta,
- * enviando para a planilha, falha de conexão e, sem senha salva, vazio e senha que não
- * confere com a planilha.
+ * enviando para a planilha e falha de conexão.
  */
 class PasswordDialogStatePreviewParameterProvider : PreviewParameterProvider<PasswordDialogState> {
     override val values: Sequence<PasswordDialogState> = sequenceOf(
@@ -44,13 +43,6 @@ class PasswordDialogStatePreviewParameterProvider : PreviewParameterProvider<Pas
             newPassword = "Nova@Senha1",
             confirmPassword = "Nova@Senha1",
             errorMessage = AppError.NoConnection.toUiText(),
-        ),
-        PasswordDialogState(requiresCurrentPassword = false),
-        PasswordDialogState(
-            requiresCurrentPassword = false,
-            newPassword = "senha1",
-            confirmPassword = "senha1",
-            isCurrentPasswordWrong = true,
         ),
     )
 }

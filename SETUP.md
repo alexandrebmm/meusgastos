@@ -98,9 +98,11 @@ letra branca, negrito):
 - **Planilha nova (sem a aba):** ao abrir o app pela primeira vez, aparece o popup
   "Configurar Credenciais". Ao confirmar, o script cria a aba com o login e a senha
   informados (e as Áreas e Formas iniciais), e o app guarda login e senha no celular.
-- **Planilha que já tem a aba:** o popup avisa que as credenciais já estão configuradas.
-  Em **Configurações** no app, informe o Login e use "Alterar Senha" com a senha que está
-  em B2 (sem senha salva no celular, o app só confere se ela é igual à da planilha).
+- **Planilha que já tem a aba:** se o login e a senha digitados no popup forem os mesmos
+  de A2/B2, o app só os guarda no celular (nada muda na planilha) e mostra uma mensagem de
+  boas-vindas. Se forem diferentes, o popup avisa que é preciso fazer login em
+  **Configurações**: lá, enquanto não houver senha salva no celular, tocar em Login ou em
+  Senha abre o popup "Entrar", que confere login e senha com A2/B2 e os guarda no celular.
 - **Depois disso**, alterar o login ou a senha no app também altera A2/B2 na planilha. Se
   B2 for alterada à mão, o app para de sincronizar até a senha ser atualizada nele.
 - **Planilhas do formato antigo** (A1 `Chave` / B1 `Valor`, login em B2, senha em B3 e

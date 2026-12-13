@@ -13,7 +13,12 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   transferência, explica como criar a planilha e implantar o script, e leva às
   Configurações para colar a URL.
 - Com a URL, o popup "Configurar Credenciais" cria a aba "Configurações" da planilha com
-  login e senha.
+  login e senha. Se a planilha já tiver a aba com o mesmo login e senha, o app só os guarda
+  e dá as boas-vindas (Toast); com credenciais diferentes, avisa para fazer login em
+  Configurações ("Ir para Configurações").
+- Em Configurações, sem senha salva no celular, tocar em Login ou em Senha abre o popup
+  "Entrar" (login e senha da planilha, sem os critérios de senha forte). Com a senha
+  salva, os dois continuam abrindo "Alterar Login" e "Alterar Senha".
 
 **Adicionar**
 - Feita para preencher rápido: o Valor já abre com o cursor e o teclado numérico, em euro

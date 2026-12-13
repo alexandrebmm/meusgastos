@@ -166,9 +166,14 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
-    // Única ação sem senha: só funciona enquanto a aba Configurações não existir.
+    // Ações sem senha (token): a configuração inicial e o login com as credenciais que já
+    // estão na planilha. As duas conferem login e senha por conta própria.
     if (data.action === 'setupCredentials') {
       return setupCredentials(data.login, data.password);
+    }
+
+    if (data.action === 'signIn') {
+      return signIn(data.login, data.password);
     }
 
     // Todas as outras precisam trazer, no token, a senha atual da célula B2.
@@ -604,11 +609,15 @@ function changePassword(newPassword) {
  * POST { action: 'setupCredentials', login, password }: configuração inicial feita pelo app.
  * Se a aba Configurações ainda não existe, cria (mesmo modelo de createConfigSheet) e
  * grava login em A2 e senha em B2. Se já existe, não mexe em nada e devolve
- * ERROR_CODE_ALREADY_CONFIGURED.
+ * ERROR_CODE_ALREADY_CONFIGURED: com ok = true se o login e a senha enviados forem os
+ * mesmos da planilha (o app então só salva as credenciais), ou ok = false se não forem.
  */
 function setupCredentials(login, password) {
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   if (spreadsheet.getSheetByName(CONFIG_SHEET_NAME)) {
+    if (credentialsMatch(login, password)) {
+      return jsonResponse({ ok: true, code: ERROR_CODE_ALREADY_CONFIGURED });
+    }
     return jsonResponse({
       ok: false,
       code: ERROR_CODE_ALREADY_CONFIGURED,
@@ -626,6 +635,29 @@ function setupCredentials(login, password) {
   setConfigCell(CONFIG_LOGIN_CELL, trimmedLogin);
   setConfigCell(CONFIG_PASSWORD_CELL, newPassword);
   return jsonResponse({ ok: true });
+}
+
+/**
+ * POST { action: 'signIn', login, password }: confere se login (A2) e senha (B2) são os da
+ * aba Configurações, sem alterar nada. Usado pelo app para entrar com credenciais que já
+ * estão na planilha. Errados (ou planilha sem credenciais): ERROR_CODE_UNAUTHORIZED.
+ */
+function signIn(login, password) {
+  if (!credentialsMatch(login, password)) {
+    return jsonResponse({ ok: false, code: ERROR_CODE_UNAUTHORIZED, error: 'login ou senha inválidos' });
+  }
+  return jsonResponse({ ok: true });
+}
+
+/**
+ * true se [login] (sem espaços nas pontas) e [password] forem os da aba Configurações.
+ * Com a senha ainda vazia na planilha, nunca confere.
+ */
+function credentialsMatch(login, password) {
+  var expectedPassword = getPassword();
+  return expectedPassword !== '' &&
+    String(login || '').trim() === getLogin() &&
+    String(password || '') === expectedPassword;
 }
 
 /**

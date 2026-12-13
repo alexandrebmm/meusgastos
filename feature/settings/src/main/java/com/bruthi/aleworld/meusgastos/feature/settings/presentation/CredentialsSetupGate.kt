@@ -1,5 +1,6 @@
 package com.bruthi.aleworld.meusgastos.feature.settings.presentation
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -46,6 +48,19 @@ fun CredentialsSetupGate(
     viewModel: CredentialsSetupViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is CredentialsSetupEvent.Welcome -> Toast.makeText(
+                    context,
+                    context.getString(R.string.welcome_signed_in, event.login),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
 
     CredentialsSetupContent(
         uiState = uiState,
@@ -59,6 +74,10 @@ fun CredentialsSetupGate(
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
         onConfirm = viewModel::onConfirm,
         onAlreadyConfiguredDismiss = viewModel::onAlreadyConfiguredDismiss,
+        onAlreadyConfiguredOpenSettings = {
+            viewModel.onAlreadyConfiguredDismiss()
+            onNavigateToSettings()
+        },
     )
 }
 
@@ -76,6 +95,7 @@ internal fun CredentialsSetupContent(
     onConfirmPasswordChange: (String) -> Unit,
     onConfirm: () -> Unit,
     onAlreadyConfiguredDismiss: () -> Unit,
+    onAlreadyConfiguredOpenSettings: () -> Unit,
 ) {
     uiState.spreadsheetGuide?.let { guide ->
         SpreadsheetGuideDialog(
@@ -94,7 +114,10 @@ internal fun CredentialsSetupContent(
         )
     }
     if (uiState.showAlreadyConfigured) {
-        AlreadyConfiguredDialog(onDismiss = onAlreadyConfiguredDismiss)
+        AlreadyConfiguredDialog(
+            onDismiss = onAlreadyConfiguredDismiss,
+            onOpenSettings = onAlreadyConfiguredOpenSettings,
+        )
     }
 }
 
@@ -247,10 +270,15 @@ internal fun CredentialsSetupDialog(
     )
 }
 
-/** Aviso de que a planilha já tinha a aba Configurações; nada foi alterado. */
+/**
+ * Aviso de que a planilha já tem login e senha diferentes dos digitados (nada foi
+ * alterado): o usuário precisa entrar pela tela de Configurações, tocando em Login ou
+ * Senha. "Ir para Configurações" leva até lá; "Depois" só fecha o aviso.
+ */
 @Composable
 internal fun AlreadyConfiguredDialog(
     onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AlertDialog(
@@ -260,8 +288,13 @@ internal fun AlreadyConfiguredDialog(
             Text(stringResource(R.string.already_configured_message))
         },
         confirmButton = {
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.already_configured_open_settings))
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_understood))
+                Text(stringResource(R.string.guide_later))
             }
         },
         modifier = modifier,
@@ -285,6 +318,7 @@ private fun CredentialsSetupContentPreview(
             onConfirmPasswordChange = {},
             onConfirm = {},
             onAlreadyConfiguredDismiss = {},
+            onAlreadyConfiguredOpenSettings = {},
         )
     }
 }
@@ -325,7 +359,7 @@ private fun AlreadyConfiguredDialogPreview(
     @PreviewParameter(DarkThemePreviewParameterProvider::class) darkTheme: Boolean,
 ) {
     MeusGastosTheme(darkTheme = darkTheme, dynamicColor = false) {
-        AlreadyConfiguredDialog(onDismiss = {})
+        AlreadyConfiguredDialog(onDismiss = {}, onOpenSettings = {})
     }
 }
 

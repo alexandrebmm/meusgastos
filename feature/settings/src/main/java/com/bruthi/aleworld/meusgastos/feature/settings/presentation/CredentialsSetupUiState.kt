@@ -12,9 +12,22 @@ data class CredentialsSetupUiState(
     /** Guia "Configurar planilha", exibido antes de tudo quando não há URL do Apps Script. */
     val spreadsheetGuide: SpreadsheetGuideState? = null,
     val setupDialog: CredentialsSetupDialogState? = null,
-    /** true para exibir o aviso de que a planilha já tinha a aba Configurações. */
+    /**
+     * true para exibir o aviso de que a planilha já tem credenciais diferentes das
+     * digitadas: o usuário deve entrar pela tela de Configurações.
+     */
     val showAlreadyConfigured: Boolean = false,
 )
+
+/** Avisos de uma vez só do primeiro acesso. */
+sealed interface CredentialsSetupEvent {
+
+    /**
+     * As credenciais digitadas eram as que já estavam na planilha: foram salvas no celular
+     * e o app dá as boas-vindas a [login].
+     */
+    data class Welcome(val login: String) : CredentialsSetupEvent
+}
 
 /** Popup "Configurar Credenciais": Login, Senha e Confirmar senha. */
 data class CredentialsSetupDialogState(

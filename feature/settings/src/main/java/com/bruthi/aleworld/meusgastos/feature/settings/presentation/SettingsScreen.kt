@@ -96,6 +96,10 @@ fun SettingsScreen(
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
         onPasswordDialogDismiss = viewModel::onPasswordDialogDismiss,
         onPasswordDialogConfirm = viewModel::onPasswordDialogConfirm,
+        onSignInLoginChange = viewModel::onSignInLoginChange,
+        onSignInPasswordChange = viewModel::onSignInPasswordChange,
+        onSignInDialogDismiss = viewModel::onSignInDialogDismiss,
+        onSignInDialogConfirm = viewModel::onSignInDialogConfirm,
         onCategoriesClick = onCategoriesClick,
         onPaymentMethodsClick = onPaymentMethodsClick,
         onRecurringExpensesClick = onRecurringExpensesClick,
@@ -107,7 +111,8 @@ fun SettingsScreen(
 
 /**
  * Conteúdo da tela, sem ViewModel. Novas configurações entram aqui, uma abaixo da outra.
- * Os popups de login e senha aparecem quando o respectivo estado em [uiState] não é null.
+ * Os popups de login, senha e "Entrar" aparecem quando o respectivo estado em [uiState] não
+ * é null. Sem senha salva no celular, tocar em Login ou Senha abre o "Entrar".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,6 +137,10 @@ internal fun SettingsContent(
     onConfirmPasswordChange: (String) -> Unit,
     onPasswordDialogDismiss: () -> Unit,
     onPasswordDialogConfirm: () -> Unit,
+    onSignInLoginChange: (String) -> Unit,
+    onSignInPasswordChange: (String) -> Unit,
+    onSignInDialogDismiss: () -> Unit,
+    onSignInDialogConfirm: () -> Unit,
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
     onRecurringExpensesClick: () -> Unit,
@@ -235,6 +244,16 @@ internal fun SettingsContent(
             onConfirmPasswordChange = onConfirmPasswordChange,
             onDismiss = onPasswordDialogDismiss,
             onConfirm = onPasswordDialogConfirm,
+        )
+    }
+
+    uiState.signInDialog?.let { state ->
+        SignInDialog(
+            state = state,
+            onLoginChange = onSignInLoginChange,
+            onPasswordChange = onSignInPasswordChange,
+            onDismiss = onSignInDialogDismiss,
+            onConfirm = onSignInDialogConfirm,
         )
     }
 }
@@ -400,6 +419,10 @@ private fun SettingsContentPreview(
             onConfirmPasswordChange = {},
             onPasswordDialogDismiss = {},
             onPasswordDialogConfirm = {},
+            onSignInLoginChange = {},
+            onSignInPasswordChange = {},
+            onSignInDialogDismiss = {},
+            onSignInDialogConfirm = {},
             onCategoriesClick = {},
             onPaymentMethodsClick = {},
             onRecurringExpensesClick = {},

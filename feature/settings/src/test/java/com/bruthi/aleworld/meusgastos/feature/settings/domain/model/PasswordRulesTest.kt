@@ -2,6 +2,7 @@ package com.bruthi.aleworld.meusgastos.feature.settings.domain.model
 
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.CredentialsSetupDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.PasswordDialogState
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.SignInDialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,10 +53,13 @@ class PasswordRulesTest {
     }
 
     @Test
-    fun `without current password only identical confirmation is required`() {
-        val base = PasswordDialogState(requiresCurrentPassword = false, newPassword = "fraca")
-        assertTrue(base.copy(confirmPassword = "fraca").canConfirm)
-        assertFalse(base.copy(confirmPassword = "fraco").canConfirm)
+    fun `sign in requires login and password but not the security rules`() {
+        val ok = SignInDialogState(login = "alexandre", password = "fraca")
+        assertTrue(ok.canConfirm)
+        assertFalse(ok.copy(login = "  ").canConfirm)
+        assertFalse(ok.copy(password = "").canConfirm)
+        assertFalse(ok.copy(isWrongCredentials = true).canConfirm)
+        assertFalse(ok.copy(isSigningIn = true).canConfirm)
     }
 
     @Test

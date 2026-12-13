@@ -4,12 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangeLoginResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangePasswordResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SignInResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.applock.UnlockAppUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.category.ObserveCategoriesUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.credentials.ChangePasswordUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.credentials.ObserveCredentialsUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.credentials.UpdateLoginUseCase
-import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.credentials.UseExistingPasswordUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.expense.RequestSyncUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.paymentmethod.ObservePaymentMethodsUseCase
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.preferences.ObserveAppsScriptUrlUseCase
@@ -27,6 +27,7 @@ import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.text.toUiText
 import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.settings.domain.usecase.LoadAppsScriptCodeUseCase
+import com.bruthi.aleworld.meusgastos.feature.settings.domain.usecase.SignInUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +51,7 @@ class SettingsViewModel @Inject constructor(
     observeCredentials: ObserveCredentialsUseCase,
     private val updateLogin: UpdateLoginUseCase,
     private val changePassword: ChangePasswordUseCase,
-    private val useExistingPassword: UseExistingPasswordUseCase,
+    private val signIn: SignInUseCase,
     private val requestSync: RequestSyncUseCase,
     private val settingsRequests: SettingsRequests,
     private val loadAppsScriptCode: LoadAppsScriptCodeUseCase,
@@ -62,6 +63,7 @@ class SettingsViewModel @Inject constructor(
     private val loginDialog = MutableStateFlow<LoginDialogState?>(null)
     private val passwordDialog = MutableStateFlow<PasswordDialogState?>(null)
     private val urlDialog = MutableStateFlow<AppsScriptUrlDialogState?>(null)
+    private val signInDialog = MutableStateFlow<SignInDialogState?>(null)
 
     /**
      * As duas listas, só para os resumos ("16 áreas", "6 formas"). A edição fica nas telas
@@ -84,14 +86,16 @@ class SettingsViewModel @Inject constructor(
         loginDialog,
         passwordDialog,
         urlDialog,
+        signInDialog,
         listsState,
-    ) { login, password, url, lists -> Dialogs(login, password, url, lists) }
+    ) { login, password, url, signIn, lists -> Dialogs(login, password, url, signIn, lists) }
 
     /** Agrupa os popups para caber no combine principal. */
     private data class Dialogs(
         val login: LoginDialogState?,
         val password: PasswordDialogState?,
         val url: AppsScriptUrlDialogState?,
+        val signIn: SignInDialogState?,
         val lists: ListsState,
     )
 
@@ -109,7 +113,7 @@ class SettingsViewModel @Inject constructor(
         observeAppsScriptUrl(),
         dialogs,
     ) { themeMode, credentials, (hideAmounts, requireBiometrics), appsScriptUrl, dialogState ->
-        val (login, password, url, lists) = dialogState
+        val (login, password, url, signIn, lists) = dialogState
         SettingsUiState(
             themeMode = themeMode,
             login = credentials.login,
@@ -121,6 +125,7 @@ class SettingsViewModel @Inject constructor(
             loginDialog = login,
             passwordDialog = password,
             urlDialog = url,
+            signInDialog = signIn,
             categories = lists.categories,
             paymentMethods = lists.paymentMethods,
         )
@@ -207,9 +212,17 @@ class SettingsViewModel @Inject constructor(
 
     // region Login
 
-    /** Abre o popup já preenchido com o login atual. */
+    /**
+     * Com senha salva, abre "Alterar Login" já preenchido com o login atual. Sem senha
+     * salva, abre o popup "Entrar" (ver [onSignInClick]).
+     */
     fun onEditLoginClick() {
-        loginDialog.value = LoginDialogState(login = uiState.value.login)
+        val state = uiState.value
+        if (!state.hasPassword) {
+            onSignInClick()
+            return
+        }
+        loginDialog.value = LoginDialogState(login = state.login)
     }
 
     fun onLoginDialogValueChange(login: String) {
@@ -245,11 +258,13 @@ class SettingsViewModel @Inject constructor(
 
     // region Senha
 
-    /** Sem senha salva no celular, o popup abre sem o campo "Senha atual". */
+    /** Com senha salva, abre "Alterar Senha". Sem senha salva, abre o popup "Entrar". */
     fun onEditPasswordClick() {
-        passwordDialog.value = PasswordDialogState(
-            requiresCurrentPassword = uiState.value.hasPassword,
-        )
+        if (!uiState.value.hasPassword) {
+            onSignInClick()
+            return
+        }
+        passwordDialog.value = PasswordDialogState()
     }
 
     /** Editar a senha atual apaga o aviso de "senha atual incorreta". */
@@ -259,25 +274,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Sem senha atual, a senha conferida é a digitada: editá-la apaga o aviso. */
     fun onNewPasswordChange(value: String) {
-        passwordDialog.update {
-            it?.copy(
-                newPassword = value,
-                errorMessage = null,
-                isCurrentPasswordWrong = it.isCurrentPasswordWrong && it.requiresCurrentPassword,
-            )
-        }
+        passwordDialog.update { it?.copy(newPassword = value, errorMessage = null) }
     }
 
     fun onConfirmPasswordChange(value: String) {
-        passwordDialog.update {
-            it?.copy(
-                confirmPassword = value,
-                errorMessage = null,
-                isCurrentPasswordWrong = it.isCurrentPasswordWrong && it.requiresCurrentPassword,
-            )
-        }
+        passwordDialog.update { it?.copy(confirmPassword = value, errorMessage = null) }
     }
 
     fun onPasswordDialogDismiss() {
@@ -285,23 +287,18 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * Com senha atual: envia a troca para a planilha. Sem senha atual: confere a senha
-     * digitada com a da planilha e salva no celular. Só fecha o popup se der certo; com a
-     * senha recusada, marca os campos com erro; com falha de conexão, mostra a mensagem.
+     * Envia a troca para a planilha. Só fecha o popup se der certo; com a senha atual
+     * recusada, marca os campos com erro; com falha de conexão, mostra a mensagem.
      */
     fun onPasswordDialogConfirm() {
         val state = passwordDialog.value ?: return
         if (!state.canConfirm) return
         passwordDialog.update { it?.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = if (state.requiresCurrentPassword) {
-                changePassword(
-                    currentPassword = state.currentPassword,
-                    newPassword = state.newPassword,
-                )
-            } else {
-                useExistingPassword(state.newPassword)
-            }
+            val result = changePassword(
+                currentPassword = state.currentPassword,
+                newPassword = state.newPassword,
+            )
             when (result) {
                 ChangePasswordResult.Success -> passwordDialog.value = null
                 ChangePasswordResult.WrongCurrentPassword -> passwordDialog.update {
@@ -309,6 +306,52 @@ class SettingsViewModel @Inject constructor(
                 }
                 is ChangePasswordResult.Failure -> passwordDialog.update {
                     it?.copy(isSaving = false, errorMessage = result.error.toUiText())
+                }
+            }
+        }
+    }
+
+    // endregion
+
+    // region Entrar
+
+    /**
+     * Popup "Entrar", para quando não há senha salva no celular (ex.: a planilha já tinha
+     * credenciais diferentes das digitadas no primeiro acesso). Já vem com o login salvo.
+     */
+    fun onSignInClick() {
+        signInDialog.value = SignInDialogState(login = uiState.value.login)
+    }
+
+    fun onSignInLoginChange(value: String) {
+        signInDialog.update { it?.copy(login = value, isWrongCredentials = false, errorMessage = null) }
+    }
+
+    fun onSignInPasswordChange(value: String) {
+        signInDialog.update { it?.copy(password = value, isWrongCredentials = false, errorMessage = null) }
+    }
+
+    fun onSignInDialogDismiss() {
+        signInDialog.value = null
+    }
+
+    /**
+     * Confere login e senha com os da planilha. Se conferirem, ficam salvos no celular e o
+     * popup fecha; recusados, os campos ficam com erro; com falha de conexão, mostra a
+     * mensagem.
+     */
+    fun onSignInDialogConfirm() {
+        val state = signInDialog.value ?: return
+        if (!state.canConfirm) return
+        signInDialog.update { it?.copy(isSigningIn = true, errorMessage = null) }
+        viewModelScope.launch {
+            when (val result = signIn(state.login, state.password)) {
+                SignInResult.Success -> signInDialog.value = null
+                SignInResult.WrongCredentials -> signInDialog.update {
+                    it?.copy(isSigningIn = false, isWrongCredentials = true)
+                }
+                is SignInResult.Failure -> signInDialog.update {
+                    it?.copy(isSigningIn = false, errorMessage = result.error.toUiText())
                 }
             }
         }

@@ -18,6 +18,7 @@ import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SettleReimbursementResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.SetupCredentialsRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.SignInRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.SubmitExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.UpdateExpensesResponse
@@ -32,7 +33,7 @@ import retrofit2.http.Query
  * do projeto). O Apps Script sempre responde HTTP 200 em execuções normais - sucesso ou
  * falha de negócio (ex.: token inválido) vêm no corpo (campo `ok`).
  *
- * Em todas as chamadas (exceto [setupCredentials]), o `token` é a senha da célula B2 da
+ * Em todas as chamadas (exceto [setupCredentials] e [signIn]), o `token` é a senha da célula B2 da
  * aba "Configurações".
  */
 interface AppsScriptApiService {
@@ -65,6 +66,10 @@ interface AppsScriptApiService {
     /** Cria a aba "Configurações" com login e senha, se ela ainda não existir. */
     @POST("exec")
     suspend fun setupCredentials(@Body body: SetupCredentialsRequest): CredentialsActionResponse
+
+    /** Confere se login e senha são os da aba "Configurações" (A2 e B2), sem alterar nada. */
+    @POST("exec")
+    suspend fun signIn(@Body body: SignInRequest): CredentialsActionResponse
 
     /** Confere se o token é a senha da célula B2, sem alterar nada. */
     @POST("exec")

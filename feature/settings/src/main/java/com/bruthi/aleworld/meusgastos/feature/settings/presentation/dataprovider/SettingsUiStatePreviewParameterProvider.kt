@@ -8,10 +8,11 @@ import com.bruthi.aleworld.meusgastos.feature.settings.presentation.AppsScriptUr
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.LoginDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.PasswordDialogState
 import com.bruthi.aleworld.meusgastos.feature.settings.presentation.SettingsUiState
+import com.bruthi.aleworld.meusgastos.feature.settings.presentation.SignInDialogState
 
 /**
  * Tela configurada, sem login nem senha, tema escuro com valores ocultos, e com cada um
- * dos popups aberto (as Áreas e as Formas têm telas próprias).
+ * dos popups aberto (inclusive "Entrar", sem senha salva) (as Áreas e as Formas têm telas próprias).
  */
 class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<SettingsUiState> {
     override val values: Sequence<SettingsUiState> = sequenceOf(
@@ -52,7 +53,7 @@ class SettingsUiStatePreviewParameterProvider : PreviewParameterProvider<Setting
             themeMode = ThemeMode.LIGHT,
             login = "alexandre",
             hasPassword = false,
-            passwordDialog = PasswordDialogState(requiresCurrentPassword = false),
+            signInDialog = SignInDialogState(login = "alexandre"),
         ),
         SettingsUiState(
             themeMode = ThemeMode.LIGHT,

@@ -363,6 +363,11 @@
 
     <!-- Configurações: credenciais -->
     <string name="settings_login_wrong_password">A senha salva no app não confere com a da planilha. Atualize a senha antes de alterar o login.</string>
+    <string name="sign_in_title">Entrar</string>
+    <string name="sign_in_message">Digite o login e a senha que estão na aba Configurações da planilha (células A2 e B2).</string>
+    <string name="sign_in_wrong_credentials">Login ou senha incorretos</string>
+    <string name="action_sign_in">Entrar</string>
+    <string name="signing_in">Entrando…</string>
     <string name="password_requirement_min_length">no mínimo %1$d caracteres</string>
     <string name="password_requirement_uppercase">uma letra maiúscula</string>
     <string name="password_requirement_lowercase">uma letra minúscula</string>
@@ -376,9 +381,7 @@
     <string name="change_password_title">Alterar Senha</string>
     <string name="password_current">Senha atual</string>
     <string name="password_current_wrong">Senha atual incorreta</string>
-    <string name="password_no_saved">Ainda não há senha salva no celular. Digite a senha que está na célula B2 da aba Configurações da planilha.</string>
     <string name="password_new">Nova senha</string>
-    <string name="password_mismatch_sheet">A senha não confere com a da planilha</string>
     <string name="password_confirm_new">Confirmar nova senha</string>
     <string name="password_not_equal">As senhas não são iguais</string>
     <string name="password_hide">Ocultar %1$s</string>
@@ -406,9 +409,10 @@
     <string name="label_password">Senha</string>
     <string name="password_confirm">Confirmar senha</string>
     <string name="confirming">Confirmando…</string>
-    <string name="already_configured_title">Credenciais já configuradas</string>
-    <string name="already_configured_message">A planilha já tem a aba Configurações, então nada foi alterado. Consulte o login e a senha nessa aba (células A2 e B2) e informe-os depois em Configurações, aqui no app, ou apague a aba da planilha para configurar as credenciais de novo.</string>
-    <string name="action_understood">Entendi</string>
+    <string name="already_configured_title">Faça login</string>
+    <string name="already_configured_message">A planilha já tem login e senha configurados, e eles não conferem com os que você digitou. Nada foi alterado. Para usar o app, faça login na tela Configurações, tocando em Login ou em Senha.</string>
+    <string name="already_configured_open_settings">Ir para Configurações</string>
+    <string name="welcome_signed_in">Bem-vindo, %1$s! Suas credenciais foram salvas.</string>
 
     <!-- Configurações: URL do Apps Script -->
     <string name="apps_script_url_title">URL do Apps Script</string>

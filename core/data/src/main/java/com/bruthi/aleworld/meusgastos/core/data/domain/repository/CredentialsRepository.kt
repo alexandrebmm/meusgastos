@@ -3,6 +3,7 @@ package com.bruthi.aleworld.meusgastos.core.data.domain.repository
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangeLoginResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ChangePasswordResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SetupCredentialsResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SignInResult
 import com.bruthi.aleworld.meusgastos.core.model.Credentials
 import kotlinx.coroutines.flow.Flow
 
@@ -24,9 +25,17 @@ interface CredentialsRepository {
     /**
      * Configuração inicial: cria a aba "Configurações" na planilha com [login] e
      * [password] e, se der certo, salva os dois no celular. Se a aba já existir, não
-     * altera nada e devolve [SetupCredentialsResult.AlreadyConfigured].
+     * altera a planilha: com o mesmo login e senha, salva os dois no celular e devolve
+     * [SetupCredentialsResult.SignedIn]; com outros, devolve
+     * [SetupCredentialsResult.AlreadyConfigured].
      */
     suspend fun setupCredentials(login: String, password: String): SetupCredentialsResult
+
+    /**
+     * Para quando não há senha salva no celular: confere [login] e [password] com os da aba
+     * "Configurações" e, se conferirem, salva os dois no celular. Não altera a planilha.
+     */
+    suspend fun signIn(login: String, password: String): SignInResult
 
     /**
      * Troca a senha primeiro na planilha (célula B2 da aba "Configurações") e, só se der
