@@ -519,6 +519,7 @@ function ensureConfigSheet(spreadsheet) {
 
   sheet = spreadsheet.insertSheet(CONFIG_SHEET_NAME, spreadsheet.getSheets().length);
   writeConfigSheet(sheet, '', '', defaultListItems(CATEGORY_LIST), defaultListItems(PAYMENT_METHOD_LIST));
+  removeUnusedDefaultSheets(spreadsheet);
   return sheet;
 }
 
@@ -1194,7 +1195,43 @@ function createMonthSheet(spreadsheet, month) {
   sheet.setFrozenRows(HEADER_ROWS); // garante o congelamento mesmo que a cópia não o traga
   spreadsheet.setActiveSheet(sheet);
   spreadsheet.moveActiveSheet(1);
+  removeUnusedDefaultSheets(spreadsheet);
   return sheet;
+}
+
+/**
+ * Remove a aba padrão que o Google cria junto com uma planilha nova ("Página1", "Sheet1"
+ * etc., conforme o idioma), que não tem serventia depois que existem as abas Configurações,
+ * modelo e dos meses. Por segurança, só remove abas que não são de mês, nem Configurações,
+ * nem modelo, e que estão totalmente vazias; e nunca deixa a planilha sem nenhuma aba
+ * visível (o modelo é oculto). Chamada ao criar a aba Configurações e cada aba de mês.
+ */
+function removeUnusedDefaultSheets(spreadsheet) {
+  var sheets = spreadsheet.getSheets();
+  var unused = sheets.filter(function (sheet) {
+    var name = sheet.getName().trim();
+    return name !== CONFIG_SHEET_NAME &&
+      name !== TEMPLATE_SHEET_NAME &&
+      !MONTH_SHEET_NAME_PATTERN.test(name) &&
+      sheet.getLastRow() === 0 &&
+      sheet.getLastColumn() === 0;
+  });
+  if (!unused.length) return;
+
+  var visibleKept = sheets.filter(function (sheet) {
+    return unused.indexOf(sheet) === -1 && !sheet.isSheetHidden();
+  });
+  if (!visibleKept.length) return;
+
+  unused.forEach(function (sheet) { spreadsheet.deleteSheet(sheet); });
+}
+
+/**
+ * Para rodar uma vez, à mão, no editor do Apps Script: remove a aba padrão vazia de uma
+ * planilha já configurada antes dessa mudança (ver removeUnusedDefaultSheets).
+ */
+function removeDefaultSheet() {
+  removeUnusedDefaultSheets(SpreadsheetApp.getActiveSpreadsheet());
 }
 
 /**

@@ -161,6 +161,10 @@ em **Executar**):
   suspensas e as cores no `modelo` e em todas as abas dos meses (o `onEdit` já faz isso a cada edição).
 - `applyTemplateColumnWidths`: aplica as larguras atuais das colunas Local e Descrição numa
   aba `modelo` criada por uma versão anterior do script.
+- `removeDefaultSheet`: remove a aba padrão vazia ("Página1", "Sheet1" etc.) que o Google cria
+  junto com a planilha. Planilhas novas não precisam: o script já a remove ao criar a aba
+  "Configurações" e cada aba de mês. Só abas totalmente vazias, que não sejam Configurações,
+  `modelo` nem de mês, são removidas.
 
 ## 4. Testando
 
