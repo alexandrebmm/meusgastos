@@ -165,6 +165,10 @@ em **Executar**):
   junto com a planilha. Planilhas novas não precisam: o script já a remove ao criar a aba
   "Configurações" e cada aba de mês. Só abas totalmente vazias, que não sejam Configurações,
   `modelo` nem de mês, são removidas.
+- `sortAllSheets`: coloca as abas em ordem, da esquerda para a direita: os meses do mais
+  recente para o mais antigo (dezembro/2026, novembro/2026, ..., janeiro/2026), depois o
+  `modelo` (oculto) e, por último, "Configurações". Planilhas novas não precisam: o script
+  já ordena ao criar a aba "Configurações" e cada aba de mês.
 
 ## 4. Testando
 

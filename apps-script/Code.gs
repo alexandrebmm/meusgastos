@@ -34,6 +34,12 @@ var DEFAULT_ITEM_BACKGROUND = '#b7b7b7';
 // Nome das abas dos meses: "dezembro/2026" (mês por extenso em pt-BR, barra e ano).
 var MONTH_SHEET_NAME_PATTERN = /^[a-zç]+\/\d{4}$/i;
 
+// Meses por extenso em pt-BR, na ordem do ano: usados para ordenar as abas dos meses.
+var MONTH_NAMES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+];
+
 // Código devolvido quando a senha enviada (token) não bate com a célula B2 da aba
 // Configurações. O app usa esse código para distinguir "senha errada" de outras falhas.
 var ERROR_CODE_UNAUTHORIZED = 'UNAUTHORIZED';
@@ -520,6 +526,7 @@ function ensureConfigSheet(spreadsheet) {
   sheet = spreadsheet.insertSheet(CONFIG_SHEET_NAME, spreadsheet.getSheets().length);
   writeConfigSheet(sheet, '', '', defaultListItems(CATEGORY_LIST), defaultListItems(PAYMENT_METHOD_LIST));
   removeUnusedDefaultSheets(spreadsheet);
+  sortSheets(spreadsheet);
   return sheet;
 }
 
@@ -1129,10 +1136,6 @@ function findSheetByMonth(spreadsheet, month) {
 }
 
 /**
- * Cria a aba do mês copiando a aba modelo (formatação, células mescladas e fórmula
- * incluídas) e a coloca como primeira aba da planilha.
- */
-/**
  * Para rodar uma vez, à mão, no editor do Apps Script: aplica as larguras de Local e
  * Descrição na aba "modelo" que já existe (abas criadas antes dessa mudança). Só afeta os
  * próximos meses; as abas de meses já criadas ficam como estão. Pode ser rodada de novo
@@ -1187,16 +1190,72 @@ function cachedListValidationRule(spec) {
   return listValidationRuleCache[spec.monthColumn];
 }
 
+/**
+ * Cria a aba do mês copiando a aba modelo (formatação, células mescladas e fórmula
+ * incluídas) e a coloca no lugar certo entre os meses (ver sortSheets).
+ */
 function createMonthSheet(spreadsheet, month) {
   var template = spreadsheet.getSheetByName(TEMPLATE_SHEET_NAME) || createTemplateSheet(spreadsheet);
 
   var sheet = template.copyTo(spreadsheet).setName(month);
   sheet.showSheet(); // a cópia de uma aba oculta também nasce oculta
   sheet.setFrozenRows(HEADER_ROWS); // garante o congelamento mesmo que a cópia não o traga
-  spreadsheet.setActiveSheet(sheet);
-  spreadsheet.moveActiveSheet(1);
   removeUnusedDefaultSheets(spreadsheet);
+  sortSheets(spreadsheet);
+  spreadsheet.setActiveSheet(sheet);
   return sheet;
+}
+
+/**
+ * Ordena as abas da planilha, da esquerda para a direita:
+ * - as abas dos meses, do mais recente para o mais antigo (dezembro/2026, novembro/2026,
+ *   ..., janeiro/2026, dezembro/2025, ...);
+ * - depois o modelo (oculto) e, por último, Configurações.
+ * Abas com outros nomes ficam entre os meses e Configurações. Só move as abas que estão
+ * fora do lugar. Chamada ao criar a aba Configurações e cada aba de mês.
+ */
+function sortSheets(spreadsheet) {
+  var active = spreadsheet.getActiveSheet();
+
+  // Abas ocultas não são ativadas (ativar uma aba oculta a reexibe). Os meses nascem
+  // visíveis; o modelo, oculto, acaba depois dos meses porque eles vão para o começo.
+  var months = monthSheets(spreadsheet)
+    .filter(function (sheet) { return !sheet.isSheetHidden(); })
+    .sort(function (a, b) { return monthSheetKey(b) - monthSheetKey(a); });
+  months.forEach(function (sheet, index) {
+    moveSheetTo(spreadsheet, sheet, index + 1);
+  });
+
+  var config = spreadsheet.getSheetByName(CONFIG_SHEET_NAME);
+  if (config && !config.isSheetHidden()) {
+    moveSheetTo(spreadsheet, config, spreadsheet.getSheets().length);
+  }
+
+  if (active && !active.isSheetHidden()) spreadsheet.setActiveSheet(active);
+}
+
+/** Move [sheet] para a posição [position] (começando em 1), se ainda não estiver lá. */
+function moveSheetTo(spreadsheet, sheet, position) {
+  if (sheet.getIndex() === position) return;
+  spreadsheet.setActiveSheet(sheet);
+  spreadsheet.moveActiveSheet(position);
+}
+
+/**
+ * Chave para ordenar as abas dos meses: ano * 12 + mês ("dezembro/2026" > "janeiro/2026" >
+ * "dezembro/2025"). Um nome de mês desconhecido fica antes de janeiro do mesmo ano.
+ */
+function monthSheetKey(sheet) {
+  var parts = sheet.getName().trim().toLowerCase().split('/');
+  return Number(parts[1]) * 12 + MONTH_NAMES.indexOf(parts[0]);
+}
+
+/**
+ * Para rodar uma vez, à mão, no editor do Apps Script: coloca na ordem as abas de uma
+ * planilha criada antes dessa mudança (ver sortSheets).
+ */
+function sortAllSheets() {
+  sortSheets(SpreadsheetApp.getActiveSpreadsheet());
 }
 
 /**
