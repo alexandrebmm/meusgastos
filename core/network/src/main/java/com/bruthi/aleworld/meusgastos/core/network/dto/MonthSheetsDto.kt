@@ -14,6 +14,8 @@ data class MonthSheetsResponse(
     val code: String? = null,
     /** Nomes das abas dos meses, em minúsculas (ex.: "dezembro/2026"). */
     val months: List<String>? = null,
+    /** Quais de [months] estão encerradas (finalizadas); null num script antigo. */
+    val closed: List<String>? = null,
 )
 
 /**
@@ -35,4 +37,36 @@ data class MonthTotalResponse(
     val month: String? = null,
     /** Total com duas casas e ponto decimal ("1234.56"); null com a célula vazia. */
     val total: String? = null,
+)
+
+/** O mês está encerrado: não aceita linhas novas nem edições. */
+const val ERROR_CODE_MONTH_CLOSED = "MONTH_CLOSED"
+
+/** Ainda há ressarcimentos pendentes na aba do mês. */
+const val ERROR_CODE_PENDING_REIMBURSEMENTS = "PENDING_REIMBURSEMENTS"
+
+/** Só meses que já terminaram podem ser finalizados. */
+const val ERROR_CODE_MONTH_NOT_PAST = "MONTH_NOT_PAST"
+
+/**
+ * POST que finaliza o mês: acrescenta a linha "encerrado" no fim da aba [month] (ex.:
+ * "novembro/2026"). [token] é a senha da célula B2.
+ */
+data class CloseMonthRequest(
+    val token: String,
+    val month: String,
+    val action: String = "closeMonth",
+)
+
+/** Resposta de [CloseMonthRequest]. */
+data class CloseMonthResponse(
+    val ok: Boolean,
+    val error: String? = null,
+    /**
+     * [ERROR_CODE_UNAUTHORIZED], [ERROR_CODE_NOT_FOUND], [ERROR_CODE_MONTH_NOT_PAST],
+     * [ERROR_CODE_PENDING_REIMBURSEMENTS] ou null.
+     */
+    val code: String? = null,
+    /** Com [ERROR_CODE_PENDING_REIMBURSEMENTS]: quantos ressarcimentos estão pendentes. */
+    val pending: Int? = null,
 )

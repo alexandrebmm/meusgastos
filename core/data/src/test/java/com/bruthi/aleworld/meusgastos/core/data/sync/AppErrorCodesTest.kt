@@ -15,6 +15,8 @@ class AppErrorCodesTest {
             AppError.SheetRejected("aba protegida"),
             AppError.SheetRejected(null),
             AppError.ReimbursementRowNotFound,
+            AppError.MonthClosed,
+            AppError.PendingReimbursementsInMonth,
             AppError.PaymentMethodsInUse(listOf("Revolut", "Dinheiro")),
         ).forEach { error -> assertEquals(error, appErrorFromCode(error.toCode())) }
     }

@@ -28,12 +28,14 @@ fun parseSheetMonthName(name: String): YearMonth? =
  * Junta os meses do celular ([localRows], somados por mês) com as abas da planilha
  * ([sheetMonths]) que não estão no celular, do mais recente para o mais antigo. Um mês
  * do celular só com linhas sem valor (ex.: um ressarcimento pendente) aparece com total
- * zero, assim como aparece no menu de meses da tela "Listar".
+ * zero, assim como aparece no menu de meses da tela "Listar". Os meses marcados como
+ * encerrados em [sheetMonths] vêm com [MonthlyTotal.isClosed].
  */
 fun monthlyTotals(
     localRows: List<MonthlyAmountRow>,
     sheetMonths: List<SheetMonthEntity>,
 ): List<MonthlyTotal> {
+    val closedMonths = sheetMonths.filter { it.closed }.map { YearMonth.parse(it.month) }.toSet()
     val local = localRows
         .groupBy { YearMonth.parse(it.month) }
         .map { (month, rows) ->
@@ -43,14 +45,19 @@ fun monthlyTotals(
                     .mapNotNull { it.amount?.toBigDecimalOrNull() }
                     .fold(BigDecimal.ZERO, BigDecimal::add),
                 isOnDevice = true,
+                isClosed = month in closedMonths,
             )
         }
     val localMonths = local.map { it.month }.toSet()
     val sheetOnly = sheetMonths
-        .map { YearMonth.parse(it.month) to it.total }
-        .filter { (month, _) -> month !in localMonths }
-        .map { (month, total) ->
-            MonthlyTotal(month = month, total = total?.toBigDecimalOrNull(), isOnDevice = false)
+        .filter { YearMonth.parse(it.month) !in localMonths }
+        .map { entity ->
+            MonthlyTotal(
+                month = YearMonth.parse(entity.month),
+                total = entity.total?.toBigDecimalOrNull(),
+                isOnDevice = false,
+                isClosed = entity.closed,
+            )
         }
     return (local + sheetOnly).sortedByDescending { it.month }
 }

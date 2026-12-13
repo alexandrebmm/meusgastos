@@ -1,13 +1,16 @@
 package com.bruthi.aleworld.meusgastos.feature.add.presentation.add
 
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.AppsScriptUrl
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.CloseMonthResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.ConfigListChangeResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.EditExpenseResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SettleReimbursementResult
+import com.bruthi.aleworld.meusgastos.core.data.domain.model.SheetReadResult
 import com.bruthi.aleworld.meusgastos.core.data.domain.model.SyncStatus
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.BudgetRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.CategoryRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.ExpenseRepository
+import com.bruthi.aleworld.meusgastos.core.data.domain.repository.MonthlyTotalRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.PaymentMethodRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.repository.UserPreferencesRepository
 import com.bruthi.aleworld.meusgastos.core.data.domain.usecase.budget.GetBudgetProgressUseCase
@@ -21,6 +24,7 @@ import com.bruthi.aleworld.meusgastos.core.model.DefaultCategories
 import com.bruthi.aleworld.meusgastos.core.model.DefaultPaymentMethods
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
+import com.bruthi.aleworld.meusgastos.core.model.MonthlyTotal
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
 import com.bruthi.aleworld.meusgastos.core.model.ThemeMode
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
@@ -31,6 +35,7 @@ import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.ReceiptTextR
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.RecurringExpenseRepository
 import com.bruthi.aleworld.meusgastos.feature.add.domain.repository.RecurringPrefillRequests
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.FindDuplicateExpenseUseCase
+import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveClosedMonthsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObservePlaceSuggestionsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveRecurringPrefillUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReadReceiptUseCase
@@ -43,6 +48,7 @@ import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -88,6 +94,17 @@ class AddExpenseViewModelTest {
         override suspend fun getExpense(id: Long): Expense? = added.firstOrNull { it.id == id }
 
         override suspend fun editExpense(expense: Expense): EditExpenseResult = EditExpenseResult.Success
+    }
+
+    /** Só os meses encerrados importam aqui. */
+    private class FakeMonthlyTotalRepository : MonthlyTotalRepository {
+        val closedMonths = MutableStateFlow<Set<YearMonth>>(emptySet())
+        override fun observeMonthlyTotals(): Flow<List<MonthlyTotal>> = emptyFlow()
+        override suspend fun refreshSheetMonths(): SheetReadResult = SheetReadResult.Success
+        override suspend fun syncSheetTotal(month: YearMonth): SheetReadResult = SheetReadResult.Success
+        override fun observeClosedMonths(): Flow<Set<YearMonth>> = closedMonths
+        override suspend fun closeMonth(month: YearMonth, currentMonth: YearMonth): CloseMonthResult =
+            CloseMonthResult.Success
     }
 
     private class FakeCategoryRepository : CategoryRepository {
@@ -195,6 +212,7 @@ class AddExpenseViewModelTest {
     private val receiptReader = FakeReceiptTextReader()
 
     private val repository = FakeExpenseRepository()
+    private val monthlyTotalRepository = FakeMonthlyTotalRepository()
     private lateinit var viewModel: AddExpenseViewModel
 
     @Before
@@ -213,6 +231,7 @@ class AddExpenseViewModelTest {
             getBudgetProgress = GetBudgetProgressUseCase(budgetRepository),
             observeHideAmounts = ObserveHideAmountsUseCase(userPreferencesRepository),
             readReceipt = ReadReceiptUseCase(receiptReader),
+            observeClosedMonths = ObserveClosedMonthsUseCase(monthlyTotalRepository),
         )
     }
 
@@ -403,6 +422,20 @@ class AddExpenseViewModelTest {
         viewModel.onSaveClicked()
 
         assertEquals(null, (viewModel.events.first() as AddExpenseEvent.Saved).budgetWarning)
+    }
+
+    @Test
+    fun `a date in a closed month cannot be saved`() {
+        fillValidForm()
+        assertTrue(viewModel.uiState.value.isFormValid)
+
+        monthlyTotalRepository.closedMonths.value = setOf(YearMonth.from(viewModel.uiState.value.date))
+
+        assertFalse(viewModel.uiState.value.isFormValid)
+        assertEquals(
+            "Mês encerrado: escolha uma data de outro mês.",
+            viewModel.uiState.value.dateError?.resolveForTest(),
+        )
     }
 
     private fun fillValidForm() {

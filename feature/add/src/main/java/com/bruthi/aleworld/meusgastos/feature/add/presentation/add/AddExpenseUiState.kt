@@ -2,11 +2,14 @@ package com.bruthi.aleworld.meusgastos.feature.add.presentation.add
 
 import com.bruthi.aleworld.meusgastos.core.model.ExpenseCategory
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
+import com.bruthi.aleworld.meusgastos.core.ui.R
 import com.bruthi.aleworld.meusgastos.core.ui.text.UiText
+import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import java.math.BigDecimal
 import java.text.Normalizer
 import java.time.LocalDate
+import java.time.YearMonth
 
 data class AddExpenseUiState(
     val date: LocalDate = LocalDate.now(),
@@ -42,7 +45,13 @@ data class AddExpenseUiState(
     val duplicateWarning: UiText? = null,
     /** true enquanto a foto do recibo está sendo lida ("Ler recibo"). */
     val isReadingReceipt: Boolean = false,
+    /** Meses encerrados (finalizados na tela "Detalhes"): não aceitam gastos novos. */
+    val closedMonths: Set<YearMonth> = emptySet(),
 ) {
+    /** Erro da Data: o mês dela está encerrado. */
+    val dateError: UiText?
+        get() = if (YearMonth.from(date) in closedMonths) uiText(R.string.error_date_in_closed_month) else null
+
     /** true só quando todos os campos estão preenchidos; controla o botão "Salvar". */
     val isFormValid: Boolean
         get() = amountText.replace(',', '.').toBigDecimalOrNull()?.let { it > BigDecimal.ZERO } == true &&
@@ -50,6 +59,7 @@ data class AddExpenseUiState(
             category != null &&
             place.isNotBlank() &&
             description.isNotBlank() &&
+            dateError == null &&
             isReimbursementValid
 
     /**

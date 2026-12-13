@@ -12,9 +12,13 @@ import java.time.YearMonth
  *
  * Sem [isOnDevice], o mês só existe na planilha: [total] é o valor da célula B1 da aba,
  * ou null enquanto ele não for trazido ("Sincronizar").
+ *
+ * Com [isClosed], o mês foi finalizado ("encerrado"): fica só para consulta, sem gastos
+ * novos nem edições.
  */
 data class MonthlyTotal(
     val month: YearMonth,
     val total: BigDecimal?,
     val isOnDevice: Boolean = true,
+    val isClosed: Boolean = false,
 )

@@ -143,6 +143,40 @@ abstract class ExpenseDao {
     @Query("SELECT COUNT(*) FROM expenses WHERE synced = 0 OR editPending = 1")
     abstract suspend fun countPending(): Int
 
+    /**
+     * Quantos gastos do período (o ressarcimento ligado conta no mês do gasto original)
+     * estão no celular.
+     */
+    @Query(
+        "SELECT COUNT(*) FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id " +
+            "WHERE COALESCE(p.date, e.date) BETWEEN :fromDate AND :toDate",
+    )
+    abstract suspend fun countBetween(fromDate: LocalDate, toDate: LocalDate): Int
+
+    /** Quantos gastos do período ainda não foram enviados (novos ou editados). */
+    @Query(
+        "SELECT COUNT(*) FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id " +
+            "WHERE (e.synced = 0 OR e.editPending = 1) " +
+            "AND COALESCE(p.date, e.date) BETWEEN :fromDate AND :toDate",
+    )
+    abstract suspend fun countPendingBetween(fromDate: LocalDate, toDate: LocalDate): Int
+
+    /**
+     * Quantos ressarcimentos do período ainda não foram recebidos: Local começando com
+     * [placePattern] (ex.: "ressarcimento%", sem diferenciar maiúsculas) e sem valor.
+     */
+    @Query(
+        "SELECT COUNT(*) FROM expenses e LEFT JOIN expenses p ON e.reimbursementOfId = p.id " +
+            "WHERE TRIM(e.place) LIKE :placePattern " +
+            "AND (e.amount IS NULL OR TRIM(e.amount) = '') " +
+            "AND COALESCE(p.date, e.date) BETWEEN :fromDate AND :toDate",
+    )
+    abstract suspend fun countUnsettledReimbursementsBetween(
+        fromDate: LocalDate,
+        toDate: LocalDate,
+        placePattern: String,
+    ): Int
+
     @Query("SELECT * FROM expenses WHERE synced = 0 ORDER BY id ASC")
     abstract suspend fun getPendingSync(): List<ExpenseEntity>
 

@@ -452,3 +452,14 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
         )
     }
 }
+
+/**
+ * Versão 14 → 15: coluna `closed` em `sheet_months`, que marca os meses encerrados
+ * (finalizados). Nenhum mês começa encerrado: a próxima leitura da planilha traz os que já
+ * estiverem.
+ */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `sheet_months` ADD COLUMN `closed` INTEGER NOT NULL DEFAULT 0")
+    }
+}

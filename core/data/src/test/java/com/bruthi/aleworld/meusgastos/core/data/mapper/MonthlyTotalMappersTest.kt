@@ -76,4 +76,23 @@ class MonthlyTotalMappersTest {
         assertEquals(YearMonth.of(2026, 3), parseSheetMonthName("Março/2026"))
         assertNull(parseSheetMonthName("modelo"))
     }
+
+    @Test
+    fun `closed months are marked, on the device or only on the sheet`() {
+        val rows = listOf(MonthlyAmountRow(month = "2026-05", amount = "3.00"))
+        val sheetMonths = listOf(
+            SheetMonthEntity(month = "2026-05", closed = true),
+            SheetMonthEntity(month = "2026-04", total = "10.00", closed = true),
+            SheetMonthEntity(month = "2026-03"),
+        )
+
+        assertEquals(
+            listOf(
+                MonthlyTotal(YearMonth.of(2026, 5), BigDecimal("3.00"), isClosed = true),
+                MonthlyTotal(YearMonth.of(2026, 4), BigDecimal("10.00"), isOnDevice = false, isClosed = true),
+                MonthlyTotal(YearMonth.of(2026, 3), null, isOnDevice = false),
+            ),
+            monthlyTotals(rows, sheetMonths),
+        )
+    }
 }

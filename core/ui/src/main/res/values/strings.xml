@@ -213,6 +213,11 @@
     <string name="details_empty">Nenhum gasto no celular ou na planilha ainda.</string>
     <string name="details_category_trend">Evolução por Área</string>
     <string name="details_sync">Sincronizar</string>
+    <string name="details_close_month">Finalizar</string>
+    <string name="details_close_month_title">Finalizar %1$s?</string>
+    <string name="details_close_month_message">A aba do mês na planilha ganha, no fim, a linha \"encerrado\". Depois disso não será mais possível adicionar nem alterar gastos desse mês: ele fica só para consulta.</string>
+    <string name="details_month_closed">%1$s encerrado. A planilha recebe a linha \"encerrado\" na próxima sincronização.</string>
+    <string name="details_month_closed_badge">encerrado!</string>
     <string name="details_refresh_total">Atualizar o total de %1$s</string>
 
     <!-- Resumo do mês -->
@@ -465,6 +470,11 @@
     <!-- Erros ao falar com a planilha e nas listas -->
     <string name="error_reimbursement_row_not_found">Essa linha não foi encontrada na aba do mês da planilha. Ela pode ter sido alterada ou apagada; sincronize e tente de novo.</string>
     <string name="error_payment_methods_in_use">A planilha não deixou remover: há gastos lá com %1$s.</string>
+    <string name="error_month_closed">Esse mês está encerrado: não dá para adicionar nem alterar gastos nele.</string>
+    <string name="error_month_not_past">Só dá para finalizar meses que já terminaram.</string>
+    <string name="error_month_not_synced">O mês ainda não está sincronizado: ele precisa estar no celular, sem gastos ou alterações esperando envio. Sincronize e tente de novo.</string>
+    <string name="error_pending_reimbursements_in_month">O mês ainda tem ressarcimentos pendentes. Marque-os como ressarcidos antes de finalizar.</string>
+    <string name="error_date_in_closed_month">Mês encerrado: escolha uma data de outro mês.</string>
 
     <!-- Notificações de sincronização -->
     <string name="notification_sync_rejected_title">Não foi possível enviar à planilha</string>

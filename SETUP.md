@@ -59,6 +59,12 @@ App (Room, offline-first)  ──HTTP──▶  Web App do Google Apps Script  �
 Não é preciso criar abas à mão: as abas de cada mês (ex.: `dezembro/2026`) são criadas a
 partir de uma aba oculta `modelo`, que o próprio script cria na primeira vez.
 
+**Mês encerrado:** ao "Finalizar" um mês na tela Detalhes, o script acrescenta no fim da
+aba a linha `encerrado` (A a G mescladas, fundo preto, letra branca em Courier New
+negrito). A partir daí a aba fica só para consulta: o script recusa linhas novas, edições
+e ressarcimentos nela. Para reabrir o mês, apague essa linha à mão na planilha; o app passa
+a vê-lo aberto na próxima leitura do mês.
+
 ## 2. URL do Web App
 
 O app precisa da URL copiada no passo anterior. Ela pode ser informada de duas formas:

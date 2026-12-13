@@ -20,6 +20,7 @@ import com.bruthi.aleworld.meusgastos.core.database.ExpenseDao
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.PendingOperationDao
 import com.bruthi.aleworld.meusgastos.core.database.PendingOperationEntity
+import com.bruthi.aleworld.meusgastos.core.database.SheetMonthDao
 import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.Expense
 import com.bruthi.aleworld.meusgastos.core.model.PaymentMethod
@@ -44,6 +45,7 @@ class ExpenseRepositoryImpl @Inject constructor(
     private val categoryDao: CategoryDao,
     private val paymentMethodDao: PaymentMethodDao,
     private val pendingOperationDao: PendingOperationDao,
+    private val sheetMonthDao: SheetMonthDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ExpenseRepository {
 
@@ -85,6 +87,10 @@ class ExpenseRepositoryImpl @Inject constructor(
         val today = LocalDate.now()
         // Aba em que a linha está: a do gasto original (o ressarcimento fica logo abaixo dele).
         val sheetDate = entity.reimbursementOfId?.let { dao.getById(it)?.date } ?: entity.date
+        // Mês encerrado: só para consulta.
+        if (sheetMonthDao.isClosed(YearMonth.from(sheetDate).toString())) {
+            return@withContext SettleReimbursementResult.Failure(AppError.MonthClosed)
+        }
 
         if (entity.synced) {
             // A linha é achada na planilha pelos dados de antes (data, Área, Local e Descrição).
@@ -128,6 +134,10 @@ class ExpenseRepositoryImpl @Inject constructor(
             ?.let { dao.getById(it)?.date }
             ?.let { YearMonth.from(it) }
             ?: originalMonth
+        // Mês encerrado: só para consulta.
+        if (sheetMonthDao.isClosed(sheetMonth.toString())) {
+            return@withContext EditExpenseResult.Failure(AppError.MonthClosed)
+        }
         // Já na planilha, mas sem o ID da linha (sincronizado antes da coluna de ID): a
         // leitura da aba traz o ID; até lá, não há como achar a linha para editar.
         if (entity.synced && entity.remoteId.isNullOrEmpty()) {

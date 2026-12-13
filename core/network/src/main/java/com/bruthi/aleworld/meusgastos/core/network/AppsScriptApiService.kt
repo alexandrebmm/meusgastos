@@ -3,6 +3,8 @@ package com.bruthi.aleworld.meusgastos.core.network
 import com.bruthi.aleworld.meusgastos.core.network.dto.CategoriesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.ChangeLoginRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.ChangePasswordRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.CloseMonthRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.CloseMonthResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.CredentialsActionResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.FetchExpensesResponse
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
@@ -104,6 +106,10 @@ interface AppsScriptApiService {
     /** Lê só o total (célula B1) de uma aba de mês, sem trazer os gastos. */
     @POST("exec")
     suspend fun getMonthTotal(@Body body: GetMonthTotalRequest): MonthTotalResponse
+
+    /** Finaliza o mês: acrescenta a linha "encerrado" no fim da aba. */
+    @POST("exec")
+    suspend fun closeMonth(@Body body: CloseMonthRequest): CloseMonthResponse
 
     /** Grava as edições de gastos, achando cada linha pelo ID (coluna H). */
     @POST("exec")

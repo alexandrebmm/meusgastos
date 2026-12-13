@@ -16,6 +16,7 @@ import com.bruthi.aleworld.meusgastos.core.ui.text.uiText
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.PlaceSuggestion
 import com.bruthi.aleworld.meusgastos.feature.add.domain.model.dueDate
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.FindDuplicateExpenseUseCase
+import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveClosedMonthsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObservePlaceSuggestionsUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ObserveRecurringPrefillUseCase
 import com.bruthi.aleworld.meusgastos.feature.add.domain.usecase.ReadReceiptUseCase
@@ -54,6 +55,7 @@ class AddExpenseViewModel @Inject constructor(
     private val getBudgetProgress: GetBudgetProgressUseCase,
     private val observeHideAmounts: ObserveHideAmountsUseCase,
     private val readReceipt: ReadReceiptUseCase,
+    observeClosedMonths: ObserveClosedMonthsUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddExpenseUiState())
@@ -91,6 +93,11 @@ class AddExpenseViewModel @Inject constructor(
                     ).withReimbursementVisibility()
                 }
             }
+            .launchIn(viewModelScope)
+
+        // Meses encerrados: uma Data num deles não pode ser salva.
+        observeClosedMonths()
+            .onEach { months -> _uiState.update { it.copy(closedMonths = months) } }
             .launchIn(viewModelScope)
 
         // Locais já usados, para as sugestões do campo Local.
@@ -292,6 +299,7 @@ class AddExpenseViewModel @Inject constructor(
                     paymentMethods = it.paymentMethods,
                     paymentMethod = it.paymentMethod ?: it.paymentMethods.firstOrNull(),
                     placeSuggestions = it.placeSuggestions,
+                    closedMonths = it.closedMonths,
                 ).withReimbursementVisibility()
             }
             // Área com orçamento: avisa a partir de 80% do limite do mês.

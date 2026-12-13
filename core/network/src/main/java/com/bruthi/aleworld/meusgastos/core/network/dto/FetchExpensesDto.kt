@@ -6,6 +6,8 @@ data class FetchExpensesResponse(
     /** Nome da aba lida, ex.: "novembro/2026". */
     val month: String? = null,
     val expenses: List<RemoteExpense>? = null,
+    /** true se o mês foi finalizado (a aba tem a linha "encerrado"); null num script antigo. */
+    val closed: Boolean? = null,
     val error: String? = null,
     /** [ERROR_CODE_UNAUTHORIZED] quando a senha (token) não bate com a célula B2. */
     val code: String? = null,

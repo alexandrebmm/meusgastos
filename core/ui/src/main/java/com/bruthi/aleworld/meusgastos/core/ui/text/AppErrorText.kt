@@ -31,4 +31,8 @@ fun AppError.toUiText(): UiText = when (this) {
         R.string.error_payment_methods_in_use,
         names.map { it.toUiText() }.joinWithAnd(),
     )
+    AppError.MonthClosed -> uiText(R.string.error_month_closed)
+    AppError.MonthNotPast -> uiText(R.string.error_month_not_past)
+    AppError.MonthNotSynced -> uiText(R.string.error_month_not_synced)
+    AppError.PendingReimbursementsInMonth -> uiText(R.string.error_pending_reimbursements_in_month)
 }

@@ -131,6 +131,17 @@ Para configurar a planilha e compilar o app, veja o [SETUP](SETUP.md).
   com C1), sem os gastos; depois, um botão ao lado do valor o atualiza. Tocar no mês abre
   a "Listar", que baixa a aba inteira para o celular.
 - A lista de abas da planilha é atualizada a cada vez que a tela abre (com internet).
+- "Finalizar" (meses anteriores ao atual que estão no celular): depois de confirmar, o mês
+  fica encerrado — só para consulta. A aba do mês na planilha ganha, no fim, a linha
+  "encerrado" (colunas A a G mescladas, fundo preto, letra branca em Courier New
+  negrito). É offline-first: o mês fica encerrado no celular na hora e a linha vai para a
+  planilha pela fila de envio (`SheetsSyncWorker`); se a planilha recusar, o mês volta a
+  ficar aberto e o motivo aparece no aviso de sincronização. Só é possível finalizar um
+  mês sincronizado (no celular, sem gastos, edições ou ressarcimentos esperando envio) e
+  sem ressarcimentos pendentes. Um mês encerrado mostra o cadeado e "encerrado!"; não
+  aceita gastos novos (a "Adicionar" avisa na Data), edições nem ressarcimentos, no app e
+  na planilha (o script recusa). Um mês encerrado na planilha (por outro celular ou à
+  mão) passa a aparecer como encerrado na próxima leitura.
 - Botão de olho na barra superior, o mesmo "Ocultar valores" da "Listar".
 - "Evolução por Área" (botão no topo da tela, ou tocando numa Área no "Resumo do mês"):
   - escolha da Área (as etiquetas coloridas, em linha rolável) e do período: "6 meses"

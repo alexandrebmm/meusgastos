@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +92,9 @@ fun DetailsScreen(
         onSyncMonthClick = viewModel::onSyncMonthClick,
         onHideAmountsToggle = viewModel::onHideAmountsToggle,
         onMessageShown = viewModel::onMessageShown,
+        onCloseMonthClick = viewModel::onCloseMonthClick,
+        onCloseMonthDismiss = viewModel::onCloseMonthDismiss,
+        onCloseMonthConfirm = viewModel::onCloseMonthConfirm,
         modifier = modifier,
     )
 }
@@ -96,7 +102,9 @@ fun DetailsScreen(
 /**
  * Conteúdo sem ViewModel: uma linha por mês (o mais recente em cima), com o nome do mês e
  * o total. Um mês que só está na planilha mostra "Sincronizar" no lugar do valor até o
- * total ser trazido; depois, o valor e um botão para atualizá-lo.
+ * total ser trazido; depois, o valor e um botão para atualizá-lo. Um mês anterior ao atual
+ * que está no celular mostra "Finalizar" (com confirmação); um mês encerrado mostra o
+ * cadeado e "encerrado!".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +121,17 @@ internal fun DetailsContent(
     onChargeDismiss: () -> Unit = {},
     onChargeConfirm: () -> Unit = {},
     onCategoryTrendClick: () -> Unit = {},
+    onCloseMonthClick: (YearMonth) -> Unit = {},
+    onCloseMonthDismiss: () -> Unit = {},
+    onCloseMonthConfirm: () -> Unit = {},
 ) {
+    uiState.closeMonthConfirmation?.let { month ->
+        CloseMonthDialog(
+            monthLabel = month.toMonthYearLabel(),
+            onDismiss = onCloseMonthDismiss,
+            onConfirm = onCloseMonthConfirm,
+        )
+    }
     uiState.chargeDialog?.let { dialog ->
         ChargeDialog(
             state = dialog,
@@ -195,6 +213,8 @@ internal fun DetailsContent(
                         total = monthlyTotal.total?.toEuroLabel(hidden = uiState.hideAmounts),
                         isOnDevice = monthlyTotal.isOnDevice,
                         isSyncing = monthlyTotal.month in uiState.syncingMonths,
+                        isClosed = monthlyTotal.isClosed,
+                        canClose = uiState.canClose(monthlyTotal),
                         onClick = {
                             if (monthlyTotal.isOnDevice) {
                                 onMonthSummaryClick(monthlyTotal.month)
@@ -203,6 +223,7 @@ internal fun DetailsContent(
                             }
                         },
                         onSyncClick = { onSyncMonthClick(monthlyTotal.month) },
+                        onCloseClick = { onCloseMonthClick(monthlyTotal.month) },
                     )
                 }
             }
@@ -217,6 +238,10 @@ internal fun DetailsContent(
  * do mês fica mais apagado e, à direita, aparece "Sincronizar" enquanto [total] for null,
  * ou o total e um botão para atualizá-lo; esses botões trazem só o total (célula B1). Com
  * [isSyncing], um indicador de progresso fica no lugar do botão.
+ *
+ * Com [isClosed], o mês foi finalizado: embaixo do nome aparecem o cadeado e
+ * "encerrado!". Com [canClose] (mês anterior ao atual, no celular e ainda aberto), o botão
+ * "Finalizar" ([onCloseClick]) aparece depois do total.
  */
 @Composable
 internal fun MonthlyTotalRow(
@@ -227,6 +252,9 @@ internal fun MonthlyTotalRow(
     onClick: () -> Unit,
     onSyncClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isClosed: Boolean = false,
+    canClose: Boolean = false,
+    onCloseClick: () -> Unit = {},
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -237,18 +265,36 @@ internal fun MonthlyTotalRow(
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        Text(
-            text = monthLabel,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (isOnDevice) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = monthLabel,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (isOnDevice) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (isClosed) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.details_month_closed_badge),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+            }
+        }
         if (total != null) {
             Text(
                 text = total,
@@ -259,6 +305,9 @@ internal fun MonthlyTotalRow(
             )
         }
         when {
+            canClose -> TextButton(onClick = onCloseClick, modifier = Modifier.padding(start = 8.dp)) {
+                Text(stringResource(R.string.details_close_month))
+            }
             isOnDevice -> Unit
             isSyncing -> Box(
                 contentAlignment = Alignment.Center,
@@ -334,6 +383,8 @@ private fun MonthlyTotalRowPreview(
             isSyncing = data.isSyncing,
             onClick = {},
             onSyncClick = {},
+            isClosed = data.isClosed,
+            canClose = data.canClose,
         )
     }
 }

@@ -53,4 +53,8 @@ private val SimpleErrors: List<AppError> = listOf(
     AppError.PaymentMethodAlreadyExists,
     AppError.LastPaymentMethod,
     AppError.ReimbursementRowNotFound,
+    AppError.MonthClosed,
+    AppError.MonthNotPast,
+    AppError.MonthNotSynced,
+    AppError.PendingReimbursementsInMonth,
 )

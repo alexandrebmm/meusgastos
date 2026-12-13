@@ -28,14 +28,19 @@ import com.bruthi.aleworld.meusgastos.core.database.ExpenseEntity
 import com.bruthi.aleworld.meusgastos.core.database.PaymentMethodDao
 import com.bruthi.aleworld.meusgastos.core.database.PendingOperationDao
 import com.bruthi.aleworld.meusgastos.core.database.PendingOperationEntity
+import com.bruthi.aleworld.meusgastos.core.database.SheetMonthDao
 import com.bruthi.aleworld.meusgastos.core.database.SyncedRow
 import com.bruthi.aleworld.meusgastos.core.model.AppError
 import com.bruthi.aleworld.meusgastos.core.model.isReimbursementPlace
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptApiService
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptConfig
 import com.bruthi.aleworld.meusgastos.core.network.AppsScriptHtmlResponseException
+import com.bruthi.aleworld.meusgastos.core.network.dto.CloseMonthRequest
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_MONTH_CLOSED
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_MONTH_NOT_PAST
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_NOT_FOUND
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_PAYMENT_METHOD_IN_USE
+import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_PENDING_REIMBURSEMENTS
 import com.bruthi.aleworld.meusgastos.core.network.dto.ERROR_CODE_UNAUTHORIZED
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetCategoriesRequest
 import com.bruthi.aleworld.meusgastos.core.network.dto.GetPaymentMethodsRequest
@@ -65,7 +70,8 @@ import kotlinx.coroutines.CancellationException
  *    Configurações substituem as do celular.
  * 3. **Leitura (GET):** as linhas da aba do mês pedido ([KEY_MONTH], padrão: mês atual)
  *    são lidas e substituem, no Room, as despesas já sincronizadas daquele mês. As
- *    pendentes e as de outros meses nunca são apagadas.
+ *    pendentes e as de outros meses nunca são apagadas. A leitura também traz se o mês
+ *    está encerrado (finalizado).
  *
  * O Apps Script sempre responde HTTP 200 em execuções normais, então o sucesso é decidido
  * pelo campo `ok` do corpo, não pela ausência de exceção.
@@ -84,6 +90,7 @@ class SheetsSyncWorker @AssistedInject constructor(
     private val categoryDao: CategoryDao,
     private val paymentMethodDao: PaymentMethodDao,
     private val pendingOperationDao: PendingOperationDao,
+    private val sheetMonthDao: SheetMonthDao,
     private val appsScriptApiService: AppsScriptApiService,
     private val appsScriptConfig: AppsScriptConfig,
     private val credentialsRepository: CredentialsRepository,
@@ -98,36 +105,24 @@ class SheetsSyncWorker @AssistedInject constructor(
         return try {
             val token = credentialsRepository.currentPassword()
             if (token.isEmpty()) return failIfPending(AppError.MissingPassword)
-            when (pushPending(token)) {
-                StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return unauthorized()
-                StepResult.ERROR -> return retryOrFail()
+            val steps = listOf<suspend () -> StepResult>(
+                { pushPending(token) },
+                { pushEdits(token) },
+                { pushOperations(token) },
+                { pullCategories(token) },
+                { pullPaymentMethods(token) },
+                { pullFromSheet(requestedMonth(), token) },
+            )
+            for (step in steps) {
+                when (step()) {
+                    StepResult.OK -> Unit
+                    StepResult.UNAUTHORIZED -> return unauthorized()
+                    StepResult.ERROR -> return retryOrFail()
+                    // Tentar de novo não adianta: o mês não aceita mais gastos.
+                    StepResult.MONTH_CLOSED -> return failure(AppError.MonthClosed)
+                }
             }
-            when (pushEdits(token)) {
-                StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return unauthorized()
-                StepResult.ERROR -> return retryOrFail()
-            }
-            when (pushOperations(token)) {
-                StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return unauthorized()
-                StepResult.ERROR -> return retryOrFail()
-            }
-            when (pullCategories(token)) {
-                StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return unauthorized()
-                StepResult.ERROR -> return retryOrFail()
-            }
-            when (pullPaymentMethods(token)) {
-                StepResult.OK -> Unit
-                StepResult.UNAUTHORIZED -> return unauthorized()
-                StepResult.ERROR -> return retryOrFail()
-            }
-            when (pullFromSheet(requestedMonth(), token)) {
-                StepResult.OK -> Result.success()
-                StepResult.UNAUTHORIZED -> unauthorized()
-                StepResult.ERROR -> retryOrFail()
-            }
+            Result.success()
         } catch (e: AppsScriptHtmlResponseException) {
             // Página em vez de dados (implantação sem acesso público, URL errada...): tentar
             // de novo não resolve, então a sincronização para até o usuário corrigir.
@@ -158,6 +153,7 @@ class SheetsSyncWorker @AssistedInject constructor(
         )
         if (!response.ok) {
             Log.e("ALEXANDRE", "ERRO no envio: ${response.error}")
+            if (response.code == ERROR_CODE_MONTH_CLOSED) return StepResult.MONTH_CLOSED
             return response.code.toFailure()
         }
         // Cada linha gravada ganhou um ID (número inteiro) na planilha, na mesma ordem.
@@ -208,7 +204,9 @@ class SheetsSyncWorker @AssistedInject constructor(
      * Envia a fila de operações ([PendingOperationDao]), na ordem em que foram feitas:
      * - ressarcimentos: preenche Data, Preço e Forma da linha (achada pelos dados de antes);
      * - Formas adicionadas ou removidas: grava a lista inteira do celular nas colunas F a J
-     *   (uma vez só, por mais mudanças que haja) e fica com a lista que ficou gravada lá.
+     *   (uma vez só, por mais mudanças que haja) e fica com a lista que ficou gravada lá;
+     * - meses finalizados: acrescenta a linha "encerrado" na aba (depois dos ressarcimentos,
+     *   que vêm antes na fila). Recusado, o mês volta a ficar aberto no celular.
      * Com sucesso, a operação sai da fila. Se a planilha recusar de vez (linha não
      * encontrada, Forma com gastos lá...), ela fica marcada como recusada, com o motivo, e o
      * usuário é avisado (notificação e aviso da "Listar"); a próxima leitura da planilha
@@ -238,6 +236,8 @@ class SheetsSyncWorker @AssistedInject constructor(
                 response.code == ERROR_CODE_UNAUTHORIZED -> return StepResult.UNAUTHORIZED
                 response.code == ERROR_CODE_NOT_FOUND ->
                     reject(listOf(operation), AppError.ReimbursementRowNotFound)
+                response.code == ERROR_CODE_MONTH_CLOSED ->
+                    reject(listOf(operation), AppError.MonthClosed)
                 else -> reject(listOf(operation), AppError.SheetRejected(response.error))
             }
         }
@@ -261,6 +261,27 @@ class SheetsSyncWorker @AssistedInject constructor(
                 response.code == ERROR_CODE_PAYMENT_METHOD_IN_USE ->
                     reject(paymentMethodChanges, AppError.PaymentMethodsInUse(response.inUse.orEmpty()))
                 else -> reject(paymentMethodChanges, AppError.SheetRejected(response.error))
+            }
+        }
+
+        pending.filter { it.type == PendingOperationEntity.TYPE_CLOSE_MONTH }.forEach { operation ->
+            val response = appsScriptApiService.closeMonth(
+                CloseMonthRequest(token = token, month = operation.sheetMonth.orEmpty()),
+            )
+            val error = when {
+                response.ok -> null
+                response.code == ERROR_CODE_UNAUTHORIZED -> return StepResult.UNAUTHORIZED
+                response.code == ERROR_CODE_PENDING_REIMBURSEMENTS -> AppError.PendingReimbursementsInMonth
+                response.code == ERROR_CODE_MONTH_NOT_PAST -> AppError.MonthNotPast
+                response.code == ERROR_CODE_NOT_FOUND -> AppError.MonthSheetNotFound
+                else -> AppError.SheetRejected(response.error)
+            }
+            if (error == null) {
+                pendingOperationDao.delete(listOf(operation.id))
+            } else {
+                // A planilha não encerrou: o mês volta a ficar aberto no celular.
+                operation.name?.let { sheetMonthDao.setClosed(it, closed = false) }
+                reject(listOf(operation), error)
             }
         }
         return StepResult.OK
@@ -331,11 +352,13 @@ class SheetsSyncWorker @AssistedInject constructor(
         val fromDate = month.atDay(1)
         val toDate = month.atEndOfMonth()
         dao.replaceSyncedBetween(fromDate, toDate, entities.toSyncedRows(fromDate..toDate))
+        // A planilha diz se o mês está encerrado (um script antigo não diz: nada muda).
+        response.closed?.let { sheetMonthDao.setClosed(month.toString(), it) }
         return StepResult.OK
     }
 
     /** Resultado de cada etapa (envio ou leitura). */
-    private enum class StepResult { OK, UNAUTHORIZED, ERROR }
+    private enum class StepResult { OK, UNAUTHORIZED, ERROR, MONTH_CLOSED }
 
     /** Senha recusada pela planilha vira [StepResult.UNAUTHORIZED]; o resto, [StepResult.ERROR]. */
     private fun String?.toFailure(): StepResult =

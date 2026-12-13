@@ -51,6 +51,17 @@ var ERROR_CODE_ALREADY_CONFIGURED = 'ALREADY_CONFIGURED';
 // não é encontrada.
 var ERROR_CODE_NOT_FOUND = 'NOT_FOUND';
 
+// Finalização de um mês (tela Detalhes): a aba ganha, no fim, uma linha com as colunas A a
+// G mescladas, fundo preto, letra branca em Courier New negrito e o texto CLOSED_MARKER.
+// Depois disso o mês fica só para consulta: não aceita linhas novas nem edições.
+var CLOSED_MARKER = 'encerrado';
+// O mês está encerrado: não aceita linhas novas nem edições.
+var ERROR_CODE_MONTH_CLOSED = 'MONTH_CLOSED';
+// Ainda há ressarcimentos pendentes (Local "ressarcimento ..." sem Preço) na aba do mês.
+var ERROR_CODE_PENDING_REIMBURSEMENTS = 'PENDING_REIMBURSEMENTS';
+// Só meses que já terminaram podem ser finalizados.
+var ERROR_CODE_MONTH_NOT_PAST = 'MONTH_NOT_PAST';
+
 // Coluna oculta (H) com o ID de cada linha das abas dos meses: um número inteiro
 // sequencial (1, 2, 3...), único na planilha toda. O app usa o ID para achar a linha ao
 // editar um gasto. Quem gera é sempre o script (ao gravar uma linha nova); linhas sem ID
@@ -226,12 +237,20 @@ function doPost(e) {
       return updateExpenses(data.edits);
     }
 
+    if (data.action === 'closeMonth') {
+      return closeMonth(data.month);
+    }
+
     var month = String(data.month || '').trim().toLowerCase();
     if (!month) {
       return jsonResponse({ ok: false, error: 'campo month ausente (formato MMMM/yyyy, ex.: dezembro/2026)' });
     }
 
     var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    var existing = findSheetByMonth(spreadsheet, month);
+    if (existing && isMonthClosed(existing)) {
+      return jsonResponse({ ok: false, code: ERROR_CODE_MONTH_CLOSED, error: 'o mês ' + month + ' está encerrado' });
+    }
     var sheet = getOrCreateMonthSheet(spreadsheet, month);
 
     var rows = data.rows || [];
@@ -266,7 +285,8 @@ function doPost(e) {
  *   { ok: true, password: "..." }
  * GET com ?token=...&month=novembro/2026: devolve os gastos da aba com esse nome
  * (formato MMMM/yyyy, em português do Brasil), em JSON:
- *   { ok: true, month: "novembro/2026", expenses: [{ id, date: "yyyy-MM-dd", amount: 12.34, paymentMethod, category, place, description }] }
+ *   { ok: true, month: "novembro/2026", closed: false, expenses: [{ id, date: "yyyy-MM-dd", amount: 12.34, paymentMethod, category, place, description }] }
+ * closed = true quando o mês foi finalizado (a aba tem a linha "encerrado").
  * Linhas de gasto sem ID válido na coluna H (antigas ou digitadas à mão) ganham um agora.
  * Se a aba não existir, devolve a lista vazia. Linhas sem uma data válida na coluna A
  * (cabeçalhos, totais, linhas vazias) são ignoradas.
@@ -298,7 +318,7 @@ function doGet(e) {
     var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findSheetByMonth(spreadsheet, month);
     if (!sheet) {
-      return jsonResponse({ ok: true, month: month, expenses: [] });
+      return jsonResponse({ ok: true, month: month, closed: false, expenses: [] });
     }
 
     var timeZone = spreadsheet.getSpreadsheetTimeZone();
@@ -331,7 +351,7 @@ function doGet(e) {
       });
     }
 
-    return jsonResponse({ ok: true, month: month, expenses: expenses });
+    return jsonResponse({ ok: true, month: month, closed: isMonthClosed(sheet), expenses: expenses });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
   } finally {
@@ -343,14 +363,19 @@ function doGet(e) {
 
 /**
  * POST { token, action: "getMonthSheets" }
- * Nomes das abas dos meses ("dezembro/2026"), em minúsculas:
- *   { ok: true, months: ["dezembro/2026", "novembro/2026", ...] }
+ * Nomes das abas dos meses ("dezembro/2026"), em minúsculas, e quais delas estão
+ * encerradas (finalizadas):
+ *   { ok: true, months: ["dezembro/2026", "novembro/2026", ...], closed: ["outubro/2026"] }
  */
 function getMonthSheets() {
-  var months = monthSheets(SpreadsheetApp.getActiveSpreadsheet()).map(function (sheet) {
+  var sheets = monthSheets(SpreadsheetApp.getActiveSpreadsheet());
+  var months = sheets.map(function (sheet) {
     return sheet.getName().trim().toLowerCase();
   });
-  return jsonResponse({ ok: true, months: months });
+  var closed = sheets.filter(isMonthClosed).map(function (sheet) {
+    return sheet.getName().trim().toLowerCase();
+  });
+  return jsonResponse({ ok: true, months: months, closed: closed });
 }
 
 /**
@@ -372,6 +397,97 @@ function getMonthTotal(rawMonth) {
   }
   var total = parseAmount(sheet.getRange(MONTH_TOTAL_CELL).getValue());
   return jsonResponse({ ok: true, month: month, total: total === null ? null : total.toFixed(2) });
+}
+
+// endregion
+
+// region Finalização do mês (tela Detalhes)
+
+/**
+ * POST { token, action: "closeMonth", month: "novembro/2026" }
+ * Finaliza o mês: acrescenta no fim da aba a linha "encerrado" (A a G mescladas, fundo
+ * preto, letra branca em Courier New negrito). Depois disso a aba fica só para consulta:
+ * o envio de linhas novas, as edições e os ressarcimentos são recusados com
+ * ERROR_CODE_MONTH_CLOSED. Recusa também:
+ * - aba inexistente: ERROR_CODE_NOT_FOUND;
+ * - mês atual ou futuro: ERROR_CODE_MONTH_NOT_PAST;
+ * - aba com ressarcimentos pendentes (Local "ressarcimento ..." sem Preço):
+ *   ERROR_CODE_PENDING_REIMBURSEMENTS, com quantos em "pending".
+ * Um mês já encerrado responde ok sem mudar nada.
+ */
+function closeMonth(rawMonth) {
+  var month = String(rawMonth || '').trim().toLowerCase();
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = month ? findSheetByMonth(spreadsheet, month) : null;
+  if (!sheet) {
+    return jsonResponse({ ok: false, code: ERROR_CODE_NOT_FOUND, error: 'aba "' + month + '" não encontrada' });
+  }
+  if (isMonthClosed(sheet)) {
+    return jsonResponse({ ok: true, alreadyClosed: true });
+  }
+
+  var timeZone = spreadsheet.getSpreadsheetTimeZone();
+  var currentKey = Number(Utilities.formatDate(new Date(), timeZone, 'yyyy')) * 12 +
+    Number(Utilities.formatDate(new Date(), timeZone, 'M')) - 1;
+  if (monthSheetKey(sheet) >= currentKey) {
+    return jsonResponse({ ok: false, code: ERROR_CODE_MONTH_NOT_PAST, error: 'só meses que já terminaram podem ser finalizados' });
+  }
+
+  var pending = pendingReimbursementCount(sheet);
+  if (pending > 0) {
+    return jsonResponse({
+      ok: false,
+      code: ERROR_CODE_PENDING_REIMBURSEMENTS,
+      pending: pending,
+      error: 'o mês ainda tem ' + pending + ' ressarcimento(s) pendente(s)'
+    });
+  }
+
+  appendClosedRow(sheet);
+  return jsonResponse({ ok: true });
+}
+
+/** true se a aba do mês tem a linha "encerrado" (CLOSED_MARKER na coluna A). */
+function isMonthClosed(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 1) return false;
+  return sheet.getRange(1, 1, lastRow, 1).getValues().some(function (row) {
+    return String(row[0]).trim().toLowerCase() === CLOSED_MARKER;
+  });
+}
+
+/** Quantas linhas de ressarcimento (Local "ressarcimento ...") estão sem Preço na aba. */
+function pendingReimbursementCount(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= HEADER_ROWS) return 0;
+  // Colunas A-F: Data, Preço, Forma, Área, Local, Descrição.
+  return sheet.getRange(HEADER_ROWS + 1, 1, lastRow - HEADER_ROWS, 6).getValues()
+    .filter(function (row) {
+      return isReimbursementPlace(row[4]) && parseAmount(row[1]) === null;
+    }).length;
+}
+
+/**
+ * Acrescenta, depois da última linha preenchida, a linha "encerrado": colunas A a G
+ * mescladas, fundo preto, letra branca em Courier New negrito, centralizada. A linha não
+ * tem data, então a leitura da aba (doGet) a ignora como gasto.
+ */
+function appendClosedRow(sheet) {
+  var row = sheet.getLastRow() + 1;
+  if (row > sheet.getMaxRows()) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), row - sheet.getMaxRows());
+  }
+  var range = sheet.getRange(row, 1, 1, COLUMN_COUNT);
+  range.clearDataValidations();
+  range.clearContent();
+  range.merge();
+  range
+    .setValue(CLOSED_MARKER)
+    .setBackground('#000000')
+    .setFontColor('#ffffff')
+    .setFontFamily('Courier New')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center');
 }
 
 // endregion
@@ -402,11 +518,17 @@ function updateExpenses(edits) {
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   var updated = 0;
   var notFound = [];
+  var closed = [];
   (edits || []).forEach(function (edit) {
     var id = String(edit.id || '').trim();
     var location = id ? findRowById(spreadsheet, id, String(edit.month || '').trim().toLowerCase()) : null;
     if (!location) {
       notFound.push(id);
+      return;
+    }
+    // Mês encerrado: só para consulta, a linha não muda.
+    if (isMonthClosed(location.sheet)) {
+      closed.push(id);
       return;
     }
     var values = (edit.row || []).slice(0, 6);
@@ -417,7 +539,7 @@ function updateExpenses(edits) {
     location.sheet.getRange(location.row, 2).setNumberFormat(EURO_FORMAT);
     updated++;
   });
-  return jsonResponse({ ok: true, updated: updated, notFound: notFound });
+  return jsonResponse({ ok: true, updated: updated, notFound: notFound, closed: closed });
 }
 
 /** true se o valor é um ID válido: número inteiro maior que zero. */
@@ -701,6 +823,9 @@ function settleReimbursement(data) {
   var sheet = findSheetByMonth(spreadsheet, month);
   if (!sheet) {
     return jsonResponse({ ok: false, code: ERROR_CODE_NOT_FOUND, error: 'aba ' + month + ' não encontrada' });
+  }
+  if (isMonthClosed(sheet)) {
+    return jsonResponse({ ok: false, code: ERROR_CODE_MONTH_CLOSED, error: 'o mês ' + month + ' está encerrado' });
   }
 
   var timeZone = spreadsheet.getSpreadsheetTimeZone();

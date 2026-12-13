@@ -24,7 +24,19 @@ data class DetailsUiState(
     val chargeDialog: ChargeDialogState? = null,
     /** true até o Room responder, para não piscar o aviso de "nenhum gasto". */
     val isLoading: Boolean = true,
+    /** Mês atual: só os meses anteriores a ele podem ser finalizados. */
+    val currentMonth: YearMonth = YearMonth.now(),
+    /** Popup "Finalizar <mês>?" (confirmação); null fechado. */
+    val closeMonthConfirmation: YearMonth? = null,
 )
+
+/**
+ * true se [monthlyTotal] pode ser finalizado ("Finalizar"): é de um mês anterior ao atual,
+ * está no celular e ainda não foi encerrado. As demais condições (nada esperando envio,
+ * sem ressarcimentos pendentes) são conferidas ao tocar.
+ */
+fun DetailsUiState.canClose(monthlyTotal: MonthlyTotal): Boolean =
+    monthlyTotal.month < currentMonth && monthlyTotal.isOnDevice && !monthlyTotal.isClosed
 
 sealed interface DetailsEvent {
     /** Valores confirmados: abrir o WhatsApp com [message]. */

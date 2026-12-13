@@ -15,7 +15,9 @@ import java.time.LocalDateTime
  *   [place] e [description] (como a linha está na planilha, para achá-la), e o que gravar:
  *   [amount] (negativo, ex. "-3.25"), [paymentMethod] e [newDate];
  * - [TYPE_ADD_PAYMENT_METHOD] / [TYPE_REMOVE_PAYMENT_METHOD]: [name] da Forma (a lista
- *   inteira do celular é enviada; o nome serve para as mensagens).
+ *   inteira do celular é enviada; o nome serve para as mensagens);
+ * - [TYPE_CLOSE_MONTH]: [sheetMonth] (nome da aba, ex.: "novembro/2026") e [name] (o mês,
+ *   "yyyy-MM"), para finalizar o mês na planilha.
  */
 @Entity(tableName = "pending_operations")
 data class PendingOperationEntity(
@@ -40,5 +42,6 @@ data class PendingOperationEntity(
         const val TYPE_SETTLE_REIMBURSEMENT = "SETTLE_REIMBURSEMENT"
         const val TYPE_ADD_PAYMENT_METHOD = "ADD_PAYMENT_METHOD"
         const val TYPE_REMOVE_PAYMENT_METHOD = "REMOVE_PAYMENT_METHOD"
+        const val TYPE_CLOSE_MONTH = "CLOSE_MONTH"
     }
 }

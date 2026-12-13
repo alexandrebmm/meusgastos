@@ -16,6 +16,9 @@ data class SubmitExpensesResponse(
      */
     val ids: List<String>? = null,
     val error: String? = null,
-    /** [ERROR_CODE_UNAUTHORIZED] quando a senha (token) não bate com a célula B2. */
+    /**
+     * [ERROR_CODE_UNAUTHORIZED] quando a senha (token) não bate com a célula B2, ou
+     * [ERROR_CODE_MONTH_CLOSED] quando o mês está encerrado.
+     */
     val code: String? = null,
 )

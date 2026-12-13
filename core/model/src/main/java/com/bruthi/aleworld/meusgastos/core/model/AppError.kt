@@ -65,6 +65,21 @@ sealed interface AppError {
 
     /** A planilha não removeu as Formas [names]: há gastos com elas lá. */
     data class PaymentMethodsInUse(val names: List<String>) : AppError
+
+    /** O mês está encerrado (finalizado): não aceita gastos novos nem edições. */
+    data object MonthClosed : AppError
+
+    /** Só meses que já terminaram podem ser finalizados. */
+    data object MonthNotPast : AppError
+
+    /**
+     * O mês não pode ser finalizado porque não está sincronizado: não está no celular ou
+     * ainda tem gastos ou alterações que não foram para a planilha.
+     */
+    data object MonthNotSynced : AppError
+
+    /** O mês não pode ser finalizado porque ainda tem ressarcimentos pendentes. */
+    data object PendingReimbursementsInMonth : AppError
 }
 
 /** Exceção que carrega um [AppError] (para quem trabalha com `Result`). */
